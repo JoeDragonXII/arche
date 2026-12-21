@@ -1,0 +1,87 @@
+# Long UI
+
+## 设计工作台 Demo
+
+双击 [Long-UI-Studio.html](output/Long-UI-Studio.html) 即可离线编辑。也可以双击 [启动设计工作台.cmd](启动设计工作台.cmd) 打开[本地工作台](http://127.0.0.1:5186/#studio)。
+
+- 初次打开显示双卡片示例。打开「首页 → 创作首页」可同时试用横、竖两种工具栏。点左上角 ＋ 新建设计，按 F 后按住 Shift 拖出正方形。
+- 从左侧拖组件，从右侧拖动效。点击首页模板会另存为新设计，拖动首页可作为组合放入当前画板。底部可切换绘制工具、撤销和缩放。
+- 试试「工具栏 → 编辑工具栏」。拉住右下角变窄、拉高，按钮自动改为竖排。拖入新按钮时，紫线提示插入位置。选中工具栏再拖按钮可排序或移出，按 Esc 返回父层。
+- 新容器默认自动排列。拉宽换行、拉高堆叠，模块会根据内容重新排版。「属性」可调整间距或切回自由摆放。旧稿的自由容器保留原布局。
+- 按 M 连续点选，也可按住 Shift 加选或从空白处框选。用顶部工具对齐、等距分布或拼成自适应容器。手动对齐自动排列中的子项时，对应父容器切为自由布局，撤销可恢复。
+- 从左侧拖入独立组件上可自动组合，按 Alt 拖入可独立放置。双击文字修改文案，点「预览」试交互。
+- 「导出」可以复制 AI 指令、下载交互 HTML 或保存可重新导入的 JSON。草稿保存在当前浏览器，切换离线版和本地网址时用 JSON 转移。
+
+在仓库根目录运行 `pnpm demo` 可重新生成离线版。
+
+个人组件库与交互展厅。双击 **启动组件库.cmd**，或在项目根目录运行 `pnpm dev` 后打开 [本地展厅](http://127.0.0.1:5186/)。关闭启动窗口可停止服务，已启动时再次双击会打开同一地址。仅监听本机。
+
+当前使用 Windows、Node 24 和 pnpm 10.34.5。首次安装执行 `pnpm install --frozen-lockfile`。克隆后需要独立示例时再执行 `pnpm setup:examples`。
+
+## 选组件
+
+按 Ctrl + K 搜索组件名称、用途、来源或技术栈。用顶部风格选择切换预设，点组件名称打开详情。左右对比时两侧共享参数，复制的是主风格的代码。React 示例是 TSX，原生示例是浏览器 ES 模块。预览中的图标、插画和业务内容可以自行替换。
+
+星标、主题和布局保存在当前浏览器的 localStorage。灵感保存在磁盘，展厅按文件读取。详情可用 `#FloatingDock` 等片段定位。
+
+| 组件 | 交互与接入 |
+| --- | --- |
+| FloatingDock | 传入 items，指定链接或点击回调，横竖方向、放大倍率、间距、圆角和材质可调。由业务方设置 active。 |
+| BeamCard | 传入 children，color 与 radius 控制跟随光晕。 |
+| SegmentedControl | 选项 value 唯一。React 用 value 和 onChange 受控，原生版内部切换并通知 onChange。 |
+| UsageCapsule | 传入数值、单位和上限，空值显示破折号，隐私模式隐藏数字和比例。 |
+| StatusBadge | 默认中性状态无指示点，已知状态提供文字和颜色。 |
+
+## 本地安装、升级、回退
+
+在 **UI-Library 根目录**执行。目标须为已有 package.json 的独立 pnpm 项目，命令会安装依赖，刷新包清单与锁文件。以下两条命令只操作仓库内的示例。
+
+```powershell
+pnpm use-ui examples/react 0.1.1
+pnpm use-ui examples/vanilla 0.1.1 public
+```
+
+升级或回退时将版本号换成 releases 中的目标版本。命令校验 SHA-256，复制压缩包到使用方 vendor 目录，通过相对 file 依赖锁定。请把包、package.json 和 pnpm-lock.yaml 随使用方保存。在独立项目里可用 `pnpm install --frozen-lockfile` 恢复。不要把 pnpm workspace 的某个子包直接交给此工具。
+
+React 19 项目安装自身的 react 和 react-dom。入口如下。
+
+```tsx
+import { StatusBadge } from '@long/ui/react'
+import '@long/ui/styles.css'
+
+export function Connection() {
+  return <StatusBadge state="live" theme="lumina" mode="light" />
+}
+```
+
+原生项目第三个参数是相对于使用方根目录的静态目录，命令会同步到其 long-ui 子目录。也可在使用方执行 `pnpm exec long-ui-export public` 重新导出。部署时把整个 long-ui 子目录与页面一同保存，使用 HTTP 打开。若有 Service Worker，需要使用方更新缓存版本及资源列表。
+
+```html
+<link rel="stylesheet" href="./long-ui/styles.css">
+<script type="module">
+  import { createStatusBadge } from './long-ui/vanilla/index.js'
+  document.body.append(createStatusBadge({state: 'live'}))
+</script>
+```
+
+使用方可以独立构建和运行，不需要组件库进程。静态包无 React 依赖，桌面 WebView2 接入仍需目标工程验证。
+
+## 收录灵感
+
+把参考交给 Codex，或在项目根目录依次提供英文短名、标题、来源、亮点、标签和可选图片路径。
+
+```powershell
+pnpm collect photo-rail "照片导航条" "本地设计稿" "当前图片始终居中" "照片,导航" "D:\Design\rail.png"
+```
+
+支持 PNG、JPEG、WebP，链接仅作为来源保存。若同名则拒绝覆盖。正式实现后把对应 JSON 的 component 设置为导出名。灵感素材不会进入安装包，但会随展厅构建，请勿公开敏感信息。
+
+## 开发与验收
+
+- `pnpm build:ui` 编译双入口、拼接样式并生成 catalog.json。修改包代码后重跑。
+- `pnpm build` 进行类型检查并生成 apps/gallery/dist。
+- `pnpm test` 在 Chromium 中检查展厅、示例、复制的 TSX 和移动布局。缺少浏览器时先执行 `pnpm exec playwright install chromium`。
+- `pnpm test:versions` 在两个独立示例中切换 0.1.0、0.1.1、0.1.0，最后恢复当前发行版本。测试会改动示例的本地安装和静态导出。
+- `pnpm release` 根据 packages/ui/package.json 的版本及 docs/changes 的同名记录创建本地压缩包和校验文件。禁止覆盖旧包。仅在本地发版。
+
+测试截图在 output/playwright。维护流程见 [AGENTS.md](AGENTS.md) 和 [设计约定](docs/design.md)。

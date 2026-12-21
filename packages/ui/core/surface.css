@@ -1,0 +1,32 @@
+.lui-surface{position:relative;display:block;min-width:0;isolation:isolate;color-scheme:light}
+.lui-surface[data-mode=dark]{color-scheme:dark}
+.lui-surface>.lui-view,.lui-surface>.lui-slot{box-sizing:border-box;max-width:100%;min-width:0;border-radius:inherit}
+.lui-view *,.lui-view *:before,.lui-view *:after{box-sizing:border-box}
+.lui-view :where(button,input){appearance:none;font:inherit;color:inherit;background:none;border:none;margin:0;padding:0;touch-action:manipulation}
+.lui-view button{cursor:pointer}
+.lui-view button:disabled{opacity:.38;cursor:default}
+.lui-view :is(button,input,[tabindex]):focus-visible{outline:2px solid var(--lui-focus,var(--lui-accent));outline-offset:3px}
+.lui-view .lui-canvas{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+.lui-view img{display:block;max-width:100%}
+@media (prefers-reduced-motion:reduce){
+ .lui-surface>.lui-view *,.lui-surface>.lui-view *:before,.lui-surface>.lui-view *:after{transition:none!important;animation:none!important}
+}
+
+.lui:is(.lui-map,.lui-photo-map,.lui-heatmap,.lui-metric,.lui-compare,.lui-keys){
+ border-radius:var(--lui-r);background:var(--lui-bg);border:1px solid var(--lui-line);box-shadow:var(--lui-shadow)
+}
+.lui-caption-row,.lui-caption{display:flex;align-items:center;min-width:0}
+.lui-caption-row{
+ height:var(--lui-caption-height);gap:var(--lui-1);padding:0 var(--lui-2) 0 var(--lui-pad-x);border-top:1px solid var(--lui-line);flex:none;
+}
+.lui-caption{margin-right:auto;padding-right:var(--lui-1);gap:var(--lui-2)}
+.lui-caption>strong,.lui-caption>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lui-caption>strong{font-size:1em;font-weight:600;flex-shrink:0;max-width:60%}
+.lui-caption>span{color:var(--lui-muted);font-size:.86em;font-variant-numeric:tabular-nums}
+.lui-view button.lui-icon-btn{border-radius:var(--lui-r-small);width:32px;height:32px;flex:none;display:inline-grid;place-items:center;transition:transform var(--lui-hover-time) var(--lui-ease),background-color var(--lui-hover-time) var(--lui-ease)}
+.lui-view .lui-icon-btn[hidden]{display:none}
+.lui-view button.lui-icon-btn:focus-visible{outline-offset:-2px}
+@media(hover:hover){.lui-view .lui-icon-btn:enabled:hover,.lui-keys button:enabled:hover{background:var(--lui-panel)}}
+.lui-view .lui-icon-btn:active:not(:disabled),.lui-keys button:active:not(:disabled){transform:scale(.95)}
+.lui-view .lui-icon-btn svg{width:18px;height:18px;display:block}
+.lui-view .lui-icon-btn svg path{stroke:currentColor;fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.8}

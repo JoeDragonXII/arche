@@ -1,0 +1,89 @@
+import {useLayoutEffect,useState,useRef,type MouseEvent} from 'react'
+import {Scan,MessageSquareText,Pause,Play,X,SquareDashedMousePointer,ChevronRight} from 'lucide-react'
+import {Scene} from './scene'
+import type {Board,Layer} from './schema'
+import {absolute,find,hit,lineage,round} from './tree'
+import {visible,look,motions,parameters,locationText} from './description'
+import {titleOf} from './catalog'
+import './viewer.css'
+
+type Props={doc:Board;onClose?:()=>void}
+function Annotations({doc,node,select}:{doc:Board;node?:Layer;select:(id:string)=>void}){
+ const path=node?lineage(doc,node):[]
+ const layers=visible(doc)
+ const notes=path.filter(n=>n.note||n.required)
+ const fx=path.flatMap(n=>motions(n).map(motion=>({label:n.name,motion})))
+ return <div className="lv-details" aria-label="设计标注">
+  <div className="lv-readout" key={node?.id}>
+   {node?<div className="lv-crumbs"><button onClick={()=>select('')}>画板</button>
+    {path.map(n=><span key={n.id}><ChevronRight/><button onClick={()=>select(n.id)}>{n.name||titleOf(n.kind)}</button></span>)}
+   </div>:null}
+   <div className="lv-name">{node?node.name||titleOf(node.kind):doc.title||'画板'}</div>
+   <div className="lv-position">{node?locationText(doc,node):doc.width+' × '+doc.height+' px · '+doc.background}</div>
+   {node?<>{notes.map(n=><div className="lv-callout" key={n.id}>
+    <strong>{n.name}{n.required&&<em>必须保留</em>}</strong>{n.note&&<p>{n.note}</p>}
+   </div>)}
+   <b>{titleOf(node.kind)} · {node.kind}</b>
+   {node.text&&<p>{node.text}</p>}
+   {look(node)&&<p>{look(node)}</p>}
+   {parameters(node)&&<p>{parameters(node)}</p>}
+   {fx.length>0&&<><b>生效的动效</b>{fx.map(({label,motion},i)=><p key={i}>{label} · {motion}</p>)}</>}
+   </>:<>
+    {doc.brief&&<p>{doc.brief}</p>}
+    {layers.filter(n=>n.required).map(n=><button key={n.id} className="lv-callout" onClick={()=>select(n.id)}>
+     <strong>{n.name}<em>必须保留</em></strong>{n.note&&<p>{n.note}</p>}
+    </button>)}
+    <p>点选图层查看标注</p>
+   </>}
+  </div>
+  <div className="lv-list"><button onClick={()=>select('')} aria-pressed={!node}><SquareDashedMousePointer/>画板说明</button>
+  {layers.map(n=><button key={n.id} style={{paddingLeft:12+Math.min(8,lineage(doc,n).length)*14}} onClick={()=>select(n.id)} aria-pressed={node===n}>
+   <span>{n.name||titleOf(n.kind)}</span>{n.required?<em>必须保留</em>:n.note?<MessageSquareText/>:null}
+  </button>)}</div>
+ </div>
+}
+
+export function Viewer({doc,onClose}:Props){
+ const [paused,pause]=useState(false)
+ const [inspect,inspectMode]=useState(false)
+ const [actual,zoom]=useState(false)
+ const [id,select]=useState('')
+ const [scale,resize]=useState(1)
+ const node=inspect?find(doc,id):undefined
+ const stage=useRef<HTMLDivElement>(null)
+ const surface=useRef<HTMLDivElement>(null)
+ const box=node?absolute(doc,node):null
+ useLayoutEffect(()=>{
+  const area=stage.current!
+  const adapt=()=>resize(actual?1:Math.min(area.clientWidth/doc.width,area.clientHeight/doc.height,1))
+  const observer=new ResizeObserver(adapt)
+  observer.observe(area);adapt()
+  return ()=>observer.disconnect()
+ },[actual,inspect,doc])
+ const choose=(e:MouseEvent)=>{
+  if(!inspect)return
+  const rect=surface.current!.getBoundingClientRect()
+  const target=hit(doc,{x:(e.clientX-rect.left)/scale,y:(e.clientY-rect.top)/scale},null,true)
+  select(target?.id??'')
+ }
+ return <div className="lv-viewer" data-inspect={inspect} role={onClose?'dialog':undefined} aria-label="交互预览">
+  <div className="lv-bar">
+   <span title={doc.title}>{doc.title||'未命名设计'}</span>
+   <button aria-pressed={inspect} onClick={()=>inspectMode(!inspect)}><MessageSquareText/>标注</button>
+   <button title={paused?'继续播放动效':'暂停动效'} aria-label={paused?'继续播放动效':'暂停动效'} onClick={()=>pause(!paused)}>{paused?<Play/>:<Pause/>}</button>
+   <button title={actual?'适应窗口':'原始尺寸'} aria-pressed={actual} onClick={()=>zoom(!actual)}><Scan/>{round(scale*100)}%</button>
+   {onClose&&<button aria-label="退出预览" title="退出预览 (Esc)" onClick={onClose}><X/></button>}
+  </div>
+  <div className="lv-main">
+   <div className="lv-stage" ref={stage}>
+    <div className="lv-paper" style={{width:doc.width*scale,height:doc.height*scale}} onClick={choose} ref={surface}>
+     <div style={{width:doc.width,height:doc.height,transform:'scale('+scale+')',transformOrigin:'0 0'}}>
+      <Scene doc={doc} editing={inspect} paused={paused}/>
+     </div>
+     {box&&<div className="lv-focus" style={{left:box.x*scale,top:box.y*scale,width:box.w*scale,height:box.h*scale}}/>}
+    </div>
+   </div>
+   {inspect&&<Annotations doc={doc} node={node} select={select}/>}
+  </div>
+ </div>
+}

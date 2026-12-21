@@ -1,0 +1,106 @@
+/* The gallery uses the package's color, spacing and geometry tokens. */
+#shell[data-paused=true] main .lui-badge:before{animation-play-state:paused}
+.motion svg{width:18px;height:18px}
+.toolbar .motion{margin-right:-10px}
+.origin{display:block;overflow-wrap:anywhere;margin-top:6px}
+.stage{container-type:size;--stage-ink:var(--ink);--surface:var(--tint)}
+.stage[data-mode=light]{--stage-ink:#20212c;--surface:#f7f8fc}
+.stage[data-mode=dark]{--stage-ink:#f1f2fb;--surface:#1e1f2b}
+.stage:is(.SegmentedControl,.UsageCapsule,.StatusBadge,.ShortcutBar,.MetricCard,.ActivityHeatmap,.PhotoStack,.PhotoCompare,.MapCard,.PhotoMap,.QuantumProgress){
+ background:radial-gradient(ellipse 85% 95% at 78% 102%,color-mix(in srgb,var(--accent) 9%,transparent),transparent),var(--surface);
+ color:var(--stage-ink)
+}
+.stage:is(.MapCard,.PhotoMap,.PhotoCompare,.PhotoStack){background:linear-gradient(150deg,color-mix(in srgb,var(--lui-accent) 3%,var(--surface)),color-mix(in srgb,var(--lui-accent) 8%,var(--surface)))}
+.stage:is(.SegmentedControl,.StatusBadge,.ShortcutBar,.UsageCapsule){
+ background:radial-gradient(color-mix(in srgb,var(--stage-ink) 12%,transparent) .85px,transparent .95px) center/16px 16px,var(--surface)
+}
+.stage .lui-map,.stage .lui-photo-map{width:min(85%,470px);--lui-map-height:80%;box-shadow:var(--lui-float)}
+.sample .stage :is(.lui-map,.lui-photo-map){width:calc(100% - 32px);max-width:680px}
+.stage:is(.StatusOrb,.ParticleGlow,.AuroraBackground) .expand{background:#ffffff16;color:#fff}
+.stage:is(.StatusOrb,.ParticleGlow,.AuroraBackground) .expand:hover{background:#ffffff30}
+.stage.ParticleGlow{background:radial-gradient(ellipse at 53% 58%,#57341c 0,#241c1d 53%,#151418 90%)}
+.stage.ParticleGlow .lui-particles{width:min(66%,109cqh,420px)}
+.stage.ParticleGlow .lui-slot img{display:block;object-fit:cover;width:100%;aspect-ratio:1.78}
+.stage.AuroraBackground .lui-aurora{border-radius:0}
+.stage.StatusOrb{background:radial-gradient(ellipse at 50% 42%,#282049,#15162a 54%,#10111e)}
+.effect-show{display:flex;flex-direction:column;gap:clamp(14px,9cqh,28px);align-items:center;width:min(80%,420px)}
+.effect-show .lui-segments{--lui-font:12px;--lui-h:33px}
+.effect-show .lui-segments>button{padding-inline:1.3em}
+.effect-show .lui-orb{max-width:min(100%,85cqh)}
+.stage .lui-stack{width:min(74%,calc((100cqh - 64px) * 1.36),325px)}
+.stage .lui-compare{width:min(80%,130cqh,405px)}
+.stage .lui-compare .lui-view{min-height:120px}
+.stage .lui-metric,.stage .lui-heatmap{width:min(82%,340px)}
+.stage .lui-keys{max-width:100%}
+.shortcut-demo{display:grid;justify-items:center;gap:var(--lui-4);max-width:94%;color:var(--stage-ink)}
+.shortcut-demo>span{font-size:12px;opacity:.78}
+.rows .stage .badges{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}.rows .stage .badges .lui{width:auto}
+.rows .stage .lui-map,.rows .stage .lui-photo-map{height:92%}
+.rows .stage :is(.lui-metric,.lui-heatmap){--lui-pad-x:10px;--lui-font:12px;max-width:275px}
+.rows .stage .lui-heatmap .lui-view{gap:6px}
+.rows .stage .lui-keys button{padding-inline:6px}
+@container(max-width:350px){
+ .effect-show .lui-segments>button{padding-inline:1em}
+ .stage .lui-keys button{padding-inline:8px}
+ .stage .lui-heatmap,.stage .lui-metric{width:91%}
+ .stage .lui-map,.stage .lui-photo-map{width:89%}
+}
+@container(max-width:310px){
+ .stage .lui-keys button{gap:4px;padding-inline:6px}
+ .stage .lui-keys{--lui-font:12px}
+ .stage .lui-map-info{--lui-pad-x:10px}
+ .stage .lui-map-info .lui-caption>span{font-size:.77em}
+ .stage .lui-heatmap .lui-view{gap:6px}
+ .stage .lui-heatmap .lui-data-title{font-size:.86em}
+ .stage .lui-stack{width:min(83%,calc((100cqh - 64px) * 1.36))}
+}
+.params small{display:block;color:var(--muted)}
+.design{display:grid;gap:36px;min-width:0;grid-template-columns:minmax(0,1fr)}
+.design h2{font-size:19px;letter-spacing:-.45px;font-weight:630}
+.design h3{font-size:14px;margin-bottom:16px}
+.design-title,.album>div:not(.lui),.album b{display:flex;gap:8px;align-items:center;justify-content:space-between}
+.design-title{flex-wrap:wrap}
+.design p{margin:8px 0 16px;color:var(--muted);line-height:1.65}
+.composition{padding:24px;display:grid;gap:20px;grid-template-columns:minmax(185px,.95fr) minmax(290px,1.55fr) minmax(190px,.9fr);background:var(--tint);border-radius:var(--lui-r);border:1px solid var(--line);align-items:center}
+.album,.album-metrics{min-width:0;display:grid;gap:20px;justify-items:stretch;grid-template-columns:minmax(0,1fr)}
+.album img{width:100%;height:208px;object-fit:cover;display:block}
+.album .lui-particles{width:100%}
+.album b{font-weight:600}.album b svg{width:16px;color:var(--accent)}
+.album-metrics .lui-usage{justify-content:center}
+.swatches,.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(195px,1fr));gap:12px}
+.swatches button,.rules>div{display:flex;align-items:center;gap:12px;padding:16px;background:var(--lui-bg);border:1px solid var(--lui-line);border-radius:var(--lui-r-control);text-align:left;min-width:0}
+.swatches button:hover{border-color:var(--lui-accent)}
+.swatches i{width:38px;height:38px;flex:none;border-radius:var(--lui-r-small);box-shadow:inset 0 0 0 1px var(--lui-line)}
+.swatches code{display:block;white-space:nowrap;margin-top:4px;font-size:11px;color:var(--lui-muted)}
+.swatches svg{width:14px;height:14px;margin-left:auto;color:var(--lui-muted);flex:none}
+.rules{grid-template-columns:repeat(4,minmax(0,1fr));margin-top:16px}
+.rules>div{display:block;background:var(--tint)}
+.rules>div>div{display:flex;align-items:center;gap:10px;font-variant-numeric:tabular-nums;font-size:13px;margin-top:8px}
+.rules i{display:block;background:var(--accent);height:12px}
+.rules p{font-size:13px;margin:6px 0}
+@media(max-width:1160px){
+ .composition{grid-template-columns:minmax(0,1fr) minmax(0,1.4fr)}
+ .album-metrics{grid-column:1/-1;grid-template-columns:minmax(180px,1fr) minmax(200px,1.4fr);align-items:center}
+ .rules{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:740px){
+ .composition{display:flex;flex-direction:column;align-items:stretch;padding:16px}
+ .album-metrics{grid-template-columns:minmax(0,1fr)}
+ .toolbar .motion{margin-right:0}
+ .toolbar .search{min-width:0}
+ .toolbar .icon{flex:none}
+ .code-head .lui-segments>button{padding-inline:.5em}
+ .stage.ParticleGlow .lui-particles{width:min(69%,105cqh)}
+ .swatches,.rules{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .swatches button{padding:10px;gap:8px;font-size:13px}
+ .swatches i{width:26px;height:30px}
+ .swatches svg{display:none}
+ .rules>div{padding:12px}
+ .sample .lui-heatmap{--lui-pad-x:10px}
+}
+@media(max-width:380px){
+ .rules{grid-template-columns:1fr}
+ .swatches button{align-items:stretch;flex-direction:column}
+ .swatches i{width:auto}
+ .code-head .lui-segments{width:100%}
+}

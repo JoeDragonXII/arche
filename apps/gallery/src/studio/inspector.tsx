@@ -1,0 +1,235 @@
+import {iconNames,iconLabels} from './names'
+import {useState} from 'react'
+import {AlignHorizontalJustifyStart,AlignHorizontalJustifyCenter,AlignHorizontalJustifyEnd,AlignVerticalJustifyStart,AlignVerticalJustifyCenter,AlignVerticalJustifyEnd,AlignHorizontalDistributeCenter,AlignVerticalDistributeCenter,ArrowUp,ArrowDown,Copy,Trash2,X,Lock,Unlock,Sparkles,MoveHorizontal,MoveVertical,Ratio,ChevronDown,EyeOff,Eye,Group,Ungroup,MessageSquare,SlidersHorizontal,LayoutGrid} from 'lucide-react'
+import type {Editor} from './editor'
+import {Choice,ColorField,Fieldset,NumberField,Slider,Toggle,Words} from './fields'
+import {children,find,isLocked,lineage,absolute,bounds,subtree,type Alignment} from './tree'
+import {effectNames,palettes,themes,type EffectName,type Layer,type Effects} from './schema'
+import {Properties} from './properties'
+import {minimum,titleOf,basic} from './catalog'
+import {iconOf,EffectsCatalog,type Triggers} from './library'
+import {vertical} from './flow'
+
+function EffectsPanel({ed,n}:{ed:Editor;n:Layer}){
+ const [collapsed,collapse]=useState<EffectName[]>(()=>effectNames.filter(k=>n.effects[k]).slice(1))
+ function edit<K extends EffectName>(key:K,delta:Partial<Effects[K]>){
+   ed.update(n.id,{effects:{...n.effects,[key]:{...n.effects[key],...delta}}},key+Object.keys(delta)[0])
+ }
+ function remove(key:EffectName){
+   const effects={...n.effects};delete effects[key];ed.update(n.id,{effects})
+ }
+ const active=effectNames.filter(k=>n.effects[k])
+ const {ParticleGlow:glow,AuroraBackground:sky,BeamCard:beam}=n.effects
+ return <Fieldset title="已挂动效">
+   {active.map(key=>{
+    const value=n.effects[key]!
+    const expanded=!collapsed.includes(key)
+    return <div className="st-effect" key={key} data-fx={key}>
+     <div className="st-effect-header">
+      <button aria-expanded={expanded} onClick={()=>collapse(expanded?[...collapsed,key]:collapsed.filter(k=>k!==key))}><ChevronDown/>{titleOf(key)}</button>
+      <button aria-label={(value.enabled?'停用':'启用')+titleOf(key)} title={value.enabled?'停用':'启用'} onClick={()=>edit(key,{enabled:!value.enabled})}>{value.enabled?<Eye/>:<EyeOff/>}</button>
+      <button aria-label={'移除'+titleOf(key)} title="移除" onClick={()=>remove(key)}><X/></button>
+     </div>
+     {expanded&&value.enabled&&<div className="st-effect-values">
+      {key==='ParticleGlow'&&glow&&<>
+       <ColorField label="粒子颜色" value={glow.color} set={color=>edit(key,{color})}/>
+       <Slider label="粒子数量" value={glow.density} max={450} step={5} set={density=>edit(key,{density})}/>
+       <Slider label="扩散范围" value={glow.reach} min={8} max={72} set={reach=>edit(key,{reach})}/>
+      </>}
+      {key==='AuroraBackground'&&sky&&<>
+       <Choice label="配色" items={palettes} value={sky.palette} titles={['极光','蓝紫','晚霞','松石']} set={palette=>edit(key,{palette})}/>
+       <Slider label="光带强度" value={sky.intensity} max={1} step={.05} set={intensity=>edit(key,{intensity})}/>
+       <Toggle label="星点" value={sky.stars} set={stars=>edit(key,{stars})}/>
+      </>}
+      {key==='BeamCard'&&beam&&<>
+       <ColorField label="追光颜色" value={beam.color} set={color=>edit(key,{color})}/>
+       <Slider label="追光半径" value={beam.radius} min={50} max={600} set={radius=>edit(key,{radius})}/>
+
+      </>}
+      {'speed' in value&&<>
+       <Slider label="速度倍率" value={value.speed} max={3} step={.05} set={speed=>edit(key,{speed})}/>
+       <Choice label="触发方式" items={['always','hover'] as const} value={value.trigger} titles={['持续播放','悬停或聚焦']} set={trigger=>edit(key,{trigger})}/>
+      </>}
+     </div>}
+    </div>
+   })}
+ </Fieldset>
+}
+
+const directions:[Alignment,string,typeof AlignHorizontalJustifyStart][]=[
+ ['left','左对齐',AlignHorizontalJustifyStart],['center','水平居中',AlignHorizontalJustifyCenter],['right','右对齐',AlignHorizontalJustifyEnd],
+ ['top','顶对齐',AlignVerticalJustifyStart],['middle','垂直居中',AlignVerticalJustifyCenter],['bottom','底对齐',AlignVerticalJustifyEnd],
+ ['space-x','水平等距',AlignHorizontalDistributeCenter],['space-y','垂直等距',AlignVerticalDistributeCenter]
+]
+function AlignButtons({ed}:{ed:Editor}){
+ return <div className="st-align">
+  {directions.map(([action,label,Icon])=><button key={action} disabled={action.startsWith('space')&&ed.unlocked.length<3} aria-label={label} title={label} onClick={()=>ed.arrange(action)}><Icon/></button>)}
+ </div>
+}
+export function SelectionActions({ed}:{ed:Editor}){
+ const items=ed.unlocked
+ if(items.length<2)return null
+ return <div role="toolbar" aria-label="多选对齐" className="st-selection">
+   <strong>{items.length}</strong>
+   <AlignButtons ed={ed}/>
+   <button aria-label="拼成自适应容器" title="拼成自适应容器" onClick={ed.pack} disabled={!items.every(n=>n.parent===items[0].parent)}><LayoutGrid/></button>
+   <button aria-label="清除选择" title="清除选择" onClick={()=>ed.select([])}><X/></button>
+ </div>
+}
+
+function FlowDirection({ed,n}:{ed:Editor;n:Layer}){
+ const column=vertical(n)
+ function apply(flow:NonNullable<Layer['flow']>){
+   const box=n.flowSize??n
+   const swap=!n.layout&&flow!=='auto'&&column!==(flow==='column')
+   ed.update(n.id,swap?{flow,w:box.h,h:box.w}:{flow})
+ }
+ return <div className="st-presets st-flow" role="group" aria-label={n.layout?'布局方向':'工具栏方向'}>
+  {([['auto','自动',Ratio],['row','横向',MoveHorizontal],['column','竖向',MoveVertical]] as const).map(([mode,name,Icon])=>
+   <button key={mode} title={mode==='auto'?'随宽高自动切换':name} aria-pressed={mode===n.flow} onClick={()=>apply(mode)}><Icon/>{name}</button>
+  )}
+ </div>
+}
+
+function Transform({ed}:{ed:Editor}){
+ const n=ed.selected
+ const abs=bounds(ed.doc,ed.unlocked)
+ const min=minimum(n?.kind??'frame')
+ const box=n??abs
+ const many=ed.unlocked.length>1
+ const managed=find(ed.doc,n?.parent)?.flow
+ const sub=n?.kind==='frame'&&children(ed.doc,n.id).length
+ return <Fieldset title="布局" aside={many?<button title="编组" aria-label="编组" onClick={ed.bundle}><Group/></button>:sub?<button title="解除编组" aria-label="解除编组" onClick={ed.split}><Ungroup/></button>:null}>
+   {n?.kind==='frame'&&!n.divider&&<>
+    <Toggle label="自动排列" value={!!n.flow} set={v=>ed.update(n.id,{flow:v?'auto':undefined,layout:n.layout??'wrap',flowSize:undefined})}/>
+    {n.flow&&<>
+      <FlowDirection ed={ed} n={n}/>
+      <div className="st-gap">
+       <NumberField label="间距" value={n.gap??(n.layout?12:6)} min={0} max={160} set={gap=>ed.update(n.id,{gap},'gap')}/>
+       <button disabled={n.gap==null} onClick={()=>ed.update(n.id,{gap:undefined})}>自动间距</button>
+      </div>
+    </>}
+   </>}
+   {!managed&&!many&&<AlignButtons ed={ed}/>} 
+   <div className="st-pair">
+    {!managed&&<>
+    <NumberField label="X" value={box.x} set={x=>ed.setBox({...abs,x:x+abs.x-box.x},'x')}/>
+    <NumberField label="Y" value={box.y} set={y=>ed.setBox({...abs,y:y+abs.y-box.y},'y')}/>
+    </>}
+    <NumberField label="宽" value={box.w} min={min.w} max={16000} set={w=>ed.setBox({...abs,w},'w')}/>
+    <NumberField label="高" value={box.h} min={min.h} max={16000} set={h=>ed.setBox({...abs,h},'h')}/>
+   </div>
+   {!n?.flow&&(many||!!sub)&&<Toggle label="缩放子图层" value={ed.scaleChildren} set={ed.toggleScale}/>}
+ </Fieldset>
+}
+
+function Appearance({ed,n}:{ed:Editor;n:Layer}){
+ const edit=(part:Partial<Layer>)=>ed.update(n.id,part,Object.keys(part)[0])
+ const excluded=new Set(subtree(ed.doc,[n.id]))
+ const parent=find(ed.doc,n.parent)
+ const frames=ed.doc.layers.filter(x=>x.kind==='frame'&&!x.divider&&!excluded.has(x)&&!isLocked(ed.doc,x))
+ return <Fieldset title="外观">
+   {!basic.some(k=>k===n.kind)&&<>
+    <Choice label="明暗模式" value={n.mode} items={['light','dark'] as const} titles={['浅色','深色']} set={mode=>edit({mode})}/>
+    <Choice label="主题" value={n.theme} items={themes} titles={['紫藤','琥珀','海蓝','鸢尾']} set={theme=>edit({theme})}/>
+   </>}
+   <ColorField label="填充" value={n.fill} clear set={fill=>edit({fill})}/>
+   <div className="st-pair">
+    <NumberField label="圆角" value={n.radius} min={0} max={8000} set={radius=>edit({radius})}/>
+    <NumberField label="描边" value={n.border} min={0} max={40} set={border=>edit({border})}/>
+   </div>
+   {n.border>0&&<ColorField label="描边颜色" value={n.stroke} set={stroke=>edit({stroke})}/>}
+   <Slider label="不透明度" value={Math.round(n.opacity*100)} max={100} set={v=>edit({opacity:v/100})}/>
+   <Toggle label="裁剪内部内容" value={n.clip} set={clip=>edit({clip})}/>
+   {!!frames.length&&<Choice label="父容器" items={['',...frames.map(f=>f.id)]} titles={['画板',...frames.map(f=>f.name)]} value={n.parent??''} set={id=>ed.nest(n.id,id)}/>}
+   {parent&&!parent.flow&&<button className="st-outline-btn" onClick={()=>ed.setBox(absolute(ed.doc,parent))}>铺满父容器</button>}
+ </Fieldset>
+}
+function TextPanel({ed,n}:{ed:Editor;n:Layer}){
+ return <Fieldset title={n.kind==='button'?'按钮':'文字'}>
+  {n.kind==='button'&&<>
+    <Choice label="图标" items={iconNames} titles={iconLabels} value={n.icon??'none'} set={icon=>ed.update(n.id,{icon})}/>
+    <Toggle label="点击切换选中" value={!!n.toggle} set={toggle=>ed.update(n.id,{toggle})}/>
+  </>}
+  <Words label="内容" lines={2} value={n.text} set={text=>ed.update(n.id,{text},'text')}/>
+  <ColorField label="文字颜色" value={n.ink} set={ink=>ed.update(n.id,{ink},'ink')}/>
+  <NumberField label="字号" value={n.font} min={6} max={512} set={font=>ed.update(n.id,{font},'font')}/>
+  <Choice label="字重" items={['300','400','500','600','650','700','800','900']} value={String(n.weight)} set={weight=>ed.update(n.id,{weight:Number(weight)})}/>
+  <Choice label="对齐" items={['left','center','right'] as const} titles={['左对齐','居中','右对齐']} value={n.align} set={align=>ed.update(n.id,{align})}/>
+ </Fieldset>
+}
+function InspectorContent({ed,notes}:{ed:Editor;notes:boolean}){
+ const {doc,selected:n}=ed
+ if(!ed.nodes.length)return <>
+  {!notes&&<Fieldset title="画板">
+   <Words label="项目名称" value={doc.title} max={100} set={title=>ed.page({title},'title')}/>
+   <div className="st-pair">
+    <NumberField label="宽" min={240} max={7680} value={doc.width} set={width=>ed.page({width},'width')}/>
+    <NumberField label="高" min={240} max={16000} value={doc.height} set={height=>ed.page({height},'height')}/>
+   </div>
+   <div className="st-presets">
+    {([[1440,900,'桌面'],[1024,768,'平板'],[390,844,'手机']] as const).map(([width,height,text])=><button key={text} title={width+' × '+height} onClick={()=>ed.page({width,height})}>{text}</button>)}
+   </div>
+
+   <ColorField label="背景" value={doc.background} set={background=>ed.page({background},'background')}/>
+  </Fieldset>}
+  <Fieldset title="页面说明">
+   <Words label="设计意图" value={doc.brief} placeholder="页面目标与重点" set={brief=>ed.page({brief},'brief')} lines={4}/>
+
+  </Fieldset>
+
+ </>
+ if(!n)return <>
+  <div className="st-many">已选 {ed.nodes.length} 个图层</div>
+  <Transform ed={ed}/>
+  <div className="st-presets"><button onClick={ed.bundle}>编组</button><button onClick={ed.clone}>复制</button><button onClick={ed.discard}>删除</button></div>
+ </>
+ const Icon=iconOf(n.kind)
+ const blocked=lineage(doc,n).slice(0,-1).find(l=>l.locked||l.hidden)
+ const siblings=children(doc,n.parent)
+ return <>
+  <div className="st-object">
+   <Icon/>
+   <input type="text" aria-label="图层名称" maxLength={120} value={n.name} disabled={isLocked(doc,n)} onChange={e=>ed.update(n.id,{name:e.target.value},'name')}/>
+   <button title={n.locked?'解锁':'锁定'} aria-label={n.locked?'解锁图层':'锁定图层'} disabled={!!blocked} onClick={()=>ed.update(n.id,{locked:!n.locked})}>{n.locked?<Lock/>:<Unlock/>}</button>
+   <button title="复制图层" aria-label="复制图层" disabled={isLocked(doc,n)} onClick={ed.clone}><Copy/></button>
+   <button title="删除图层" aria-label="删除图层" disabled={isLocked(doc,n)} onClick={ed.discard}><Trash2/></button>
+  </div>
+  {blocked?<div className="st-many"><button onClick={()=>ed.select([blocked.id])}>查看父容器「{blocked.name}」</button></div>:n.hidden?<div className="st-many"><button onClick={()=>ed.update(n.id,{hidden:false})}>显示此图层</button></div>:n.locked?<div className="st-many"><button onClick={()=>ed.update(n.id,{locked:false})}>解锁后编辑</button></div>:notes?<Fieldset title="交付标注">
+   <Words label="用途与交互" value={n.note} placeholder="交互细节与保留要求" lines={5} set={note=>ed.update(n.id,{note},'note')}/>
+   <Toggle label="必须保留" value={n.required} set={required=>ed.update(n.id,{required})}/>
+  </Fieldset>:<>
+   <Transform ed={ed}/>
+   {Object.keys(n.effects).length>0&&<EffectsPanel key={n.id} n={n} ed={ed}/>}
+   {['text','button'].includes(n.kind)&&<TextPanel n={n} ed={ed}/>}
+   <Properties ed={ed} n={n}/>
+   <Appearance ed={ed} n={n}/>
+   <Fieldset title={find(doc,n.parent)?.flow?"排列顺序":"图层顺序"}>
+    <div className="st-presets">
+     <button disabled={siblings.at(-1)===n} onClick={()=>ed.reorder(n,1)}><ArrowUp/>{find(doc,n.parent)?.flow?"后移":"上移"}</button>
+     <button disabled={siblings[0]===n} onClick={()=>ed.reorder(n,-1)}><ArrowDown/>{find(doc,n.parent)?.flow?"前移":"下移"}</button>
+    </div>
+   </Fieldset>
+  </>}
+ </>
+}
+
+
+function MotionPanel(props:Triggers){
+ return <EffectsCatalog {...props}/>
+}
+export function Inspector(props:Triggers){
+ const {ed}=props
+ const active=ed.inspector
+ return <div className="st-rail st-inspector" data-open={ed.side==='right'}>
+  <div className="st-tabs">
+    <button aria-pressed={active==='motion'} onClick={()=>ed.inspect('motion')}><Sparkles/>动效</button>
+    <button aria-pressed={active==='properties'} onClick={()=>ed.inspect('properties')}><SlidersHorizontal/>属性</button>
+    <button className="st-notes-tab" aria-pressed={active==='notes'} onClick={()=>ed.inspect('notes')}><MessageSquare/>标注{ed.selected?.note&&<i/>}</button>
+    <button className="st-mobile" aria-label="收起属性栏" onClick={()=>ed.openSide(null)}><X/></button>
+  </div>
+  <div className="st-scroll" key={active==='motion'?active:ed.ids.join(',')+'-'+active}>
+   {active==='motion'?<MotionPanel {...props}/>:<InspectorContent ed={ed} notes={active==='notes'}/>}
+  </div>
+ </div>
+}

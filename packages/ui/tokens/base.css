@@ -1,0 +1,69 @@
+/* Long UI · override --long-* on a host or subtree. Components use resolved --lui-* values. */
+:where(.lui,.lui-system) {
+  --lui-accent: var(--long-accent, #6354e5);
+  --lui-fg: var(--long-fg, #20212c);
+  --lui-muted: var(--long-muted, #686d7e);
+  --lui-bg: var(--long-bg, #fff);
+  --lui-panel: var(--long-panel, #f2f3f8);
+  --lui-line: var(--long-line, #2022451a);
+  --lui-live: var(--long-live, #087953);
+  --lui-error: var(--long-error, #bb374c);
+  --lui-loading: var(--long-loading, #325ec6);
+  --lui-stale: var(--long-stale, #965608);
+  --lui-focus: var(--long-focus,var(--lui-accent));
+  --lui-ease: cubic-bezier(.23,1,.32,1);
+  --lui-hover-time: 150ms;
+  --lui-shift-time: 230ms;
+  --lui-shadow: var(--long-shadow,0 2px 4px #17173705,0 8px 22px #1616380c);
+  --lui-float: 0 2px 5px #16163712,0 10px 28px #1616371a;
+  --lui-family: var(--long-font,system-ui,"PingFang SC","Microsoft YaHei",sans-serif);
+  --lui-font:14px;
+  --lui-h:40px;
+  --lui-r:var(--long-radius,16px);
+  --lui-r-control:clamp(0px,calc(var(--lui-r) - 4px),12px);
+  --lui-r-small:clamp(0px,calc(var(--lui-r) - 8px),8px);
+  --lui-1:4px;
+  --lui-2:8px;
+  --lui-3:12px;
+  --lui-4:16px;
+  --lui-5:20px;
+  --lui-6:24px;
+  --lui-pad-x:var(--lui-4);
+  --lui-caption-height:48px;
+}
+.lui{
+  font:500 var(--lui-font)/1.45 var(--lui-family);
+  color:var(--lui-fg);
+  box-sizing:border-box;
+  max-width:100%;
+  -webkit-tap-highlight-color:transparent;
+}
+.lui[data-size="sm"]{
+  --lui-font:12px;
+  --lui-h:32px;
+  --lui-pad-x:var(--lui-3);
+  --lui-caption-height:40px;
+}
+.lui[data-size="lg"]{
+  --lui-font:16px;
+  --lui-h:48px;
+  --lui-pad-x:var(--lui-5);
+  --lui-caption-height:56px;
+}
+.lui:is(button),.lui-dock>:is(a,button),.lui-segments>button{
+  appearance:none;
+  background:none;
+  border:0;
+  padding:0;
+  margin:0;
+  text-decoration:none;
+  cursor:pointer;
+  box-sizing:border-box;
+}
+.lui:is(button):focus-visible,.lui-dock>:is(a,button):focus-visible,.lui-segments>button:focus-visible{
+  outline:2px solid var(--lui-focus);
+  outline-offset:3px;
+}
+@media(prefers-reduced-motion:reduce){
+ :where(.lui,.lui-system){--lui-hover-time:0ms;--lui-shift-time:0ms}
+}

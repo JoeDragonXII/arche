@@ -1,0 +1,13 @@
+{
+  "id": "aurora-background",
+  "title": "极光背景",
+  "source": "Lumina/lumina-web/frontend/components/ui/aurora-background.tsx",
+  "note": "柔和的多层渐变，页面不可见时暂停绘制，适合欢迎页。",
+  "tags": [
+    "背景",
+    "动效",
+    "Canvas"
+  ],
+  "date": "2026-12-19",
+  "component": "AuroraBackground"
+}

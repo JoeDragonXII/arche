@@ -1,0 +1,13 @@
+{
+  "id": "usage-capsule",
+  "title": "用量胶囊",
+  "source": "Nebula/Windows/windows/renderer/usage.js",
+  "note": "把标签、数值和额度环放在一行，支持隐藏敏感数字",
+  "tags": [
+    "胶囊",
+    "用量",
+    "隐私"
+  ],
+  "date": "2026-12-19",
+  "component": "UsageCapsule"
+}

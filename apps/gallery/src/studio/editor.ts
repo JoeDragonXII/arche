@@ -1,0 +1,359 @@
+import {useEffect,useRef,useState} from 'react'
+import {uid,layer,blank,example,minimum,isEffect,effectDefaults,titleOf} from './catalog'
+import {loadDraft,saveDraft,active,importDesign} from './storage'
+import {absolute,align,bounds,clamp,duplicate,find,frameAt,group,hit,inside,isLocked,lineage,moveLayer,patch,remove,reparent,resize,roots,round,subtree,translate,ungroup,type Alignment} from './tree'
+import {insertAt,reflow} from './flow'
+import {presets,isPreset,insertPreset,type Asset} from './presets'
+import type {Board,Kind,Layer,XY,EffectName,Rect} from './schema'
+import {boardPresets,readPrefs,resetPrefs,writePref,type AppPrefs} from './settings'
+
+export type Tool='select'|'multi'|'pan'|'frame'|'text'|'button'
+export type Dialog='project'|'handoff'|'help'|'preview'|'settings'|null
+type Snapshot={doc:Board;ids:string[]}
+type Entry=Snapshot&{merge?:string;when:number}
+const errorText=(e:unknown)=>e instanceof Error?e.message:'操作未完成'
+const MAX_HISTORY=80
+
+export function withEffect(doc:Board,target:Layer,kind:EffectName){
+ const current=target.effects[kind]
+ if(current?.enabled)return doc
+ const next={...target.effects,[kind]:{...effectDefaults[kind],...current,enabled:true}}
+ return patch(doc,target.id,{effects:next})
+}
+// Dropping on a standalone widget creates a real frame. The widget keeps
+// its identity, effects and controls. Never place a button inside a button.
+export function wrapWidget(doc:Board,n:Layer,id=uid()){
+ const frame=layer('frame',{id,name:(n.name+' 组合').slice(0,120),x:n.x,y:n.y,w:n.w,h:n.h,
+  fill:'transparent',border:0,radius:0,layout:'wrap',flow:'auto'})
+ return {doc:{...doc,layers:doc.layers.flatMap(l=>l===n?[frame,{...n,parent:id,x:0,y:0}]:[l])},frame}
+}
+export function useEditor(initial:{doc:Board;id:string;warning?:string}){
+ const [project,setProject]=useState(initial.id)
+ const [view,setView]=useState<Snapshot>(()=>({doc:reflow(initial.doc),ids:find(initial.doc,'cover')?['cover']:[]}))
+ const current=useRef(view)
+ const undo=useRef<Entry[]>([]),redo=useRef<Entry[]>([])
+ const [tool,selectTool]=useState<Tool>('select')
+ const [dialog,show]=useState<Dialog>(null)
+ const [toast,notify]=useState(initial.warning??'')
+ const [status,setStatus]=useState('保存中')
+ const [prefs,setPrefs]=useState<AppPrefs>(readPrefs)
+ const [paused,setPaused]=useState(()=>prefs.paused)
+ const [sketch,setSketch]=useState(()=>prefs.sketch)
+ const [grid,setGrid]=useState(()=>prefs.grid)
+ const [panel,setPanel]=useState<'assets'|'layers'>('assets')
+ const [inspector,inspect]=useState<'motion'|'properties'|'notes'>('motion')
+ const [editText,writeText]=useState('')
+ const [epoch,remount]=useState(0)
+ const [fitRequest,fit]=useState(0)
+ const [side,openSide]=useState<'left'|'right'|null>(null)
+ const [snap,setSnap]=useState(()=>prefs.snap)
+ const [scaleChildren,setScaleChildren]=useState(()=>prefs.scaleChildren)
+ const clipboard=useRef<{layers:Layer[];roots:string[];offset:number}|null>(null)
+ const pause=(next:boolean)=>{setPaused(next);setPrefs(p=>({...p,paused:next}));writePref('paused',next)}
+ const toggleSketch=(next:boolean)=>{setSketch(next);setPrefs(p=>({...p,sketch:next}));writePref('sketch',next)}
+ const toggleGrid=(next:boolean)=>{setGrid(next);setPrefs(p=>({...p,grid:next}));writePref('grid',next)}
+ const toggleSnap=(next:boolean)=>{setSnap(next);setPrefs(p=>({...p,snap:next}));writePref('snap',next)}
+ const toggleScale=(next:boolean)=>{setScaleChildren(next);setPrefs(p=>({...p,scaleChildren:next}));writePref('scaleChildren',next)}
+ function updatePref<K extends keyof AppPrefs>(key:K,value:AppPrefs[K]){
+  writePref(key,value)
+  setPrefs(p=>({...p,[key]:value}))
+  if(key==='paused')setPaused(value as boolean)
+  else if(key==='sketch')setSketch(value as boolean)
+  else if(key==='grid')setGrid(value as boolean)
+  else if(key==='snap')setSnap(value as boolean)
+  else if(key==='scaleChildren')setScaleChildren(value as boolean)
+ }
+ function restorePrefs(){
+  const next=resetPrefs()
+  setPrefs(next)
+  setPaused(next.paused);setSketch(next.sketch);setGrid(next.grid);setSnap(next.snap);setScaleChildren(next.scaleChildren)
+  message('已恢复默认设置')
+ }
+ const transaction=useRef<Snapshot|null>(null)
+ const [dragging,setDragging]=useState(false)
+ const doc=view.doc
+ const nodes=roots(doc,view.ids,false)
+ const selected=nodes.length===1?nodes[0]:undefined
+ const unlocked=roots(doc,view.ids)
+ const gesture=useRef(0)
+ const install=(next:Snapshot)=>{current.current=next;setView(next)}
+ function select(ids:string[]){install({...current.current,ids:[...new Set(ids)]})}
+ function toggleSelection(n:Layer){
+  const parents=lineage(doc,n)
+  const kept=nodes.filter(other=>!parents.includes(other)&&!lineage(doc,other).includes(n))
+  select(nodes.includes(n)?kept.map(l=>l.id):[...kept.map(l=>l.id),n.id])
+ }
+ function message(s:string){notify(s);gesture.current++}
+ function issue(e:unknown){message(errorText(e))}
+ useEffect(()=>{
+  if(!toast)return
+  const timeout=setTimeout(()=>notify(''),3300)
+  return ()=>clearTimeout(timeout)
+ },[toast,gesture.current])
+ useEffect(()=>{
+  if(dragging)return
+  let disposed=false,done=false
+  setStatus('保存中')
+  active(project)
+  const save=()=>{
+   if(done)return
+   done=true
+   saveDraft(project,doc).then(()=>{if(!disposed)setStatus('已保存')},e=>{if(!disposed){setStatus('保存失败');issue(e)}})
+  }
+  const timer=setTimeout(save,320)
+  const hide=()=>{if(document.hidden)save()}
+  window.addEventListener('pagehide',save)
+  document.addEventListener('visibilitychange',hide)
+  return ()=>{
+   disposed=true
+   clearTimeout(timer)
+   window.removeEventListener('pagehide',save)
+   document.removeEventListener('visibilitychange',hide)
+   if(!done&&current.current.doc===doc)save()
+  }
+ },[project,doc,dragging])
+ function commit(next:Board,ids=current.current.ids,merge?:string,from=current.current){
+  if(next.layers.length>500){message('当前画布已达到 500 个图层，请另建项目');install(from);return}
+  next=reflow(next)
+  if(next!==from.doc){
+   const previous=undo.current.at(-1)
+   const when=Date.now()
+   if(merge&&previous?.merge===merge&&when-previous.when<550)previous.when=when
+   else{
+    undo.current.push({...from,merge,when})
+    if(undo.current.length>MAX_HISTORY)undo.current.shift()
+   }
+   redo.current=[]
+  }
+  install({doc:next,ids})
+ }
+ function history(back:boolean){
+  if(transaction.current)return
+  const source=back?undo:redo
+  const item=source.current.pop()
+  if(!item)return
+  const target=back?redo:undo
+  target.current.push({...current.current,when:0})
+  if(undo.current.length)undo.current.at(-1)!.when=0
+  install({doc:item.doc,ids:item.ids})
+  writeText('')
+ }
+ function start(){
+  transaction.current=current.current
+  setDragging(true)
+  return current.current
+ }
+ function change(next:Board){if(transaction.current)install({...current.current,doc:reflow(next)})}
+ function end(cancel=false){
+   const prev=transaction.current
+   transaction.current=null
+   setDragging(false)
+   if(!prev)return
+   if(cancel)install(prev)
+   else commit(current.current.doc,current.current.ids,undefined,prev)
+ }
+ function update(id:string,part:Partial<Layer>,merge?:string){
+  const d=current.current.doc
+  const n=find(d,id)
+  if(!n)return
+  commit(patch(d,id,part),current.current.ids,merge?id+merge:undefined)
+ }
+ function page(data:Partial<Board>,merge?:string){
+  commit({...current.current.doc,...data},current.current.ids,merge)
+ }
+ function setBox(box:Rect,merge?:string){
+  const {doc:d,ids}=current.current
+  const targets=roots(d,ids)
+  if(!targets.length)return
+  const prev=bounds(d,targets)
+  const moving=prev.w===box.w&&prev.h===box.h
+  const next=moving?translate(d,targets,box.x-prev.x,box.y-prev.y):resize(d,targets,box,scaleChildren)
+  commit(next,ids,merge?ids.join('/')+merge:undefined)
+ }
+ function arrange(key:Alignment){
+  const result=align(doc,view.ids,key)
+  const moved=unlocked.filter(n=>{
+   const next=find(result,n.id)!
+   return next.x!==n.x||next.y!==n.y
+  })
+  if(!moved.length)return
+  // Explicit canvas alignment takes priority over the parent layout.
+  // Freeze just the affected containers, in the same undo step.
+  const freeze=new Set(moved.map(n=>find(doc,n.parent)).filter(p=>p?.flow))
+  if(freeze.size){
+   result.layers=result.layers.map(n=>freeze.has(n)?{...n,flow:undefined,flowSize:undefined}:n)
+   message('已对齐，所在容器改为自由布局')
+  }
+  commit(result)
+ }
+ function nudge(dx:number,dy:number){
+  if(selected&&find(doc,selected.parent)?.flow){reorder(selected,dx+dy<0?-1:1);return}
+  if(unlocked.length)commit(translate(doc,unlocked,dx,dy),view.ids,view.ids.join('/')+'move')
+ }
+ function clone(){
+  const result=duplicate(doc,view.ids)
+  if(result.ids.length)commit(result.doc,result.ids)
+ }
+ function copy(){
+  if(!unlocked.length)return
+  const topIds=unlocked.map(n=>n.id)
+  clipboard.current={layers:structuredClone(subtree(doc,topIds)),roots:topIds,offset:0}
+  message('已复制 '+topIds.length+' 项')
+ }
+ function paste(at?:XY){
+  const clip=clipboard.current
+  if(!clip||!clip.layers.length)return
+  clip.offset+=24
+  const keys=new Map(clip.layers.map(n=>[n.id,uid()]))
+  const topSet=new Set(clip.roots)
+  const targetParent=at?frameAt(doc,at):selected&&topSet.has(selected.id)?find(doc,selected.parent):selected?.kind==='frame'&&!selected.divider&&!isLocked(doc,selected)?selected:undefined
+  const origin=targetParent?absolute(doc,targetParent):{x:0,y:0}
+  const topNodes=clip.layers.filter(n=>topSet.has(n.id))
+  const minX=Math.min(...topNodes.map(n=>n.x)),minY=Math.min(...topNodes.map(n=>n.y))
+  const copies=clip.layers.map(n=>{
+   const isTop=topSet.has(n.id)
+   const id=keys.get(n.id)!
+   const parent=isTop?(targetParent?.id??null):(n.parent?keys.get(n.parent)??null:null)
+   if(!isTop)return {...structuredClone(n),id,parent}
+   const x=at?round(at.x-origin.x+(n.x-minX)):round(n.x+clip.offset)
+   const y=at?round(at.y-origin.y+(n.y-minY)):round(n.y+clip.offset)
+   return {...structuredClone(n),id,parent,slot:undefined,x,y}
+  })
+  const nextIds=clip.roots.map(id=>keys.get(id)!)
+  const nextDoc={...doc,layers:[...doc.layers,...copies]}
+  commit(targetParent?.flow?reflow(nextDoc):nextDoc,nextIds)
+ }
+ function discard(){if(unlocked.length)commit(remove(doc,view.ids),[])}
+ function bundle(){
+  const result=group(doc,view.ids)
+  if(result)commit(result.doc,result.ids)
+  else message('编组需要同一个父容器下的多个可编辑图层')
+ }
+ function pack(){
+  const result=group(doc,view.ids)
+  if(!result){message('请选择同一容器中的组件');return}
+  const id=result.ids[0]
+  const box=find(result.doc,id)!
+  const column=box.h>box.w
+  const order=result.doc.layers.filter(n=>n.parent===id)
+   .sort((a,b)=>column?a.y-b.y:a.x-b.x)
+  let index=0
+  const layers=result.doc.layers.map(n=>n.parent===id?{...order[index++],slot:undefined}:n)
+  commit(patch({...result.doc,layers},id,{name:'自适应组合',layout:'wrap',flow:'auto',
+   w:Math.min(16000,box.w+32),h:Math.min(16000,box.h+32),x:Math.max(0,box.x-16),y:Math.max(0,box.y-16)}),[id])
+  selectTool('select')
+ }
+ function split(){
+  if(!selected)return
+  const result=ungroup(doc,selected)
+  if(result)commit(result.doc,result.ids)
+  else message('请选择含有子图层的容器')
+ }
+ function reorder(n:Layer,direction:-1|1){if(!isLocked(doc,n))commit(moveLayer(doc,n,direction))}
+ function nest(id:string,parent?:string){
+  const n=find(doc,id)
+  if(!n)return
+  const next=reparent(doc,n,find(doc,parent))
+  if(next===doc)message('不能移动到锁定层或自己的子层')
+  else commit(next,[id])
+ }
+ function attachment(pt:XY){
+   const target=hit(doc,pt)
+   if(selected&&!isLocked(doc,selected)&&inside(absolute(doc,selected),pt)&&target&&lineage(doc,target).includes(selected))return selected
+   return target?lineage(doc,target).reverse().find(n=>n.kind==='frame')??target:undefined
+ }
+ function effect(id:string,kind:EffectName){
+   const n=find(doc,id)
+   if(!n||isLocked(doc,n))return
+   commit(withEffect(doc,n,kind),[id])
+   inspect('motion')
+
+ }
+ function add(item:Asset,point?:XY,area?:Rect,rootOnly=false){
+  const {doc:d,ids}=current.current
+  const focus=ids.length===1?find(d,ids[0]):undefined
+  const live=focus&&!isLocked(d,focus)?focus:undefined
+  function place(id:string,layers:Layer[]){
+   const next={...d,layers:[...d.layers,...layers]}
+   const child=find(next,id)!
+   const parent=find(d,child.parent)
+   commit(parent?.flow?insertAt(next,parent,child,point):next,[id])
+   selectTool('select')
+   openSide(null)
+   return id
+  }
+  if(isPreset(item)){
+   if(!point&&presets[item].page){void openProject('template',item);return}
+   const {id,layers}=insertPreset(d,item,live,point,rootOnly)
+   return place(id,layers)
+  }
+  if(isEffect(item)){
+   const target=point?attachment(point):live
+   if(target){effect(target.id,item);selectTool('select');return target.id}
+  }
+  const kind:Kind=isEffect(item)?'frame':item
+  const n=layer(kind)
+  if(kind==='frame'&&!isEffect(item)){
+   const names=new Set(d.layers.map(l=>l.name))
+   let count=1
+   while(names.has('容器 '+count))count++
+   n.name='容器 '+count
+  }
+  const parent=rootOnly?undefined:point?frameAt(d,point):live?.kind==='frame'&&!live.divider?live:find(d,live?.parent)
+  const origin=parent?absolute(d,parent):bounds(d,[])
+  const min=minimum(kind)
+  n.parent=parent?.id??null
+  if(area){
+   n.w=clamp(round(area.w),min.w,16000);n.h=clamp(round(area.h),min.h,16000)
+   n.x=round(area.x-origin.x);n.y=round(area.y-origin.y)
+  }else if(!parent?.flow){
+   const emptyParent=!!parent&&!d.layers.some(child=>child.parent===parent.id&&!child.hidden)
+   const fillKinds=['MapCard','PhotoMap','PhotoCompare','MetricCard','ActivityHeatmap','PhotoStack','media','list']
+   const fit=emptyParent&&fillKinds.includes(kind)
+   if(emptyParent&&kind==='StatusOrb'){
+    const dia=Math.max(min.w,round(Math.min(origin.w,origin.h)*.58))
+    n.w=dia;n.h=dia
+   }else if(emptyParent&&kind==='QuantumProgress'){
+    n.w=Math.max(min.w,Math.min(origin.w-32,Math.max(n.w,origin.w*.8)))
+    n.h=Math.max(min.h,Math.min(n.h,origin.h-24))
+   }else{
+    n.w=Math.max(min.w,fit?origin.w:Math.min(n.w,origin.w))
+    n.h=Math.max(min.h,fit?origin.h:Math.min(n.h,origin.h))
+   }
+   n.x=round(clamp((point?point.x-origin.x:origin.w/2)-n.w/2,0,Math.max(0,origin.w-n.w)))
+   n.y=round(clamp((point?point.y-origin.y:origin.h/2)-n.h/2,0,Math.max(0,origin.h-n.h)))
+   if(fit)n.radius=parent.radius
+  }
+  if(kind==='text'&&dark(parent?.fill==='transparent'?d.background:parent?.fill??d.background))n.ink='#ffffff'
+  if(isEffect(item)){n.name=titleOf(item);n.effects={[item]:{...effectDefaults[item]}};n.border=0
+    n.mode='dark';n.fill=item==='ParticleGlow'?'#292031':'#211b46'
+  }
+  return place(n.id,[n])
+ }
+ async function openProject(which:'example'|'blank'|'file'|'saved'|'template',input?:File|string){
+  try{
+   const prev=current.current.doc
+   const loaded=which==='saved'&&typeof input==='string'?await loadDraft(input):null
+   const template=which==='template'&&typeof input==='string'&&isPreset(input)?presets[input].page?.():undefined
+   const emptyBoard=()=>{const p=boardPresets[prefs.boardPreset];return {...blank(),width:p.width,height:p.height}}
+   const value=template??loaded?.doc??(input instanceof File?await importDesign(input):which==='example'?example():emptyBoard())
+   if(prev!==current.current.doc)throw Error('画板已变化，请重新打开')
+   await saveDraft(project,prev)
+   const key=loaded?.id??uid()
+   undo.current=[];redo.current=[];setProject(key);active(key)
+   install({doc:reflow(value),ids:which==='example'?['cover']:[]})
+   remount(k=>k+1);fit(v=>v+1)
+   writeText('');show(null);selectTool('select');openSide(null)
+   if(which==='file')message('已导入副本')
+   else if(which==='template')message('已新建「'+value.title+'」，原草稿保存在左上角设计文件')
+  }catch(err){issue(err)}
+ }
+ return {doc,project,ids:view.ids,nodes,unlocked,selected,current,undo:()=>history(true),redo:()=>history(false),canUndo:!!undo.current.length,canRedo:!!redo.current.length,
+  commit,start,change,end,select,toggleSelection,dragging,tool,selectTool,dialog,show,toast,message,issue,status,paused,pause,sketch,toggleSketch,grid,toggleGrid,prefs,updatePref,restorePrefs,panel,setPanel,inspector,inspect,editText,writeText,epoch,fitRequest,fit:()=>fit(x=>x+1),side,openSide,snap,toggleSnap,scaleChildren,toggleScale,
+  update,page,setBox,arrange,nudge,clone,copy,paste,hasClipboard:()=>!!clipboard.current?.layers.length,discard,bundle,pack,split,reorder,nest,attachment,add,openProject}
+}
+export type Editor=ReturnType<typeof useEditor>
+
+function dark(color:string){
+ return parseInt(color.slice(1,3),16)*.299+parseInt(color.slice(3,5),16)*.587+parseInt(color.slice(5,7),16)*.114<130
+}

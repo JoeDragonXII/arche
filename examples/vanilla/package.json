@@ -1,0 +1,17 @@
+{
+  "name": "long-vanilla-demo",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "export": "long-ui-export public",
+    "dev": "pnpm build && node server.ts",
+    "build": "tsc -p tsconfig.json && pnpm run export"
+  },
+  "dependencies": {
+    "@long/ui": "file:vendor/long-ui-0.2.0.tgz"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3",
+    "@types/node": "24.13.3"
+  }
+}

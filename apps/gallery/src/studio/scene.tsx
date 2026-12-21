@@ -1,0 +1,166 @@
+import {Plus,ArrowRight,Download,Trash2,Heart,Search,ListFilter,Share2,Menu,Bell,Settings,Undo2,Redo2,Bold,Italic,Underline,House,User,LayoutGrid,Check,X,Play,Sparkles,ChevronLeft,ChevronRight,Image as ImageIcon} from 'lucide-react'
+import {memo,useState, type CSSProperties, type ReactNode} from 'react'
+import {AuroraBackground,BeamCard,ParticleGlow,MapCard,PhotoMap,PhotoCompare,PhotoStack,MetricCard,ActivityHeatmap,QuantumProgress,StatusOrb,ShortcutBar,UsageCapsule,StatusBadge,SegmentedControl,FloatingDock} from '@long/ui/react'
+import type {Board,Layer} from './schema'
+import {effectNames} from './names'
+import {titleOf} from './catalog'
+import './scene.css'
+import {photoUrl} from '../previews'
+import {SketchLayer} from './wireframes'
+
+type RenderOptions={paused?:boolean;editing?:boolean;sketch?:boolean;assets:Board['assets']}
+const photoTitles:Record<string,string>={'shanghai-dusk':'沿江暮色','guangzhou-arcade':'骑楼','hangzhou-canal':'水巷','nanchang-river':'远岸','pearl-river-ferry':'渡口','train-window':'窗外'}
+export const source=(id:string,assets:Board['assets'])=>assets[id]??photoUrl(id)
+const buttonIcons={plus:Plus,arrow:ArrowRight,download:Download,trash:Trash2,heart:Heart,search:Search,filter:ListFilter,share:Share2,menu:Menu,bell:Bell,settings:Settings,undo:Undo2,redo:Redo2,bold:Bold,italic:Italic,underline:Underline,home:House,user:User,grid:LayoutGrid,check:Check,x:X,play:Play,sparkles:Sparkles,left:ChevronLeft,right:ChevronRight}
+function Button({n}:{n:Layer}){
+ const [pressed,setPressed]=useState(false)
+ const Icon=n.icon&&n.icon!=='none'?buttonIcons[n.icon]:undefined
+ const column=!!Icon&&!!n.text&&n.h>n.w&&n.h>=n.font*3
+ const align=n.align==='left'?'flex-start':n.align==='right'?'flex-end':'center'
+ // Leave room for the icon and wrap labels without distorting either one.
+ const labelWidth=Array.from(n.text).reduce((units,c)=>units+(c.charCodeAt(0)>255?1:.62),0)
+ const gap=Icon&&n.text?1.58:0
+ const horizontal=column?0:gap,vertical=column?gap:0
+ const fit=(lines:number)=>Math.min(n.w/(horizontal+labelWidth/lines),n.h/(vertical+lines*1.28))
+ const font=n.text?Math.min(n.font,Math.max(11,fit(1),fit(2))):n.font
+ return <button type="button" className="ls-btn" aria-label={n.text||n.name} title={n.text||n.name}
+  style={{fontSize:font,...(column?{flexDirection:'column',alignItems:align}:{justifyContent:align})}}
+  aria-pressed={n.toggle?pressed:undefined} onClick={n.toggle?()=>setPressed(!pressed):undefined}>
+  {Icon&&<Icon aria-hidden="true" size={Math.min(n.h*.58,n.w*.7,font*1.16)} strokeWidth={1.9}/>}{n.text&&<span>{n.text}</span>}
+ </button>
+}
+const icons=['⌂','▤','◎','☆','⚙','◈','✉','◷']
+
+// Layout in board pixels, independent of the editor's zoom and the preview viewport.
+function Dock({n,choices,index,choose}:{n:Layer;choices:string[];index:number;choose:(index:number)=>void}){
+ const p=n.props
+ const vertical=p.vertical??n.h>n.w
+ const along=(vertical?n.h:n.w)-16
+ const across=(vertical?n.w:n.h)-16
+ const count=Math.max(1,choices.length)
+ // Keep one row/column while the icons fit. In a tight box try balanced lines.
+ let line=count,size=0
+ const gap=along>=count*38+(count-1)*10?10:6
+ for(let lines=1;lines<=count;lines++){
+   const perLine=Math.ceil(count/lines)
+   const room=Math.floor(Math.min((along+gap)/perLine,(across+gap)/lines)-gap)
+   if(room>size){size=room;line=perLine}
+   if(size>=30)break
+ }
+ const iconSize=Math.min(54,size,Math.max(38,Math.floor(across*.6)))
+ return <div className="ls-dock" style={{'--ls-line':line} as CSSProperties}>
+  <FloatingDock mode={n.mode} theme={n.theme} label={n.name} orientation={vertical?'vertical':'horizontal'}
+   className={size<20?'ls-overflow':undefined} iconSize={iconSize} gap={gap}
+   material={p.material} magnify={line===count?p.magnify:0}
+   items={choices.map((label,i)=>({label,icon:icons[i%icons.length],active:i===index,onClick:()=>choose(i)}))}/>
+ </div>
+}
+
+function Options({n,choices,index,choose}:{n:Layer;choices:string[];index:number;choose:(index:number)=>void}){
+ const [action,indicate]=useState('')
+ const p=n.props
+ const vertical=p.vertical??n.h>n.w
+ const keys=n.kind==='ShortcutBar'
+ const count=Math.max(1,choices.length)
+ const font=p.size==='lg'?16:p.size==='sm'?12:14
+ const width=Math.max(1,n.w-10)
+ const height=Math.max(1,n.h-10)
+ const chars=Math.min(8,Math.max(2,...choices.map(s=>s.length)))
+ const preferredWidth=chars*font+(keys?52:p.compact?12:24)
+ const maxColumns=Math.max(1,Math.floor(width/(font*2+(keys?34:8))))
+ const maxRows=Math.max(1,Math.floor(height/(font*2)))
+ const columns=vertical
+  ? Math.min(maxColumns,Math.ceil(count/maxRows))
+  : Math.min(count,maxColumns,Math.max(Math.floor(width/preferredWidth),Math.ceil(count/maxRows)))
+ const rows=Math.ceil(count/columns)
+ const style={
+   '--ls-cols':columns,'--ls-rows':rows,
+   '--ls-label':Math.max(11,(width/columns-(keys?32:6))/chars)+'px',
+   '--ls-col':vertical?Math.floor(index/rows):index%columns,
+   '--ls-row':vertical?index%rows:Math.floor(index/columns)
+ } as CSSProperties
+ const common={size:p.size,mode:n.mode,theme:n.theme,label:n.name}
+ return <div className="ls-options" data-column={vertical} data-tight={width/columns<80} style={style}>
+  {keys?<ShortcutBar {...common} items={choices.map((label,i)=>({id:label,label,key:String.fromCharCode(65+i)}))} onAction={indicate}/>
+    :<SegmentedControl {...common} options={choices.map((label,i)=>({label:<span title={label}>{label}</span>,value:String(i)}))} variant={p.compact?'compact':'pill'} value={String(index)} onChange={v=>choose(Number(v))}/>}
+  {action&&<small role="status">{action}</small>}
+ </div>
+}
+function Widget({n,assets,paused}:RenderOptions&{n:Layer}){
+ const p=n.props
+ const common={size:p.size,mode:n.mode,theme:n.theme}
+ const [choice,choose]=useState<number>()
+ const [privateMode,hide]=useState<boolean>()
+ const photos=(p.images??[]).map((id,i)=>({title:photoTitles[id]??'照片 '+(i+1),src:source(id,assets)}))
+ const choices=p.options??[]
+ const index=Math.min(choice??p.active??0,choices.length-1)
+ switch(n.kind){
+ case 'frame':return null
+ case 'text':return <span className="ls-copy">{n.text}</span>
+ case 'button':return <Button n={n}/>
+ case 'input':return <div className="ls-input"><Search aria-hidden="true"/><span>{n.text||'请输入内容…'}</span></div>
+ case 'media':return <div className="ls-media"><ImageIcon aria-hidden="true"/><span>{n.text||'图片 / 媒体区域'}</span></div>
+ case 'list':return <div className="ls-list">{(choices.length?choices:['列表项一','列表项二','列表项三']).map((label,i)=><div key={i}><span>{label}</span><ChevronRight aria-hidden="true"/></div>)}</div>
+ case 'StatusOrb':return <StatusOrb {...common} state={p.state} speed={p.speed} diameter={Math.min(n.w,n.h)} paused={paused}/>
+ case 'QuantumProgress':return <QuantumProgress {...common} label={n.text||undefined} state={p.state} value={p.progress} effect={p.effect} speed={p.speed} paused={paused}/>
+ case 'MapCard':
+ case 'PhotoMap':{
+  const map={...common,points:(p.points??[]).map(pt=>({...pt,imageUrl:pt.image?source(pt.image,assets):undefined})),controls:p.controls,connect:p.connect}
+  return n.kind==='MapCard'?<MapCard {...map} projection={p.projection} shape={p.shape}/>:<PhotoMap {...map} markerSize={p.markerSize}/>
+ }
+ case 'PhotoStack':return <PhotoStack {...common} items={photos}/>
+ case 'PhotoCompare':return <PhotoCompare {...common} before={photos[0]??{title:'左图'}} after={photos[1]??{title:'右图'}} position={p.position} view={p.view}/>
+ case 'MetricCard':return <MetricCard {...common} label={n.text} values={p.values??[]} unit={p.unit} filled={p.filled}/>
+ case 'ActivityHeatmap':return <ActivityHeatmap {...common} label={n.text} unit={p.unit} days={(p.values??[]).map((value,i)=>({date:new Date(Date.UTC(2026,7,31+i)).toISOString().slice(0,10),value}))}/>
+ case 'ShortcutBar':
+ case 'SegmentedControl':return <Options n={n} choices={choices} index={index} choose={choose}/>
+ case 'FloatingDock':return <Dock n={n} choices={choices} index={index} choose={choose}/>
+ case 'StatusBadge':return <StatusBadge {...common} state={p.badge??'live'} label={n.text||undefined}/>
+ case 'UsageCapsule':return <UsageCapsule {...common} label={n.text} value={p.value} unit={p.unit} limit={p.limit} compact={p.compact} privacy={privateMode??p.privacy} onClick={()=>hide(!(privateMode??p.privacy))}/>
+ }
+}
+const Content=memo(Widget)
+
+const opaque=new Set(['MapCard','PhotoMap','PhotoCompare','MetricCard','ActivityHeatmap','QuantumProgress'])
+const primitive=new Set(['frame','text','button','input','media','list'])
+function Surface({n,children,paused,editing,sketch,assets,covered}:RenderOptions&{n:Layer;children:ReactNode;covered:boolean}){
+ const {ParticleGlow:glow,BeamCard:beam,AuroraBackground:sky}=n.effects
+ const [hover,setHover]=useState(false)
+ const widget=!primitive.has(n.kind)
+ const fxTags=sketch?effectNames.filter(k=>n.effects[k]?.enabled).map(k=>titleOf(k)):[]
+ const inside=<div className="ls-inside" style={{overflow:n.clip?'hidden':'visible'}}>
+   {!sketch&&sky?.enabled&&<div aria-hidden="true" className="ls-sky" data-overlay={covered||opaque.has(n.kind)} data-trigger={sky.trigger}>
+    <AuroraBackground {...sky} mode={n.mode} paused={paused||sky.trigger==='hover'&&!hover}/>
+   </div>}
+   {n.kind!=='frame'&&(!sketch||!widget)&&<div className="ls-leaf" aria-hidden={editing||undefined} inert={editing||undefined}>
+    <Content n={n} paused={paused} assets={assets} key={(n.props.active??'')+'-'+(n.props.privacy??'')}/>
+   </div>}
+   {sketch&&widget&&<SketchLayer kind={n.kind} name={n.name}/>}
+   {children}
+   {fxTags.length>0&&<div className="ls-fx-badge" aria-hidden="true">✦ {fxTags.join(' · ')}</div>}
+   {!sketch&&n.border>0&&<div className="ls-outline" style={{border:n.border+'px solid '+n.stroke}}/>}
+ </div>
+ const middle=!sketch&&beam?.enabled?<BeamCard className="ls-beam" mode={n.mode} radius={beam.radius} color={beam.color}>{inside}</BeamCard>:inside
+ const content=!sketch&&glow?.enabled?<ParticleGlow className="ls-glow" {...glow} trigger={glow.trigger==='hover'&&hover?'always':glow.trigger} mode={n.mode} paused={paused}>{middle}</ParticleGlow>:middle
+ const style={left:n.x,top:n.y,width:n.w,height:n.h,opacity:n.opacity,borderRadius:n.radius,
+ '--ls-orb':Math.min(n.w,n.h)+'px','--ls-r':n.radius+'px','--ls-bg':n.fill,'--ls-ink':n.ink,'--ls-font':n.font+'px','--ls-weight':n.weight,'--ls-align':n.align} as CSSProperties
+ const hoverAction=!editing&&(sky?.enabled&&sky.trigger==='hover'||glow?.enabled&&glow.trigger==='hover'||beam?.enabled)
+ const ghost=n.fill==='transparent'||n.fill===''
+ const solid=n.kind==='button'&&!ghost&&n.fill!=='#ffffff'&&n.fill!=='white'
+ return <div className="ls-layer" tabIndex={hoverAction?0:undefined} aria-label={hoverAction?n.name:undefined} style={style} data-layer={n.id} data-kind={n.kind} data-name={n.name}
+ data-divider={n.divider||undefined} data-ghost={ghost||undefined} data-solid={solid||undefined}
+ onPointerEnter={()=>sky?.trigger==='hover'&&setHover(true)}
+ onPointerLeave={()=>setHover(false)} onFocus={()=>setHover(true)} onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))setHover(false)}}>{content}</div>
+}
+export function Scene({doc,paused,editing,sketch}:{doc:Board;paused?:boolean;editing?:boolean;sketch?:boolean}){
+ const byParent=new Map<string|null,Layer[]>()
+ for(const n of doc.layers){
+  if(n.hidden)continue
+  if(!byParent.has(n.parent))byParent.set(n.parent,[])
+  byParent.get(n.parent)!.push(n)
+ }
+ function children(parent:string|null):ReactNode{
+  return byParent.get(parent)?.map(n=><Surface key={n.id} n={n} covered={!!n.effects.AuroraBackground?.enabled&&!!byParent.get(n.id)?.some(c=>c.x<=0&&c.y<=0&&c.x+c.w>=n.w&&c.y+c.h>=n.h&&(opaque.has(c.kind)||c.fill!=='transparent'))} paused={paused} assets={doc.assets} editing={editing} sketch={sketch}>{children(n.id)}</Surface>)
+ }
+ return <div className="ls-page" data-editing={!!editing} data-sketch={!!sketch} data-paused={!!paused} style={{width:doc.width,height:doc.height,backgroundColor:doc.background}}>{children(null)}</div>
+}

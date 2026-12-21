@@ -1,0 +1,12 @@
+node_modules/
+dist/
+output/
+.playwright-cli/
+*.log
+*.tsbuildinfo
+*.tmp
+*.local
+inspirations/private/
+
+examples/vanilla/public/*.js
+examples/vanilla/public/long-ui/

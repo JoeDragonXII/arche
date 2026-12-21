@@ -1,0 +1,43 @@
+{
+  "name": "@long/ui",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "files": [
+    "dist",
+    "NOTICES.md",
+    "README.md"
+  ],
+  "sideEffects": [
+    "**/*.css"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/vanilla/index.d.ts",
+      "import": "./dist/vanilla/index.js"
+    },
+    "./react": {
+      "types": "./dist/react/index.d.ts",
+      "import": "./dist/react/index.js"
+    },
+    "./vanilla": {
+      "types": "./dist/vanilla/index.d.ts",
+      "import": "./dist/vanilla/index.js"
+    },
+    "./styles.css": "./dist/styles.css",
+    "./catalog.json": "./dist/catalog.json",
+    "./package.json": "./package.json"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    }
+  },
+  "bin": {
+    "long-ui-export": "./dist/export.js"
+  },
+  "types": "./dist/vanilla/index.d.ts"
+}

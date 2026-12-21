@@ -1,0 +1,12 @@
+{
+  "id": "shortcut-bar",
+  "title": "快捷键提示条",
+  "source": "Pianke/static/index.html",
+  "note": "在需要快捷键的操作下方展示键位和动作，按场景变化。仅作交互参考。",
+  "tags": [
+    "引导",
+    "键盘"
+  ],
+  "date": "2026-12-19",
+  "component": "ShortcutBar"
+}

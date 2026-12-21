@@ -1,0 +1,239 @@
+.lui-segments {
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  align-items: center;
+  isolation: isolate;
+  position: relative;
+  --lui-pad: var(--lui-1);
+  padding: var(--lui-pad);
+  border: 1px solid var(--lui-line);
+  border-radius: var(--lui-r);
+  background: var(--lui-panel);
+}
+.lui-segments:before {
+  content: "";
+  position: absolute;
+  left: var(--lui-pad);
+  top: var(--lui-pad);
+  bottom: var(--lui-pad);
+  width: calc((100% - 2 * var(--lui-pad)) / var(--lui-n));
+  background: var(--lui-bg);
+  transform: translateX(calc(100% * var(--lui-i)));
+  transition: transform var(--lui-shift-time) var(--lui-ease);
+  border-radius: max(0px,calc(var(--lui-r) - var(--lui-pad)));
+  box-shadow:
+    0 1px 4px #14142e1c,
+    0 0 0 1px var(--lui-line);
+  z-index: -1;
+}
+.lui-segments[data-empty="true"]:before {
+  display: none;
+}
+.lui-segments > button {
+  font: inherit;
+  min-height: var(--lui-h);
+  padding: 0 1.05em;
+  color: var(--lui-muted);
+  position: relative;
+  border-radius: max(0px,calc(var(--lui-r) - var(--lui-pad)));
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.lui-segments > button:is(:hover, [aria-pressed="true"]) {
+  color: var(--lui-fg);
+}
+.lui-segments > button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.lui-segments[data-variant="compact"] {
+  --lui-pad: 2px;
+  --lui-r: var(--long-radius, 8px);
+}
+.lui-segments[data-variant="compact"] > button {
+  padding: 0 0.75em;
+  min-height: calc(var(--lui-h) - 5px);
+}
+.lui-badge {
+  --lui-tone: var(--lui-muted);
+  overflow-wrap: anywhere;
+  padding: 0.35em 0.85em;
+  border-radius: 99px;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55em;
+  color: var(--lui-tone);
+  background: color-mix(in srgb, var(--lui-tone) 9%, var(--lui-bg));
+  border: 1px solid color-mix(in srgb, var(--lui-tone) 14%, var(--lui-bg));
+}
+.lui-badge:not([data-state="neutral"]):before {
+  content: "";
+  width: 0.53em;
+  height: 0.53em;
+  border-radius: 50%;
+  background: currentColor;
+  flex: none;
+}
+.lui-badge[data-state="live"] {
+  --lui-tone: var(--lui-live);
+}
+.lui-badge[data-state="error"] {
+  --lui-tone: var(--lui-error);
+}
+.lui-badge[data-state="stale"] {
+  --lui-tone: var(--lui-stale);
+}
+.lui-badge[data-state="loading"] {
+  --lui-tone: var(--lui-loading);
+}
+.lui-badge[data-state="loading"]:before {
+  animation: lui-pulse 1.4s ease-in-out infinite;
+}
+@keyframes lui-pulse {
+  50% {
+    opacity: 0.3;
+    box-shadow: 0 0 0 4px color-mix(in srgb,var(--lui-loading) 15%,transparent);
+  }
+}
+.lui-beam {
+  position: relative;
+  isolation: isolate;
+  border-radius: var(--lui-r);
+  background: var(--lui-bg);
+  border: 1px solid var(--lui-line);
+  box-shadow:var(--lui-shadow);
+}
+.lui-beam:after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  background: radial-gradient(
+    circle var(--lui-radius) at var(--lui-x, 75%) var(--lui-y, 10%),
+    color-mix(in srgb, var(--lui-beam) 31%, transparent),
+    transparent
+  );
+  pointer-events: none;
+  opacity: 0.42;
+  transition: opacity var(--lui-hover-time) ease;
+}
+.lui-beam:is(:hover, :focus-within):after {
+  opacity: 1;
+}
+.lui-beam > .lui-content {
+  border-radius: inherit;
+  overflow: hidden;
+}
+.lui-dock {
+  width: max-content;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--lui-gap);
+  padding: var(--lui-2);
+  border-radius: var(--lui-round,var(--lui-r));
+  background: color-mix(
+    in srgb,
+    var(--lui-bg) var(--lui-glass, 52%),
+    transparent
+  );
+  box-shadow:
+    var(--lui-float),
+    inset 0 0 0 1px #ffffff60;
+  backdrop-filter: blur(18px) saturate(135%);
+}
+.lui-dock[data-material="solid"] {--lui-glass:100%}
+.lui-dock[data-orientation="vertical"] {
+  flex-direction: column;
+}
+.lui-dock > :is(button, a) {
+  position: relative;
+  color: inherit;
+  font: inherit;
+  display: grid;
+  place-items: center;
+  width: var(--lui-icon);
+  aspect-ratio: 1;
+  height: auto;
+  border-radius: var(--lui-r-small);
+  min-width: 0;
+}
+.lui-dock > :is(button, a) > span {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 1;
+  min-height: 0;
+  transition: transform var(--lui-hover-time) var(--lui-ease);
+  transform-origin: bottom center;
+  transform: scale(var(--lui-zoom, 1));
+  font-size: calc(var(--lui-icon) * 0.65);
+}
+.lui-dock[data-orientation="vertical"] > :is(button, a) > span {
+  transform-origin: center left;
+}
+.lui-dock > [aria-current]:after {
+  content: "";
+  position: absolute;
+  bottom: -7px;
+  width: 4px;
+  height: 4px;
+  border-radius: 100%;
+  background: var(--lui-fg);
+}
+.lui-dock[data-orientation="vertical"] > [aria-current]:after {
+  bottom: auto;
+  left: -7px;
+}
+.lui.lui-usage {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75em;
+  background: var(--lui-bg);
+  border: 1px solid var(--lui-line);
+  box-shadow: var(--lui-shadow);
+  border-radius: 100px;
+  padding: 0 1.18em;
+  min-height: calc(var(--lui-h) + 10px);
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.lui-usage > :is(strong, span) {
+  min-width: 0;
+}
+.lui-dock > :is(a, button) > span {
+  min-width: 0;
+  min-height: 0;
+  overflow-wrap: anywhere;
+}
+.lui-usage > i {
+  flex: none;
+  width: 1.38em;
+  height: 1.38em;
+  border-radius: 50%;
+  background: conic-gradient(
+    var(--lui-accent) var(--lui-ratio),
+    var(--lui-line) 0
+  );
+  mask: radial-gradient(transparent 43%, black 48%);
+}
+.lui-usage > span {
+  color: var(--lui-muted);
+}
+.lui-usage > strong {
+  font-weight: 620;
+}
+@media (prefers-reduced-motion: reduce) {
+  .lui-segments:before,
+  .lui-dock > :is(button, a) > span,
+  .lui-beam:after {
+    transition: none;
+  }
+  .lui-badge[data-state="loading"]:before {
+    animation: none;
+  }
+}

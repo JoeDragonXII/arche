@@ -1,0 +1,23 @@
+.lui-metric,.lui-heatmap{padding:var(--lui-pad-x);width:100%;font-variant-numeric:tabular-nums}
+.lui-metric .lui-view,.lui-heatmap .lui-view{display:grid;gap:var(--lui-3);grid-template-columns:minmax(0,1fr)}
+.lui-data-title,.lui-heat-key,.lui-heat-key>div,.lui-metric-read{display:flex;align-items:center;gap:var(--lui-2);justify-content:space-between}
+.lui-data-title{font-size:1em;flex-wrap:wrap;line-height:1.2}
+.lui-data-title>:first-child{font-weight:600;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lui-data-title>span:last-child,.lui-heat-key{color:var(--lui-muted);font-size:.86em;overflow-wrap:anywhere}
+.lui-metric-read{justify-content:flex-start;align-items:baseline;flex-wrap:wrap;line-height:1.1}
+.lui-metric-read strong{font-size:1.9em;letter-spacing:-.035em;overflow-wrap:anywhere}
+.lui-metric-read>span{font-size:.92em;color:var(--lui-muted)}
+.lui-metric-read small{margin-left:auto;color:var(--lui-series);font-weight:600;overflow-wrap:anywhere}
+.lui-metric-chart{position:relative;height:4.7em;cursor:crosshair;touch-action:pan-y}
+.lui-metric-chart>span:not([hidden]){position:absolute;inset:0;display:grid;place-items:center;color:var(--lui-muted);font-size:.88em}
+.lui-heat-window{overflow:auto;scrollbar-width:thin}
+.lui-heat-grid{display:grid;gap:3px;grid-template-columns:repeat(var(--lui-weeks),minmax(10px,1fr));width:max-content;min-width:min(100%,calc(var(--lui-weeks) * 19px));padding:3px}
+.lui-heat-grid button,.lui-heat-key i{display:block;aspect-ratio:1;min-width:10px;max-width:17px;border-radius:3px;background:color-mix(in srgb,var(--lui-series) var(--lui-intensity,9%),var(--lui-bg))}
+.lui-heat-grid [data-level=missing]{background:transparent;border:1px dashed color-mix(in srgb,var(--lui-muted) 50%,transparent)}
+.lui-heatmap [data-level="1"]{--lui-intensity:30%}
+.lui-heatmap [data-level="2"]{--lui-intensity:52%}
+.lui-heatmap [data-level="3"]{--lui-intensity:75%}
+.lui-heatmap [data-level="4"]{--lui-intensity:100%}
+.lui-heat-grid button:is(:focus-visible,[aria-pressed=true]){outline:1.5px solid var(--lui-fg);outline-offset:1px}
+@media(hover:hover){.lui-heat-grid button:hover{outline:1px solid var(--lui-fg);outline-offset:1px}}
+.lui-heat-key>div{gap:3px}.lui-heat-key{font-size:.77em;flex-wrap:wrap}

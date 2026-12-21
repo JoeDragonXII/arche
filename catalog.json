@@ -1,0 +1,822 @@
+{
+  "name": "@long/ui",
+  "version": "0.2.0",
+  "stylesheet": "@long/ui/styles.css",
+  "themes": [
+    "default",
+    "lumina",
+    "dashboard",
+    "nebula"
+  ],
+  "components": [
+    {
+      "name": "ParticleGlow",
+      "title": "粒子光晕",
+      "category": "粒子与背景",
+      "source": "Lumina",
+      "description": "沿内容的四条边向外散射光点，可持续发光，也可在悬停和聚焦时点亮。",
+      "tags": [
+        "照片墙",
+        "发光",
+        "边缘粒子",
+        "流光",
+        "粒子特效",
+        "particle",
+        "effect",
+        "glow"
+      ],
+      "api": [
+        "children · 要包裹的内容",
+        "color · 光点颜色",
+        "density · 粒子数量，0–450",
+        "reach · 光晕范围，8–72 px",
+        "trigger · always | hover",
+        "speed · 速度倍率，0–3",
+        "paused · 暂停动效"
+      ],
+      "since": "0.2.0",
+      "example": {
+        "color": "#ffc175",
+        "density": 145,
+        "reach": 34,
+        "children": "微光时刻"
+      },
+      "origin": "lumina-web/frontend/modules/public/components/ParticleGlow.tsx",
+      "entries": {
+        "typescript": "@long/ui#createParticleGlow",
+        "react": "@long/ui/react#ParticleGlow",
+        "vanilla": "@long/ui/vanilla#createParticleGlow"
+      },
+      "platforms": [
+        "TypeScript",
+        "React",
+        "原生 JS"
+      ]
+    },
+    {
+      "name": "MapCard",
+      "title": "足迹地图",
+      "category": "地图与位置",
+      "source": "Lumina",
+      "description": "在离线世界地图上标出地点与路线，支持点阵、方格和可拖动的地球视角。",
+      "tags": [
+        "地图卡片",
+        "足迹",
+        "世界地图",
+        "点阵",
+        "航线",
+        "地球",
+        "经纬度",
+        "离线",
+        "globe"
+      ],
+      "api": [
+        "points · { id, label, longitude, latitude, count?, note?, imageUrl? }[]",
+        "selectedId · 受控选中项，可省略",
+        "onSelect · (point: MapPoint) => void",
+        "height · 高度，155–900 px",
+        "controls / connect · 缩放平移控件和路线开关",
+        "accent · 连线与标记颜色",
+        "projection · flat | globe",
+        "shape · dots | tiles",
+        "landColor · 陆地颜色",
+        "label · 无障碍名称"
+      ],
+      "since": "0.2.0",
+      "example": {
+        "points": [
+          {
+            "id": "sf",
+            "longitude": -122.42,
+            "latitude": 37.77,
+            "label": "旧金山"
+          },
+          {
+            "id": "paris",
+            "longitude": 2.35,
+            "latitude": 48.85,
+            "label": "巴黎"
+          },
+          {
+            "id": "shanghai",
+            "longitude": 121.47,
+            "latitude": 31.23,
+            "label": "上海"
+          },
+          {
+            "id": "sydney",
+            "longitude": 151.21,
+            "latitude": -33.87,
+            "label": "悉尼"
+          }
+        ],
+        "mode": "dark",
+        "shape": "dots"
+      },
+      "origin": "lumina-web/frontend/modules/map/components/SimpleWorldMap.tsx",
+      "entries": {
+        "typescript": "@long/ui#createMapCard",
+        "react": "@long/ui/react#MapCard",
+        "vanilla": "@long/ui/vanilla#createMapCard"
+      },
+      "platforms": [
+        "TypeScript",
+        "React",
+        "原生 JS"
+      ]
+    },
+    {
+      "name": "StatusOrb",
+      "title": "AI 状态球",
+      "category": "粒子与背景",
+      "source": "Nebula",
+      "description": "用流动的玻璃球区分九种任务状态。切换状态时保持相位，并过渡到新颜色。",
+      "tags": [
+        "状态",
+        "AI球",
+        "灵动岛",
+        "球体",
+        "玻璃",
+        "流体",
+        "WebGL",
+        "着色器"
+      ],
+      "api": [
+        "state · thinking | working | compacting | waiting | completed | error | standby | disconnected | unavailable",
+        "diameter · 直径，16–320 px",
+        "label · 无障碍名称",
+        "renderer · auto | canvas",
+        "speed · 速度倍率，0–3",
+        "paused · 暂停动效"
+      ],
+      "since": "0.2.0",
+      "example": {
+        "state": "thinking",
+        "diameter": 104
+      },
+      "origin": "Windows/ElectronEffects/src/assets.js",
+      "entries": {
+        "typescript": "@long/ui#createStatusOrb",
+        "react": "@long/ui/react#StatusOrb",
+        "vanilla": "@long/ui/vanilla#createStatusOrb"
+      },
+      "platforms": [
+        "TypeScript",
+        "React",
+        "原生 JS"
+      ]
+    },
+    {
+      "name": "PhotoMap",
+      "title": "照片地图",
+      "category": "地图与位置",
+      "source": "Lumina",
+      "description": "按经纬度摆放照片卡片。相邻地点自动合并，选择聚合标记可放大并逐个浏览。",
+      "tags": [
+        "地图卡片",
+        "图集",
+        "照片",
+        "聚类",
+        "相册",
+        "印刷",
+        "纸质",
+        "地图",
+        "定位"
+      ],
+      "api": [
+        "points · { id, label, longitude, latitude, count?, note?, imageUrl? }[]",
+        "selectedId · 受控选中项，可省略",
+        "onSelect · (point: MapPoint) => void",
+        "height · 高度，155–900 px",
+        "controls / connect · 缩放平移控件和路线开关",
+        "accent · 连线与标记颜色",
+        "markerSize · 照片边长，24–80 px",
+        "label · 无障碍名称"
+      ],
+      "since": "0.2.0",
+      "example": {
+        "points": [
+          {
+            "id": "guangzhou",
+            "label": "广州",
+            "longitude": 113.26,
+            "latitude": 23.13,
+            "count": 18
+          },
+          {
+            "id": "hangzhou",
+            "label": "杭州",
+            "longitude": 120.15,
+            "latitude": 30.27,
+            "count": 9
+          },
+          {
+            "id": "shanghai",
+            "label": "上海",
+            "longitude": 121.47,
+            "latitude": 31.23,
+            "count": 12
+          }
+        ],
+        "markerSize": 48
+      },
+      "origin": "lumina-web/frontend/modules/map/components/PrintedPhotoMap.tsx",
+      "entries": {
+        "typescript": "@long/ui#createPhotoMap",
+        "react": "@long/ui/react#PhotoMap",
+        "vanilla": "@long/ui/vanilla#createPhotoMap"
+      },
+      "platforms": [
+        "TypeScript",
+        "React",
+        "原生 JS"
+      ]
+    },
+    {
+      "name": "QuantumProgress",
+      "title": "量子进度",
+      "category": "粒子与背景",
+      "source": "Nebula",
+      "description": "用量子噪点、烟雾或波浪呈现任务进度，未知进度时只显示活动状态。",
+      "tags": [
+        "量子噪点",
+        "任务进度",
+        "粒子特效",
+        "波浪",
+        "烟雾",
+        "加载",
+        "WebGL"
+      ],
+      "api": [
+        "value · 0–100 或 null，100 进入完成态",
+        "effect · quantum | smoke | wave",
+        "state · 与 AI 状态球共用九种状态",
+        "label · 自定义标题",
+        "renderer · auto | canvas",
+        "speed · 速度倍率，0–3",
+        "paused · 暂停动效"
+      ],
+      "since": "0.2.0",
+      "example": {
+        "state": "working",
+        "value": 68,
+        "effect": "quantum",
+        "label": "正在处理"
+      },
+      "origin": "Windows/ElectronEffects/src/model.js",
+      "entries": {
+        "typescript": "@long/ui#createQuantumProgress",
+        "react": "@long/ui/react#QuantumProgress",
+        "vanilla": "@long/ui/vanilla#createQuantumProgress"
+      },
+      "platforms": [
+        "TypeScript",
+        "React",
+        "原生 JS"
+      ]
+    },
+    {
+      "name": "AuroraBackground",
+      "title": "极光背景",
+      "category": "粒子与背景",
+      "source": "Lumina",
+      "description": "三层光带与星点缓慢流动，适用于页面背景、封面和局部容器。",
+      "tags": [
+        "背景",
+        "流动",
+        "极光",
+        "星空",
+        "星点",
+        "光带",
+        "Canvas"
+      ],
+      "api": [
+        "children · 前景内容",
+        "palette · polar | dusk | sage | iris",
+        "intensity · 光带强度，0–1",
+        "stars · 显示星光",
+        "speed · 速度倍率，0–3",
+        "paused · 暂停动效"
+      ],
+      "since": "0.2.0",
+      "example": {
+        "palette": "polar",
+        "stars": true,
+        "intensity": 0.85,
+        "children": "极光之下"
+      },
+      "origin": "lumina-web/frontend/components/ui/aurora-background.tsx",
+      "entries": {
+        "typescript": "@long/ui#createAuroraBackground",
+        "react": "@long/ui/react#AuroraBackground",
+        "vanilla": "@long/ui/vanilla#createAuroraBackground"
+      },
+      "platforms": [
+        "TypeScript",
+        "React",
+        "原生 JS"
+      ]
+    },
+    {
+      "name": "PhotoStack",
+      "title": "照片叠放",
+      "category": "影像",
+      "source": "片刻",
+      "description": "用一组轻微错位的照片展示入选作品，支持按钮、方向键和水平滑动。",
+      "tags": [
+        "照片",
+        "卡片",
+        "相册",
+        "选片",
+        "叠放",
+        "图片",
+        "滑动",
+        "相片"
+      ],
+      "api": [
+        "items · { title, src?, note? }[]",
+        "index · 可选的受控下标，从 0 开始",
+        "onSelect · (index: number, photo: Photo) => void"
+      ],
+      "since": "0.2.0",
+      "example": {
+        "items": [
+          {
+            "title": "沿江暮色",
+            "note": "上海"
+          },
+          {
+            "title": "水巷",
+            "note": "杭州"
+          },
+          {
+            "title": "旧街",
+            "note": "广州"
+          }
+        ]
+      },
+      "origin": "static/index.html · 精选照片",
+      "entries": {
+        "typescript": "@long/ui#createPhotoStack",
+        "react": "@long/ui/react#PhotoStack",
+        "vanilla": "@long/ui/vanilla#createPhotoStack"
+      },
+      "platforms": [
+        "TypeScript",
+        "React",
+        "原生 JS"
+      ]
+    },
+    {
+      "name": "FloatingDock",
+      "title": "悬浮导航",
+      "category": "交互",
+      "source": "Lumina",
+      "description": "带跟随放大效果的快捷导航，适合应用入口与工具栏。",
+      "tags": [
+        "dock",
+        "导航栏",
+        "悬浮",
+        "工具栏",
+        "图标",
+        "放大"
+      ],
+      "api": [
+        "items · { label, icon, href?, active?, onClick? }[]",
+        "orientation · horizontal | vertical",
+        "material · glass | solid",
+        "iconSize · 20–72 px",
+        "magnify · 0–0.75",
+        "gap · 0–32 px",
+        "radius · 0–50 px"
+      ],
+      "since": "0.1.0",
+      "example": {
+        "items": [
+          {
+            "label": "首页",
+            "icon": "⌂",
+            "href": "/"
+          },
+          {
+            "label": "收藏",
+            "icon": "☆",
+            "href": "#saved"
+          }
+        ]
+      },
+      "entries": {
+        "typescript": "@long/ui#createFloatingDock",
+        "react": "@long/ui/react#FloatingDock",
+        "vanilla": "@long/ui/vanilla#createFloatingDock"
+      },
+      "platforms": [
+        "TypeScript",
+        "React",
+        "原生 JS"
+      ]
+    },
+    {
+      "name": "PhotoCompare",
+      "title": "照片对比",
+      "category": "影像",
+      "source": "片刻",
+      "description": "拖动分界线或并排查看两幅画面，可用方向键微调对比位置。",
+      "tags": [
+        "图片",
+        "对比",
+        "滑块",
+        "前后",
+        "分界线",
+        "选片",
+        "影像",
+        "片刻"
+      ],
+      "api": [
+        "before / after · { title, src? }",
+        "view · split | pair",
+        "position · 0–100，分界线初始位置，传入新值可重新定位",
+        "onChange · (percentage: number) => void"
+      ],
+      "since": "0.2.0",
+      "example": {
+        "before": {
+          "title": "原图"
+        },
+        "after": {
+          "title": "调整后"
+        },
+        "position": 48
+      },
+      "origin": "static/index.html · 双图选片",
+      "entries": {
+        "typescript": "@long/ui#createPhotoCompare",
+        "react": "@long/ui/react#PhotoCompare",
+        "vanilla": "@long/ui/vanilla#createPhotoCompare"
+      },
+      "platforms": [
+        "TypeScript",
+        "React",
+        "原生 JS"
+      ]
+    },
+    {
+      "name": "MetricCard",
+      "title": "趋势卡片",
+      "category": "数据展示",
+      "source": "Dashboard",
+      "description": "在折线图上查看各次采样和相对首点的变化，缺失值会留出断点。",
+      "tags": [
+        "折线图",
+        "数据卡片",
+        "趋势",
+        "统计",
+        "监控",
+        "迷你图",
+        "sparkline"
+      ],
+      "api": [
+        "label / unit · 标题和单位",
+        "values · (number | null)[]，null 表示缺失",
+        "labels · 各采样点对应的时间或名称",
+        "filled · 是否显示面积渐变",
+        "accent · 图表强调色",
+        "onSelect · (index, value) => void"
+      ],
+      "since": "0.2.0",
+      "example": {
+        "label": "每秒请求",
+        "unit": "次",
+        "values": [
+          320,
+          410,
+          360,
+          520,
+          431,
+          450,
+          480,
+          610,
+          490,
+          529,
+          648,
+          703,
+          690
+        ]
+      },
+      "origin": "public/app.js · drawSpark",
+      "entries": {
+        "typescript": "@long/ui#createMetricCard",
+        "react": "@long/ui/react#MetricCard",
+        "vanilla": "@long/ui/vanilla#createMetricCard"
+      },
+      "platforms": [
+        "TypeScript",
+        "React",
+        "原生 JS"
+      ]
+    },
+    {
+      "name": "ActivityHeatmap",
+      "title": "活跃热力图",
+      "category": "数据展示",
+      "source": "Dashboard",
+      "description": "按周一至周日排列日期，可用方向键定位。虚线表示缺失，数值为零的日期保留底色。",
+      "tags": [
+        "日历",
+        "热力图",
+        "日期",
+        "贡献",
+        "活动",
+        "周",
+        "数据",
+        "统计"
+      ],
+      "api": [
+        "days · { date: \"YYYY-MM-DD\", value: number | null }[]，重复日期以最后一条为准",
+        "label / unit · 标题和计数单位",
+        "weeks · 1–53，按最近一条有效日期向前取周",
+        "selectedDate · 可选的受控日期",
+        "accent · 热力图强调色",
+        "onSelect · (day: ActivityDay) => void"
+      ],
+      "since": "0.2.0",
+      "example": {
+        "label": "活跃记录",
+        "unit": " 次",
+        "days": [
+          {
+            "date": "2026-06-01",
+            "value": 0
+          },
+          {
+            "date": "2026-06-02",
+            "value": 9
+          },
+          {
+            "date": "2026-06-03",
+            "value": 3
+          },
+          {
+            "date": "2026-06-04",
+            "value": 2
+          },
+          {
+            "date": "2026-06-05",
+            "value": null
+          },
+          {
+            "date": "2026-06-06",
+            "value": 11
+          },
+          {
+            "date": "2026-06-07",
+            "value": 0
+          },
+          {
+            "date": "2026-06-08",
+            "value": 2
+          },
+          {
+            "date": "2026-06-09",
+            "value": 6
+          },
+          {
+            "date": "2026-06-10",
+            "value": 4
+          },
+          {
+            "date": "2026-06-11",
+            "value": 0
+          },
+          {
+            "date": "2026-06-12",
+            "value": 2
+          },
+          {
+            "date": "2026-06-13",
+            "value": 9
+          },
+          {
+            "date": "2026-06-14",
+            "value": 6
+          }
+        ]
+      },
+      "origin": "public/app.js · renderActivity",
+      "entries": {
+        "typescript": "@long/ui#createActivityHeatmap",
+        "react": "@long/ui/react#ActivityHeatmap",
+        "vanilla": "@long/ui/vanilla#createActivityHeatmap"
+      },
+      "platforms": [
+        "TypeScript",
+        "React",
+        "原生 JS"
+      ]
+    },
+    {
+      "name": "BeamCard",
+      "title": "流光卡片",
+      "category": "粒子与背景",
+      "source": "Lumina",
+      "description": "跟随指针移动的柔光层，卡片内容可以自由替换。",
+      "tags": [
+        "卡片",
+        "光效",
+        "悬停",
+        "光晕",
+        "容器"
+      ],
+      "api": [
+        "children · ReactNode 或 Node / 文本",
+        "color · CSS 颜色",
+        "radius · 50–600 px"
+      ],
+      "since": "0.1.0",
+      "example": {
+        "children": "Hello",
+        "color": "#a690ff"
+      },
+      "entries": {
+        "typescript": "@long/ui#createBeamCard",
+        "react": "@long/ui/react#BeamCard",
+        "vanilla": "@long/ui/vanilla#createBeamCard"
+      },
+      "platforms": [
+        "TypeScript",
+        "React",
+        "原生 JS"
+      ]
+    },
+    {
+      "name": "SegmentedControl",
+      "title": "分段选择器",
+      "category": "交互",
+      "source": "Lumina / Dashboard",
+      "description": "在一组选项中进行单选，支持滑动与紧凑布局。",
+      "tags": [
+        "选择器",
+        "切换",
+        "分段",
+        "筛选",
+        "控制"
+      ],
+      "api": [
+        "label · 无障碍名称",
+        "options · { label, value, disabled? }[]",
+        "value · 当前选项值",
+        "onChange · (value: string) => void",
+        "variant · pill | compact"
+      ],
+      "since": "0.1.0",
+      "example": {
+        "label": "视图",
+        "value": "a",
+        "options": [
+          {
+            "label": "预览",
+            "value": "a"
+          },
+          {
+            "label": "代码",
+            "value": "b"
+          }
+        ]
+      },
+      "entries": {
+        "typescript": "@long/ui#createSegmentedControl",
+        "react": "@long/ui/react#SegmentedControl",
+        "vanilla": "@long/ui/vanilla#createSegmentedControl"
+      },
+      "platforms": [
+        "TypeScript",
+        "React",
+        "原生 JS"
+      ]
+    },
+    {
+      "name": "UsageCapsule",
+      "title": "用量胶囊",
+      "category": "数据展示",
+      "source": "Nebula",
+      "description": "用环形刻度呈现当前用量，支持紧凑数字和隐私模式。",
+      "tags": [
+        "额度",
+        "胶囊",
+        "计量",
+        "用量",
+        "token",
+        "状态",
+        "隐私"
+      ],
+      "api": [
+        "label · 显示名称",
+        "value · 数值或 null",
+        "limit · 上限",
+        "unit · 单位",
+        "compact / privacy · 布尔值",
+        "onClick · 可选操作"
+      ],
+      "since": "0.1.0",
+      "example": {
+        "value": 6830,
+        "limit": 10000,
+        "unit": "Token"
+      },
+      "entries": {
+        "typescript": "@long/ui#createUsageCapsule",
+        "react": "@long/ui/react#UsageCapsule",
+        "vanilla": "@long/ui/vanilla#createUsageCapsule"
+      },
+      "platforms": [
+        "TypeScript",
+        "React",
+        "原生 JS"
+      ]
+    },
+    {
+      "name": "ShortcutBar",
+      "title": "快捷键栏",
+      "category": "交互",
+      "source": "片刻",
+      "description": "把常用动作和按键放在一起。只有操作栏获得焦点时才响应快捷键。",
+      "tags": [
+        "键盘",
+        "快捷键",
+        "选片",
+        "工具栏",
+        "操作",
+        "快捷操作"
+      ],
+      "api": [
+        "label · 无障碍名称",
+        "items · { id, label, key, disabled? }[]，key 使用单个按键",
+        "onAction · (id: string) => void"
+      ],
+      "since": "0.2.0",
+      "example": {
+        "items": [
+          {
+            "id": "keep",
+            "label": "保留",
+            "key": "A"
+          },
+          {
+            "id": "skip",
+            "label": "跳过",
+            "key": "S"
+          },
+          {
+            "id": "undo",
+            "label": "撤销",
+            "key": "Z"
+          }
+        ]
+      },
+      "origin": "static/index.html · 键盘选片",
+      "entries": {
+        "typescript": "@long/ui#createShortcutBar",
+        "react": "@long/ui/react#ShortcutBar",
+        "vanilla": "@long/ui/vanilla#createShortcutBar"
+      },
+      "platforms": [
+        "TypeScript",
+        "React",
+        "原生 JS"
+      ]
+    },
+    {
+      "name": "StatusBadge",
+      "title": "状态徽章",
+      "category": "数据展示",
+      "source": "Dashboard",
+      "description": "用文字和指示点区分实时、同步中、过期和异常等状态。",
+      "tags": [
+        "状态",
+        "徽章",
+        "标签",
+        "指示灯",
+        "反馈",
+        "加载"
+      ],
+      "api": [
+        "state · neutral | live | loading | stale | error",
+        "label · 自定义文字"
+      ],
+      "since": "0.1.0",
+      "example": {
+        "state": "live"
+      },
+      "entries": {
+        "typescript": "@long/ui#createStatusBadge",
+        "react": "@long/ui/react#StatusBadge",
+        "vanilla": "@long/ui/vanilla#createStatusBadge"
+      },
+      "platforms": [
+        "TypeScript",
+        "React",
+        "原生 JS"
+      ]
+    }
+  ]
+}

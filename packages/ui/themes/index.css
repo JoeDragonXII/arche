@@ -1,0 +1,46 @@
+/* Presets change ink and accent only. Spacing, corners and behavior stay consistent. */
+:where(.lui,.lui-system)[data-mode="dark"] {
+  --lui-fg:var(--long-fg,#f2f2f9);
+  --lui-muted:var(--long-muted,#b3b5c6);
+  --lui-bg:var(--long-bg,#242532);
+  --lui-panel:var(--long-panel,#191a25);
+  --lui-line:var(--long-line,#eef0ff24);
+  --lui-accent:var(--long-accent,#b2a6ff);
+  --lui-live:var(--long-live,#64e6b3);
+  --lui-error:var(--long-error,#ff8a99);
+  --lui-loading:var(--long-loading,#9dbaff);
+  --lui-stale:var(--long-stale,#ffbf78);
+  --lui-shadow:var(--long-shadow,0 4px 20px #05061526);
+  --lui-float:0 3px 6px #0506152b,0 10px 28px #05061540;
+}
+.lui[data-theme="lumina"] {
+ --lui-accent:var(--long-accent,#a86327);
+ --lui-panel:var(--long-panel,#f6f0eb)
+}
+.lui[data-theme="dashboard"] {
+ --lui-accent:var(--long-accent,#2962c6);
+ --lui-panel:var(--long-panel,#edf3fa)
+}
+.lui[data-theme="nebula"]{
+ --lui-accent:var(--long-accent,#8044c5);
+ --lui-panel:var(--long-panel,#f3effa)
+}
+.lui[data-theme="lumina"][data-mode="dark"]{
+ --lui-accent:var(--long-accent,#f4bd82);
+ --lui-panel:var(--long-panel,#241f1c)
+}
+.lui[data-theme="dashboard"][data-mode="dark"]{
+ --lui-accent:var(--long-accent,#94bfff);
+ --lui-panel:var(--long-panel,#161d2a)
+}
+.lui[data-theme="nebula"][data-mode="dark"]{
+ --lui-accent:var(--long-accent,#d1adff);
+ --lui-panel:var(--long-panel,#20192b)
+}
+
+.lui[data-theme="lumina"]:not([data-mode="dark"]){--lui-bg:var(--long-bg,#fffcf8)}
+.lui[data-theme="dashboard"]:not([data-mode="dark"]){--lui-bg:var(--long-bg,#fbfdff)}
+.lui[data-theme="nebula"]:not([data-mode="dark"]){--lui-bg:var(--long-bg,#fdfaff)}
+.lui[data-theme="lumina"][data-mode="dark"]{--lui-bg:var(--long-bg,#302924)}
+.lui[data-theme="dashboard"][data-mode="dark"]{--lui-bg:var(--long-bg,#212b3a)}
+.lui[data-theme="nebula"][data-mode="dark"]{--lui-bg:var(--long-bg,#2c2538)}
