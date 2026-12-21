@@ -10,3 +10,11 @@ inspirations/private/
 
 examples/vanilla/public/*.js
 examples/vanilla/public/long-ui/
+
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+.DS_Store
+Thumbs.db
