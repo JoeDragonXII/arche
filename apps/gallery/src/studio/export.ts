@@ -26,7 +26,7 @@ export async function html(doc:Board){
 export function download(title:string,type:'html'|'json'|'md',body:string){
  const formats={html:'text/html',json:'application/json',md:'text/markdown'}
  const anchor=document.createElement('a')
- anchor.download=(title.replace(/[\\/:*?"<>|\x00-\x1f]/g,'-').trim().slice(0,80)||'Long UI')+'.'+type
+ anchor.download=(title.replace(/[\\/:*?"<>|\x00-\x1f]/g,'-').trim().slice(0,80)||'Archē')+'.'+type
  anchor.href=URL.createObjectURL(new Blob([body],{type:formats[type]+';charset=utf-8'}))
  anchor.click()
  setTimeout(()=>URL.revokeObjectURL(anchor.href),30000)

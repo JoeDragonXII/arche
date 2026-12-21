@@ -516,7 +516,7 @@ function App() {
       <aside className={menu ? "opened" : ""}>
         <button className="brand" onClick={() => route(0)}>
           <img src={logo} alt="" />
-          Long UI<small>v{version}</small>
+          太初 Archē<small>v{version}</small>
         </button>
         <nav aria-label="主菜单">
           <button className="studio-entry" onClick={()=>{open(false);location.hash="studio"}}><PenTool/>设计工作台<ArrowUpRight/></button>

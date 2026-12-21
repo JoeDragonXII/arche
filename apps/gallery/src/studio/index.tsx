@@ -230,8 +230,8 @@ function Workbench({initial,...props}:Props&{initial:Draft}){
  const [carrying,carry]=useState<Asset|null>(null)
  useShortcuts(ed)
  useEffect(()=>{
-  document.title=(ed.doc.title||'未命名设计')+' · Long UI Studio'
-  return ()=>{document.title='Long UI · 组件库'}
+  document.title=(ed.doc.title||'未命名设计')+' · 太初 · Archē'
+  return ()=>{document.title='太初 · Archē 组件库'}
  },[ed.doc.title])
  useEffect(()=>{
   const resize=()=>{if(innerWidth>1050||innerWidth>830&&ed.side==='left')ed.openSide(null)}
@@ -258,5 +258,5 @@ function Workbench({initial,...props}:Props&{initial:Draft}){
 export default function Studio(props:Props){
  const [initial,load]=useState<Draft>()
  useEffect(()=>{void initialDraft().then(load)},[])
- return initial?<Workbench initial={initial} {...props}/>:<div className="st-loading">Long UI Studio</div>
+ return initial?<Workbench initial={initial} {...props}/>:<div className="st-loading">太初 · Archē</div>
 }

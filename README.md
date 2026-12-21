@@ -1,8 +1,10 @@
-# Long UI
+# 太初 · Archē
+
+太初是前端任务的起点。在画布上搭出布局，写下交互意图，再把页面草稿和说明交给目标项目的 AI 实现。需要时再切到精修视图预览动效。
 
 ## 设计工作台 Demo
 
-双击 [Long-UI-Studio.html](output/Long-UI-Studio.html) 即可离线编辑。也可以双击 [启动设计工作台.cmd](启动设计工作台.cmd) 打开[本地工作台](http://127.0.0.1:5186/#studio)。
+双击 [Arche.html](output/Arche.html) 即可离线编辑。也可以双击 [启动设计工作台.cmd](启动设计工作台.cmd) 打开[本地工作台](http://127.0.0.1:5186/#studio)。
 
 - 默认用「简笔」搭布局，从左侧拖入组件或选择「页面模板」。左上角 ＋ 新建画板，按 F 后按住 Shift 拖出正方形。
 - 在底部补充页面目标，选中组件后填写它的用途和交互。需要观察真实组件和动效时切到「精修」。
@@ -17,7 +19,9 @@
 
 当前使用 Windows、Node 24 和 pnpm 10.34.5。首次安装执行 `pnpm install --frozen-lockfile`。克隆后需要独立示例时再执行 `pnpm setup:examples`。
 
-## 本地协作
+## 协作
+
+GitHub 私有仓库 [JoeDragonXII/arche](https://github.com/JoeDragonXII/arche)。两个开发分支分别提交 PR 到 `main`。底层依赖继续使用 `@long/ui`。
 
 用 `git worktree list` 查看 main、codex/dev 与 gemini/dev 的目录分工。详见 [协作约定](AGENTS.md)。协作前快照为 `baseline/studio-0.2.0`。浏览器草稿和离线生成物不在 Git 中，重要设计请单独导出 JSON。
 
@@ -37,7 +41,7 @@
 
 ## 本地安装、升级、回退
 
-在 **UI-Library 根目录**执行。目标须为已有 package.json 的独立 pnpm 项目，命令会安装依赖，刷新包清单与锁文件。以下两条命令只操作仓库内的示例。
+在**仓库根目录**执行。目标须为已有 package.json 的独立 pnpm 项目，命令会安装依赖，刷新包清单与锁文件。以下两条命令只操作仓库内的示例。
 
 ```powershell
 pnpm use-ui examples/react 0.1.1

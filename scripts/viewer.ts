@@ -79,7 +79,7 @@ async function demoStart() {
 }
 const html = [
   '<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">',
-  "<title>Long UI · " +
+  "<title>太初 · Archē · " +
     (demo ? "Studio" : "交互样稿") +
     '</title><link rel="icon" href="data:,">',
   "<style>body{margin:0}" + css.replace(/<\/style/gi, "<\\/style") + "</style>",
@@ -92,7 +92,7 @@ const html = [
 ].join("\n");
 await mkdir("output/studio", { recursive: true });
 const destination = demo
-  ? "output/Long-UI-Studio.html"
+  ? "output/Arche.html"
   : "output/studio/viewer.txt";
 const prev = await readFile(destination, "utf8").catch(() => "");
 if (prev !== html) await writeFile(destination, html);

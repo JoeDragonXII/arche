@@ -3,5 +3,5 @@ import '@long/ui/styles.css'
 import {Viewer} from './viewer'
 import type {Board} from './schema'
 const doc=JSON.parse(document.getElementById('design-data')!.textContent!) as Board
-document.title=(doc.title||'交互样稿')+' · Long UI'
+document.title=(doc.title||'交互样稿')+' · 太初 · Archē'
 createRoot(document.getElementById('viewer')!).render(<Viewer doc={doc}/>)

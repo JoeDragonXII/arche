@@ -1,4 +1,4 @@
-# Long UI 维护和跨项目调用
+# 太初 · Archē 维护和跨项目调用
 
 ## 产品方向
 
@@ -11,7 +11,7 @@
 - 工作区干净时先执行 git merge --ff-only main 同步。分叉时先核对双方改动，再在自己的分支合并 main。保留未提交工作，不强制重置、清理或覆盖。并行任务先约定文件范围，涉及 schema、布局算法、导出格式时标明兼容性影响。
 - 按任务提交，明确暂存本次文件，检查 git diff --cached 后提交。交接包含分支、提交号、验证结果与未决项。集成方检查 git diff main...分支，在干净的 main 上合并验证通过的分支。第二个分支应先同步最新 main 并复测。
 - 工作台改动在各自目录运行 pnpm build 和 pnpm test:studio，界面改动查看实渲染。集成后在原目录执行 pnpm demo 更新桌面离线版。演示使用 5186，独立预览可执行 pnpm exec vite preview apps/gallery --host 127.0.0.1 --strictPort --port 5187（Gemini 用 5188）。
-- 仅在本机协作。未经用户授权不推送、不对外发布、不修改其他项目。
+- 本地工作树共用 GitHub 私有仓库 JoeDragonXII/arche。开工先 git fetch origin，在各自分支同步 origin/main。经授权推送自己的分支，向 main 提交 PR，经检查和评审后合并，保留各分支提交历史。合并后更新本地主目录并同步其他空闲工作树。不要强制推送、公开仓库或上传草稿、密钥、私有素材。
 
 ## 使用现有组件
 

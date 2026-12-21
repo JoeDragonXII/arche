@@ -154,7 +154,7 @@ export async function portable(doc:Board){
 export async function importDesign(file:File){
  if(file.size>MAX_IMPORT_BYTES)throw Error('设计文件超过 25 MB 上限')
  let raw:unknown
- try{raw=JSON.parse(await file.text())}catch{throw Error('请打开 Long UI 导出的 JSON 设计文件')}
+ try{raw=JSON.parse(await file.text())}catch{throw Error('请打开 Archē 导出的 JSON 设计文件')}
  const doc=readBoard(raw)
  await Promise.all(Object.values(doc.assets).map(async src=>{
   const img=new Image()
