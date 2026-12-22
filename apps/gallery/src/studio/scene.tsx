@@ -149,6 +149,7 @@ function Surface({n,children,paused,editing,sketch,assets,covered}:RenderOptions
  const solid=n.kind==='button'&&!ghost&&n.fill!=='#ffffff'&&n.fill!=='white'
  return <div className="ls-layer" tabIndex={hoverAction?0:undefined} aria-label={hoverAction?n.name:undefined} style={style} data-layer={n.id} data-kind={n.kind} data-name={n.name}
  data-divider={n.divider||undefined} data-ghost={ghost||undefined} data-solid={solid||undefined}
+ data-orientation={n.h>n.w?'vertical':'horizontal'} data-density={n.w<260?'narrow':'wide'}
  onPointerEnter={()=>sky?.trigger==='hover'&&setHover(true)}
  onPointerLeave={()=>setHover(false)} onFocus={()=>setHover(true)} onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))setHover(false)}}>{content}</div>
 }

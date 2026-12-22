@@ -51,8 +51,9 @@ function DataSeries({data,onChange,heat}:{data:(number|null)[];onChange:(v:(numb
   <p className="st-help" role={error?'alert':undefined}>{error?'请检查数据范围，最多 371 个数字。当前保留上次有效数据。':'用逗号分隔，缺失值写 -'}</p>
  </>
 }
-export function Properties({ed,n}:{ed:Editor;n:Layer}){
+ export function Properties({ed,n}:{ed:Editor;n:Layer}){
  const p=n.props
+ const refined=!ed.sketch
  function change(delta:Settings){
   ed.update(n.id,{props:{...p,...delta}},'props'+Object.keys(delta)[0])
  }
@@ -91,22 +92,24 @@ export function Properties({ed,n}:{ed:Editor;n:Layer}){
    {p.view!=='pair'&&<Slider label="分界位置" value={p.position??50} set={position=>change({position})}/>}
  </>;break
  case 'PhotoStack':body=null;break
- case 'StatusOrb':body=<>{taskState}{speed}</>;break
+ case 'StatusOrb':body=<>{taskState}{refined&&speed}</>;break
  case 'QuantumProgress':body=<>{taskState}
   {words('标题')}
-  <Choice label="进度效果" items={['quantum','wave','smoke'] as const} value={p.effect??'quantum'} titles={['量子','波浪','烟雾']} set={effect=>change({effect})}/>
+  {refined&&<Choice label="进度效果" items={['quantum','wave','smoke'] as const} value={p.effect??'quantum'} titles={['量子','波浪','烟雾']} set={effect=>change({effect})}/>}
   <Toggle label="未知进度" value={p.progress==null} set={u=>change({progress:u?null:65})}/>
   {p.progress!=null&&<Slider label="进度" value={p.progress} set={progress=>change({progress})}/>}
-  {speed}
+  {refined&&speed}
  </>;break
  case 'ActivityHeatmap':case 'MetricCard':body=<>
   {words('标题')}{unit}
-  {n.kind==='MetricCard'&&<Toggle label="面积渐变" value={p.filled!==false} set={filled=>change({filled})}/>}
+  {refined&&n.kind==='MetricCard'&&<Toggle label="面积渐变" value={p.filled!==false} set={filled=>change({filled})}/>}
   <DataSeries data={p.values??[]} heat={n.kind==='ActivityHeatmap'} onChange={values=>change({values})}/>
  </>;break
  case 'FloatingDock':body=<>{direction}{captions}{active}
-  <Choice label="材质" items={['glass','solid'] as const} value={p.material??'glass'} titles={['玻璃','纯色']} set={material=>change({material})}/>
-  <Slider label="放大倍率" value={p.magnify??.35} max={.75} step={.05} set={magnify=>change({magnify})}/>
+  {refined&&<>
+   <Choice label="材质" items={['glass','solid'] as const} value={p.material??'glass'} titles={['玻璃','纯色']} set={material=>change({material})}/>
+   <Slider label="放大倍率" value={p.magnify??.35} max={.75} step={.05} set={magnify=>change({magnify})}/>
+  </>}
  </>;break
  case 'SegmentedControl':body=<>{direction}{captions}{active}<Toggle label="紧凑" value={!!p.compact} set={compact=>change({compact})}/></>;break
  case 'UsageCapsule':body=<>{words('标签')}{unit}
