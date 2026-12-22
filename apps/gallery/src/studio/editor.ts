@@ -1,3 +1,4 @@
+import {cleanLinks,local,type Link} from './interactions'
 import {useEffect,useRef,useState} from 'react'
 import {uid,layer,blank,example,minimum,isEffect,effectDefaults,titleOf} from './catalog'
 import {activeBoard,freshLayers,single,type DesignDocument,type SavedBlock} from './document'
@@ -9,7 +10,7 @@ import type {Board,Kind,Layer,XY,EffectName,Rect} from './schema'
 import {boardPresets,readPrefs,resetPrefs,writePref,type AppPrefs} from './settings'
 
 export type Tool='select'|'multi'|'pan'|'frame'|'text'|'button'
-export type Dialog='project'|'handoff'|'help'|'preview'|'settings'|null
+export type Dialog='project'|'handoff'|'help'|'preview'|'flow'|'settings'|null
 type Snapshot={design:DesignDocument;doc:Board;ids:string[]}
 type Entry=Snapshot&{after:string;merge?:string;when:number}
 const errorText=(e:unknown)=>e instanceof Error?e.message:'操作未完成'
@@ -145,7 +146,7 @@ export function useEditor(initial:{doc:DesignDocument;id:string;warning?:string}
   next=reflow(next)
   const before=from.design
   const title=before.pages.length===1&&before.title===from.doc.title?next.title:before.title
-  const design={...before,title,pages:before.pages.map(p=>p.id===before.activePageId?{...p,board:next}:p)}
+  const design=cleanLinks({...before,title,pages:before.pages.map(p=>p.id===before.activePageId?{...p,board:next}:p)})
   if(next!==from.doc)record(from,design,merge)
   install({design,doc:next,ids})
  }
@@ -165,9 +166,14 @@ export function useEditor(initial:{doc:DesignDocument;id:string;warning?:string}
  function editProject(changes:Partial<Omit<DesignDocument,'id'|'schema'>>,merge?:string){
   if(transaction.current)return
   const prev=current.current
-  const next={...prev.design,...changes}
+  const next=cleanLinks({...prev.design,...changes})
   record(prev,next,merge)
   focusPage(next)
+ }
+ function link(layer:string,trigger:Link['trigger'],action?:Link['action'],target?:string){
+  const links=(design.links??[]).filter(l=>l.page!==pageId||l.layer!==layer||l.trigger!==trigger)
+  if(action)links.push({page:pageId,layer,trigger,action,target})
+  editProject({links})
  }
  function metadata(values:Partial<Pick<DesignDocument,'title'|'brief'>>){
   editProject(values,'project-'+Object.keys(values).join())
@@ -198,7 +204,11 @@ export function useEditor(initial:{doc:DesignDocument;id:string;warning?:string}
   const original=pages[i].board
   const copy={id:uid(),board:{...original,title:original.title.slice(0,97)+' 副本',layers:freshLayers(original.layers)}}
   pages.splice(i+1,0,copy)
-  editProject({pages,activePageId:copy.id})
+  const keys=new Map(original.layers.map((n,i)=>[n.id,copy.board.layers[i].id]))
+  const links=design.links??[]
+  const outgoing=links.filter(l=>l.page===id).map(l=>({...l,page:copy.id,layer:keys.get(l.layer)!,
+   target:l.target&&local(l.action)?keys.get(l.target):l.target}))
+  editProject({pages,activePageId:copy.id,links:[...links,...outgoing]})
  }
  function movePage(id:string,to:number){
   const pages=design.pages.slice()
@@ -212,7 +222,7 @@ export function useEditor(initial:{doc:DesignDocument;id:string;warning?:string}
   const i=pages.findIndex(p=>p.id===id)
   if(pages.length===1||i<0)return
   const {board}=pages[i]
-  if((board.layers.length||board.brief)&&!confirm('删除「'+board.title+'」及其中的内容？'))return
+  if((board.layers.length||board.brief||design.links?.some(l=>l.target===id))&&!confirm('删除「'+board.title+'」及其中的内容？'))return
   pages.splice(i,1)
   editProject({pages,activePageId:id===pageId?pages[Math.min(i,pages.length-1)].id:pageId})
  }
@@ -489,7 +499,7 @@ export function useEditor(initial:{doc:DesignDocument;id:string;warning?:string}
    else if(which==='template')message('已新建「'+value.title+'」，原草稿保存在左上角设计文件')
   }catch(err){issue(err)}
  }
- return {doc,project,design,pageId,views,metadata,switchPage,newPage,renamePage,duplicatePage,movePage,deletePage,blocks,canSaveBlock,saveBlock,renameBlock,deleteBlock,previewAdd,ids:view.ids,nodes,unlocked,selected,current,undo:()=>history(true),redo:()=>history(false),canUndo:!!undo.current.length,canRedo:!!redo.current.length,
+ return {doc,project,design,pageId,views,link,metadata,switchPage,newPage,renamePage,duplicatePage,movePage,deletePage,blocks,canSaveBlock,saveBlock,renameBlock,deleteBlock,previewAdd,ids:view.ids,nodes,unlocked,selected,current,undo:()=>history(true),redo:()=>history(false),canUndo:!!undo.current.length,canRedo:!!redo.current.length,
   commit,start,change,end,select,toggleSelection,dragging,tool,selectTool,dialog,show,toast,message,issue,status,paused,pause,sketch,toggleSketch,grid,toggleGrid,prefs,updatePref,restorePrefs,panel,setPanel,inspector,inspect,editText,writeText,epoch,fitRequest,fit:()=>fit(x=>x+1),side,openSide,snap,toggleSnap,scaleChildren,toggleScale,
   update,page,setBox,arrange,nudge,clone,copy,paste,hasClipboard:()=>!!clipboard.current?.layers.length,discard,bundle,pack,split,reorder,nest,attachment,add,openProject}
 }

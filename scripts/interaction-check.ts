@@ -1,0 +1,143 @@
+import {chromium,type Page} from 'playwright'
+import {once} from 'node:events'
+import {pathToFileURL} from 'node:url'
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import {serve,urlFor} from '../examples/vanilla/server.ts'
+
+const offline=process.argv.includes('--offline')
+const server=offline?null:serve('apps/gallery/dist',0)
+if(server)await once(server,'listening')
+const browser=await chromium.launch()
+const page=await browser.newPage({offline,viewport:{width:1350,height:850}})
+page.setDefaultTimeout(5000)
+const errors:string[]=[]
+page.on('pageerror',e=>errors.push(e.message))
+const out='output/playwright/'
+fs.mkdirSync(out,{recursive:true})
+const click=(name:string)=>page.getByRole('button',{name,exact:true}).click()
+const field=(name:string)=>page.getByLabel(name,{exact:true})
+async function download(name:string,file:string){
+ const [d]=await Promise.all([page.waitForEvent('download'),click(name)])
+ await d.saveAs(out+file)
+ return fs.readFileSync(out+file,'utf8')
+}
+async function upload(data:unknown){
+ await click('设计文件')
+ await page.locator('.st-start input[type=file]').setInputFiles({name:'flow.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(data))})
+}
+async function verify(p:Page){
+ const btn=(name:string)=>p.locator('.lv-viewer').getByRole('button',{name,exact:true})
+ await btn('设置').click()
+ await btn('返回首页').click()
+ await btn('弹窗').click()
+ await p.locator('.lv-overlay[data-drawer=false]').waitFor()
+ await btn('收起').click()
+ await p.locator('.lv-overlay').waitFor({state:'detached'})
+ await btn('抽屉').click()
+ await p.locator('.lv-overlay[data-drawer=true]').waitFor()
+ await p.keyboard.press('Escape')
+ await p.locator('.lv-overlay').waitFor({state:'detached'})
+ await btn('折叠').click()
+ assert.equal(await btn('保存').count(),0)
+ await btn('折叠').click()
+ await btn('悬停').hover()
+ await btn('加载中').waitFor()
+ await btn('提交').hover()
+ await btn('保存').waitFor()
+ await btn('提交').click()
+ await btn('成功').waitFor()
+ await btn('重试').click()
+ await btn('失败').waitFor()
+ await btn('重置').click()
+ await btn('保存').waitFor()
+ await btn('设置').focus()
+ await p.keyboard.press('Enter')
+ await btn('返回上一页').click()
+ await btn('设置').waitFor()
+}
+try{
+ await page.goto(server?urlFor(server)+'/#studio':pathToFileURL('output/Arche.html').href)
+ await click('新建空白画板')
+ await page.locator('.st-paper [data-layer]').first().waitFor({state:'detached'})
+ await page.locator('.st-basic-item[data-item=button]').click()
+ await click('导出')
+ const blank=JSON.parse(await download('下载设计文件','flow-base.json'))
+ await click('关闭')
+ const make=(id:string,title:string,items:string[])=>({id,board:{...blank,title,width:640,height:400,
+  layers:items.map((text,i)=>({...blank.layers[0],id:id+i,name:text,text,x:48+190*(i%3),y:56+112*Math.floor(i/3),w:164,h:54}))}})
+ const design={id:'demo',schema:2,title:'流程验证',brief:'设置与保存',activePageId:'home',
+  pages:[make('home','首页',['设置','弹窗','抽屉','折叠','悬停','保存','提交','重试','重置']),make('settings','设置页',['返回首页']),make('panel','确认页',['收起'])]}
+ await upload(design)
+ await click('流程')
+ const flow=page.locator('.af-dialog')
+ const select=(id:string)=>field('触发组件').selectOption(id)
+ const action=(value:string)=>field('交互动作').selectOption(value)
+ const target=(text:string)=>flow.locator('.af-targets').getByText(text,{exact:true}).click()
+ await field('拖动连线').dragTo(flow.locator('[data-end=settings]'))
+ await flow.locator('.af-row').first().waitFor()
+ assert(await flow.locator('.af-routes').evaluate(n=>n.getBoundingClientRect().left>innerWidth/2))
+ await page.screenshot({path:out+'flow.png'})
+ for(const [i,kind] of [[1,'modal'],[2,'drawer']] as const){
+  await select('home'+i);await action(kind);await target('确认页')
+ }
+ for(const [i,kind] of [[3,'toggle'],[6,'success'],[7,'failure'],[8,'reset'],[4,'loading']] as const){
+  await select('home'+i)
+  if(i===4)await field('触发方式').selectOption('hover')
+  await action(kind);await target('保存')
+ }
+ await field('起始页面').selectOption('settings')
+ await action('back')
+ await field('起始页面').selectOption('panel')
+ await action('close')
+ await field('起始页面').selectOption('home')
+ assert.equal(await flow.locator('.af-row').count(),8)
+ await page.setViewportSize({width:390,height:800})
+ await page.screenshot({path:out+'flow-mobile.png'})
+ assert(await flow.locator('.af-routes').isVisible())
+ assert(await flow.evaluate(el=>el.scrollWidth<=el.clientWidth))
+ await page.setViewportSize({width:1350,height:850})
+ await click('运行流程')
+ await verify(page)
+ await click('退出预览')
+ await page.locator('.st-save[data-state=已保存]').waitFor()
+ await page.reload()
+ await click('导出')
+ const json=JSON.parse(await download('下载设计文件','flow.json'))
+ assert.equal(json.links.length,10)
+ const md=await download('下载 Markdown','flow.md')
+ assert.match(md,/交互流程[\s\S]*设置页[\s\S]*移开恢复/)
+ await download('下载动态 HTML','flow.html')
+ await click('关闭')
+ const preview=await browser.newPage({offline:true})
+ preview.setDefaultTimeout(4500)
+ preview.on('pageerror',e=>errors.push(e.message))
+ await preview.goto(pathToFileURL(out+'flow.html').href)
+ await verify(preview)
+ await preview.close()
+ await upload({...json,links:[...json.links,json.links[0]]})
+ await page.locator('.st-msg').filter({hasText:'交互连线'}).waitFor()
+ await click('关闭')
+ await upload(json)
+ await field('打开页面 首页').click({button:'right'})
+ await click('复制页面')
+ await click('流程')
+ assert.equal(await flow.locator('.af-row').count(),8)
+ await click('退出流程')
+ await field('打开页面 设置页').click({button:'right'})
+ page.once('dialog',d=>d.accept())
+ await click('删除页面')
+ await click('流程')
+ assert.equal(await flow.locator('.af-row').count(),7)
+ await click('撤销交互编辑')
+ assert.equal(await flow.locator('.af-row').count(),8)
+ assert.deepEqual(errors,[])
+ console.log('PASS flow drag, navigation, overlay, feedback, offline export, duplicate, delete, undo and validation')
+}catch(error){
+ await page.screenshot({path:out+'flow-fail.png'})
+ console.error(errors)
+ throw error
+}finally{
+ await browser.close()
+ server?.close()
+}

@@ -41,7 +41,7 @@ function Projects({ed}:{ed:Editor}){
 
 function Handoff({ed}:{ed:Editor}){
  const {design,sketch}=ed
- const [whole,setWhole]=useState(design.pages.length>1||!!design.brief||design.title!==ed.doc.title)
+ const [whole,setWhole]=useState(design.pages.length>1||!!design.links?.length||!!design.brief||design.title!==ed.doc.title)
  const doc=whole?design:ed.doc
  const [detail,expand]=useState(false)
  const [edits,setEdits]=useState<Record<string,string>>({})
@@ -67,7 +67,7 @@ function Handoff({ed}:{ed:Editor}){
  return <>
   <div className="st-export-mode" role="radiogroup" aria-label="导出范围">
    <label><input type="radio" name="scope" checked={whole} disabled={busy} onChange={()=>{setWhole(true);check(false)}}/>整个项目 · {design.pages.length} 页</label>
-   <label><input type="radio" name="scope" checked={!whole} disabled={busy} onChange={()=>{setWhole(false);check(false)}}/>当前页</label>
+   <label><input type="radio" name="scope" checked={!whole} disabled={busy} onChange={()=>{setWhole(false);check(false)}}/>当前页{design.links?.length?'（静态布局）':''}</label>
   </div>
   <div className="st-deliver">
    <button disabled={busy} onClick={()=>output('html')} aria-label="下载动态 HTML"><SquareCode/><span>动态 HTML<small>离线预览</small></span><Download/></button>

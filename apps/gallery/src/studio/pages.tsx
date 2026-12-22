@@ -7,7 +7,7 @@ import {absolute,lineage} from './tree'
 import './pages.css'
 
 const templates=presetKeys.filter(k=>presets[k].page)
-const Thumbnail=memo(({board}:{board:Board})=>
+export const Thumbnail=memo(({board}:{board:Board})=>
  <svg className="ap-thumb" aria-hidden viewBox={'0 0 '+board.width+' '+board.height}>
   <rect width={board.width} height={board.height} fill={board.background}/>
   {board.layers.filter(n=>!lineage(board,n).some(p=>p.hidden)).map(n=>{

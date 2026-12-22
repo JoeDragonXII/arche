@@ -1,3 +1,4 @@
+import {FlowButton} from './prototype'
 import {iconNames,iconLabels} from './names'
 import {useState} from 'react'
 import {AlignHorizontalJustifyStart,AlignHorizontalJustifyCenter,AlignHorizontalJustifyEnd,AlignVerticalJustifyStart,AlignVerticalJustifyCenter,AlignVerticalJustifyEnd,AlignHorizontalDistributeCenter,AlignVerticalDistributeCenter,ArrowUp,ArrowDown,Copy,Trash2,X,Lock,Unlock,Sparkles,MoveHorizontal,MoveVertical,Ratio,ChevronDown,EyeOff,Eye,Group,Ungroup,MessageSquare,SlidersHorizontal,LayoutGrid} from 'lucide-react'
@@ -205,6 +206,7 @@ function InspectorContent({ed,notes}:{ed:Editor;notes:boolean}){
    <Words label="用途与交互" value={n.note} placeholder="交互细节与保留要求" lines={5} set={note=>ed.update(n.id,{note},'note')}/>
    <Toggle label="必须保留" value={n.required} set={required=>ed.update(n.id,{required})}/>
   </Fieldset>:<>
+   <FlowButton ed={ed}/>
    <Transform ed={ed}/>
    {!ed.sketch&&Object.keys(n.effects).length>0&&<EffectsPanel key={n.id} n={n} ed={ed}/>}
    {['text','button'].includes(n.kind)&&<TextPanel n={n} ed={ed}/>}

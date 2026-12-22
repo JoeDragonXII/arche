@@ -1,3 +1,4 @@
+import {validLinks} from './interactions'
 import type {Board} from './schema'
 import type {DesignDocument} from './document'
 import {MAX_IMPORT_BYTES,portable} from './storage'
@@ -18,7 +19,7 @@ async function prepare(doc:Board|DesignDocument,preview=false){
  const pack=(board:Board)=>portable(preview?{...board,layers:visible(board)}:board)
  if(doc.schema===1)return pack(doc)
  const pages=await Promise.all(doc.pages.map(async ({id,board})=>({id,board:await pack(board)})))
- return {...doc,pages}
+ return {...doc,pages,links:preview?validLinks(doc,true):doc.links}
 }
 export async function html(doc:Board|DesignDocument){
  const [template,design]=await Promise.all([loadTemplate(),prepare(doc,true)])

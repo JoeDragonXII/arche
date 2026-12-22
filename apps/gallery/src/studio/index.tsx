@@ -1,3 +1,5 @@
+import {GitBranch} from 'lucide-react'
+import {FlowView} from './prototype'
 import {logo} from '../previews'
 import {useEffect,useState} from 'react'
 import {SquareDashedMousePointer,ChevronDown,CloudOff,Check,LoaderCircle,Frame,Type,SquareMousePointer,MousePointer2,Hand,Play,Pause,Undo2,Redo2,CircleHelp,Upload,Plus,Blocks,SlidersHorizontal,Copy,Trash2,Group,Ungroup,Lock,Unlock,Eye,EyeOff,ArrowUp,ArrowDown,MessageSquare,Sparkles,Settings} from 'lucide-react'
@@ -95,6 +97,7 @@ function Header({ed}:{ed:Editor}){
     <button aria-pressed={ed.sketch} onClick={()=>ed.toggleSketch(true)}>简笔</button>
     <button aria-pressed={!ed.sketch} onClick={()=>ed.toggleSketch(false)}>精修</button>
    </div>
+   <button className="af-enter" title="流程视图" aria-label="流程" onClick={()=>ed.show('flow')}><GitBranch/><span>流程</span></button>
    <button className="st-preview" aria-label="预览" title="交互预览 (Ctrl+Enter)" onClick={()=>ed.show('preview')}><Play/><span>预览</span></button>
    <button className="st-primary" title="导出" aria-label="导出" onClick={()=>ed.show('handoff')}><Upload/><span>导出</span></button>
   </div>
@@ -249,7 +252,8 @@ function Workbench({initial,...props}:Props&{initial:Draft}){
     <Inspector {...props} ed={ed} carry={carry}/>
     <Operations ed={ed}/>
    </div>
-   {ed.dialog&&ed.dialog!=='preview'&&ed.dialog!=='settings'&&<Dialogs key={ed.dialog} ed={ed}/>}
+   {ed.dialog==='flow'&&<FlowView ed={ed}/>}
+   {ed.dialog&&ed.dialog!=='flow'&&ed.dialog!=='preview'&&ed.dialog!=='settings'&&<Dialogs key={ed.dialog} ed={ed}/>}
    {ed.dialog==='settings'&&<SettingsDialog prefs={ed.prefs} onChange={ed.updatePref} onReset={ed.restorePrefs} onClose={()=>ed.show(null)}/>}
    {ed.toast&&!ed.dialog&&<div className="st-toast" role="status">{ed.toast}</div>}
   </div>
