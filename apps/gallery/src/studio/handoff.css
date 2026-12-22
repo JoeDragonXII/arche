@@ -1,0 +1,6 @@
+.st-export-mode,.st-project-meta{display:flex;gap:16px;margin-bottom:16px}
+.st-project-meta{flex-direction:column;gap:10px;margin-top:-6px}
+.st-export-mode label,.st-project-meta label{display:flex;align-items:center;gap:8px}
+.st-project-meta :is(input,textarea){flex:1;min-width:0;resize:vertical;color:inherit;padding:8px 10px;background:var(--soft);border:1px solid var(--rule);border-radius:8px;user-select:text;font:inherit}
+.st-export-mode label{cursor:pointer}
+.st-export-mode input{accent-color:var(--accent);margin:0}
