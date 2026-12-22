@@ -41,7 +41,12 @@ export function hit(doc:Board,point:XY,parent:string|null=null,includeLocked=fal
 }
 export function frameAt(doc:Board,p:XY){
  const target=hit(doc,p)
- return target?lineage(doc,target).reverse().find(n=>n.kind==='frame'&&!n.divider&&inside(absolute(doc,n),p)):undefined
+ return target?lineage(doc,target).reverse().find(n=>{
+  if(n.kind!=='frame'||n.divider||isLocked(doc,n))return false
+  const box=absolute(doc,n)
+  const inset=Math.min(6,box.w/8,box.h/8)
+  return inside({x:box.x+inset,y:box.y+inset,w:box.w-2*inset,h:box.h-2*inset},p)
+ }):undefined
 }
 export function patch(doc:Board,id:string,delta:Partial<Layer>):Board{
  return {...doc,layers:doc.layers.map(item=>{
@@ -133,10 +138,16 @@ export function resize(doc:Board,nodes:Layer[],target:Rect,scaleContents:boolean
    return n
  })}
 }
-export type Alignment='left'|'center'|'right'|'top'|'middle'|'bottom'|'space-x'|'space-y'
+export type Alignment='left'|'center'|'right'|'top'|'middle'|'bottom'|'space-x'|'space-y'|'width'|'height'
 export function align(doc:Board,ids:string[],action:Alignment){
  const nodes=roots(doc,ids)
  if(!nodes.length)return doc
+ if(action==='width'||action==='height'){
+  const axis=action==='width'?'w':'h'
+  const size=Math.max(...nodes.map(n=>n[axis]))
+  return {...doc,layers:doc.layers.map(n=>nodes.includes(n)&&n[axis]!==size?
+    {...n,[axis]:size,flowSize:undefined,basis:n.basis?{...n.basis,[axis]:size}:undefined}:n)}
+ }
  const box=nodes.length>1?bounds(doc,nodes):bounds(doc,doc.layers.filter(n=>n.id===nodes[0].parent))
  const coords=new Map<string,XY>()
  if(action==='space-x'||action==='space-y'){
