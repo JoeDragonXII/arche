@@ -524,7 +524,167 @@ function action(title: string, text: string, style: Style = {}, w = 148) {
     button(text, 0, 0, w, 52, { name: title, ...style }),
   ]);
 }
+const wrapStyle: Style = { flow: "auto", layout: "wrap", gap: 12, radius: 16 };
+function navGroup(side: boolean) {
+  return block(
+    side ? "侧边导航" : "标签栏",
+    side ? 204 : 416,
+    side ? 520 : 64,
+    ["首页", "项目", "成员", "设置"].map((name, i) =>
+      button(name, 0, 0, side ? 164 : 92, 44, i ? plain : light),
+    ),
+    { flow: "auto", gap: 8 },
+  );
+}
+function form(login = false) {
+  const fields = login ? ["邮箱", "密码"] : ["姓名", "昵称", "邮箱", "手机"];
+  return block(
+    login ? "登录" : "表单",
+    login ? 352 : 684,
+    login ? 240 : 212,
+    [
+      ...fields.map((name) => layer("input", { name, text: name, w: 320 })),
+      button(login ? "登录" : "保存", 0, 0, 320, 48),
+    ],
+    wrapStyle,
+  );
+}
+function statistics() {
+  return block(
+    "统计模块",
+    900,
+    176,
+    ["浏览量", "访问人数", "订单"].map((text, i) =>
+      block(
+        text,
+        274,
+        140,
+        [
+          label(text, 0, 0, 220, 28, 16, { ink: muted }),
+          label(["3,512", "1,320", "162"][i], 0, 0, 220, 48, 32),
+        ],
+        { ...wrapStyle, flow: "column" },
+      ),
+    ),
+    { ...wrapStyle, border: 0, fill: "transparent" },
+  );
+}
+function table() {
+  return block(
+    "表格",
+    900,
+    304,
+    [
+      ["项目", "负责人", "状态"],
+      ["首页", "林然", "已完成"],
+      ["详情", "陈宁", "进行中"],
+      ["设置", "周凡", "待开始"],
+    ].map((cells, i) =>
+      block(
+        i ? "数据行" : "表头",
+        856,
+        56,
+        cells.map((text) =>
+          label(text, 0, 0, 248, 28, 16, { weight: i ? 400 : 600 }),
+        ),
+        {
+          flow: "row",
+          gap: 12,
+          border: 0,
+          radius: 8,
+          fill: i ? "#ffffff" : soft,
+        },
+      ),
+    ),
+    { ...wrapStyle, flow: "column" },
+  );
+}
 export const presets = {
+  divider: preset("模块", "分割线", "divider line 分隔线", () =>
+    block("分割线", 256, 1, [], {
+      divider: true,
+      radius: 0,
+      border: 0,
+      fill: "#c8cde0",
+    }),
+  ),
+  sidebar: preset("工具栏", "侧边导航", "sidebar 侧栏 菜单", () =>
+    navGroup(true),
+  ),
+  tabs: preset("工具栏", "标签栏", "tabs 导航", () => navGroup(false)),
+  actions: preset("按钮", "按钮组", "actions button", () =>
+    block(
+      "按钮组",
+      320,
+      80,
+      [button("取消", 0, 0, 132, 44, outline), button("确认", 0, 0, 132, 44)],
+      { ...wrapStyle, border: 0, fill: "transparent" },
+    ),
+  ),
+  table: preset("模块", "表格", "table 数据", table),
+  stats: preset("模块", "统计模块", "stats 数据 卡片", statistics),
+  form: preset("模块", "表单", "form 输入", () => form()),
+  info: preset("模块", "信息卡片", "card 图文", () =>
+    block(
+      "信息卡片",
+      456,
+      180,
+      [
+        layer("media", { w: 180, h: 144 }),
+        label("内容标题", 0, 0, 204, 48, 22),
+      ],
+      wrapStyle,
+    ),
+  ),
+  drawer: preset("模块", "抽屉", "drawer 侧滑", () =>
+    block(
+      "抽屉",
+      400,
+      600,
+      [
+        label("编辑资料", 0, 0, 320, 56, 24),
+        ...["昵称", "邮箱", "签名"].map((text) =>
+          layer("input", { name: text, text }),
+        ),
+        button("完成", 0, 0, 320, 48),
+      ],
+      { ...wrapStyle, flow: "column" },
+    ),
+  ),
+  toast: preset("模块", "提示框", "toast 消息", () =>
+    block(
+      "提示框",
+      244,
+      68,
+      [
+        icon("完成", "check", 0, 0, 32, light),
+        label("操作成功", 0, 0, 128, 32, 16),
+      ],
+      { flow: "auto", gap: 12 },
+    ),
+  ),
+  admin: home("管理后台", () =>
+    page(
+      "管理后台",
+      "从侧栏切换模块，查看统计和项目状态。",
+      "#f3f4fb",
+      at(navGroup(true), 96, 156),
+      at(statistics(), 344, 156),
+      at(table(), 344, 372),
+    ),
+  ),
+  settings: home("设置页", () =>
+    page(
+      "设置页",
+      "修改个人信息并保存。",
+      "#f3f4fb",
+      at(nav(), 96, 42),
+      at(form(), 378, 300),
+    ),
+  ),
+  login: home("登录页", () =>
+    page("登录页", "使用邮箱和密码登录。", "#f3f4fb", at(form(true), 544, 330)),
+  ),
   studio: home("创作首页", studioHome),
   landing: home("产品首页", () =>
     page(
@@ -583,12 +743,15 @@ export const presets = {
   task: preset("模块", "任务进度", "状态 量子 加载 progress", status),
 };
 export type Preset = keyof typeof presets;
-export type Asset = Item | Preset;
+export type SavedAsset = `saved:${string}`;
+export const isSaved = (key: string): key is SavedAsset =>
+  key.startsWith("saved:");
+export type Asset = Item | Preset | SavedAsset;
 export const presetKeys = Object.keys(presets) as Preset[];
 export const isPreset = (key: string): key is Preset =>
   Object.hasOwn(presets, key);
 export const assetName = (key: Asset) =>
-  isPreset(key) ? presets[key].title : titleOf(key);
+  isSaved(key) ? "我的组合" : isPreset(key) ? presets[key].title : titleOf(key);
 
 // Preserve the original controls on narrow boards. Tighten the gaps first,
 // then try a column if there is room for it and the row still overflows.

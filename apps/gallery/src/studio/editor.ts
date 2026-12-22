@@ -1,16 +1,17 @@
 import {useEffect,useRef,useState} from 'react'
 import {uid,layer,blank,example,minimum,isEffect,effectDefaults,titleOf} from './catalog'
-import {loadDraft,saveDraft,active,importDesign} from './storage'
+import {activeBoard,freshLayers,single,type DesignDocument,type SavedBlock} from './document'
+import {compact,listBlocks,putBlock,removeBlock,loadDraft,saveDraft,active,importDesign} from './storage'
 import {absolute,align,bounds,clamp,duplicate,find,frameAt,group,hit,inside,isLocked,lineage,moveLayer,patch,remove,reparent,resize,roots,round,subtree,translate,ungroup,type Alignment} from './tree'
 import {insertAt,reflow} from './flow'
-import {presets,isPreset,insertPreset,type Asset} from './presets'
+import {presets,isSaved,isPreset,insertPreset,type Asset} from './presets'
 import type {Board,Kind,Layer,XY,EffectName,Rect} from './schema'
 import {boardPresets,readPrefs,resetPrefs,writePref,type AppPrefs} from './settings'
 
 export type Tool='select'|'multi'|'pan'|'frame'|'text'|'button'
 export type Dialog='project'|'handoff'|'help'|'preview'|'settings'|null
-type Snapshot={doc:Board;ids:string[]}
-type Entry=Snapshot&{merge?:string;when:number}
+type Snapshot={design:DesignDocument;doc:Board;ids:string[]}
+type Entry=Snapshot&{after:string;merge?:string;when:number}
 const errorText=(e:unknown)=>e instanceof Error?e.message:'操作未完成'
 const MAX_HISTORY=80
 
@@ -27,9 +28,14 @@ export function wrapWidget(doc:Board,n:Layer,id=uid()){
   fill:'transparent',border:0,radius:0,layout:'wrap',flow:'auto'})
  return {doc:{...doc,layers:doc.layers.flatMap(l=>l===n?[frame,{...n,parent:id,x:0,y:0}]:[l])},frame}
 }
-export function useEditor(initial:{doc:Board;id:string;warning?:string}){
+function initialize(input:DesignDocument,cover=false):Snapshot{
+ const design={...input,pages:input.pages.map(p=>({...p,board:reflow(p.board)}))}
+ const doc=activeBoard(design)
+ return {design,doc,ids:cover&&find(doc,'cover')?['cover']:[]}
+}
+export function useEditor(initial:{doc:DesignDocument;id:string;warning?:string}){
  const [project,setProject]=useState(initial.id)
- const [view,setView]=useState<Snapshot>(()=>({doc:reflow(initial.doc),ids:find(initial.doc,'cover')?['cover']:[]}))
+ const [view,setView]=useState<Snapshot>(()=>initialize(initial.doc,true))
  const current=useRef(view)
  const undo=useRef<Entry[]>([]),redo=useRef<Entry[]>([])
  const [tool,selectTool]=useState<Tool>('select')
@@ -48,7 +54,7 @@ export function useEditor(initial:{doc:Board;id:string;warning?:string}){
  const [side,openSide]=useState<'left'|'right'|null>(null)
  const [snap,setSnap]=useState(()=>prefs.snap)
  const [scaleChildren,setScaleChildren]=useState(()=>prefs.scaleChildren)
- const clipboard=useRef<{layers:Layer[];roots:string[];offset:number}|null>(null)
+ const clipboard=useRef<{layers:Layer[];roots:string[];offset:number;assets:Board["assets"]}|null>(null)
  const pause=(next:boolean)=>{setPaused(next);setPrefs(p=>({...p,paused:next}));writePref('paused',next)}
  const toggleSketch=(next:boolean)=>{setSketch(next);setPrefs(p=>({...p,sketch:next}));writePref('sketch',next)}
  const toggleGrid=(next:boolean)=>{setGrid(next);setPrefs(p=>({...p,grid:next}));writePref('grid',next)}
@@ -72,6 +78,7 @@ export function useEditor(initial:{doc:Board;id:string;warning?:string}){
  const transaction=useRef<Snapshot|null>(null)
  const [dragging,setDragging]=useState(false)
  const doc=view.doc
+ const design=view.design
  const nodes=roots(doc,view.ids,false)
  const selected=nodes.length===1?nodes[0]:undefined
  const unlocked=roots(doc,view.ids)
@@ -98,7 +105,7 @@ export function useEditor(initial:{doc:Board;id:string;warning?:string}){
   const save=()=>{
    if(done)return
    done=true
-   saveDraft(project,doc).then(()=>{if(!disposed)setStatus('已保存')},e=>{if(!disposed){setStatus('保存失败');issue(e)}})
+   saveDraft(project,design).then(()=>{if(!disposed)setStatus('已保存')},e=>{if(!disposed){setStatus('保存失败');issue(e)}})
   }
   const timer=setTimeout(save,320)
   const hide=()=>{if(document.hidden)save()}
@@ -109,34 +116,105 @@ export function useEditor(initial:{doc:Board;id:string;warning?:string}){
    clearTimeout(timer)
    window.removeEventListener('pagehide',save)
    document.removeEventListener('visibilitychange',hide)
-   if(!done&&current.current.doc===doc)save()
+   if(!done&&current.current.design===design)save()
   }
- },[project,doc,dragging])
+ },[project,design,dragging])
+ const pageId=design.activePageId
+ const views=useRef(new Map<string,{zoom:number|null;pan:XY}>()).current
+ const selections=useRef(new Map<string,string[]>()).current
+ function focusPage(next:DesignDocument,ids?:string[]){
+  const prev=current.current
+  selections.set(prev.design.activePageId,prev.ids)
+  const doc=activeBoard(next)
+  const selectedIds=ids??selections.get(next.activePageId)??[]
+  install({design:next,doc,ids:selectedIds.filter(id=>find(doc,id))})
+  writeText('')
+ }
+ function record(from:Snapshot,next:DesignDocument,merge?:string){
+  const previous=undo.current.at(-1)
+  const when=Date.now()
+  if(merge&&previous?.merge===merge&&previous.design.activePageId===from.design.activePageId&&when-previous.when<550)previous.when=when
+  else{
+   undo.current.push({...from,after:next.activePageId,merge,when})
+   if(undo.current.length>MAX_HISTORY)undo.current.shift()
+  }
+  redo.current=[]
+ }
  function commit(next:Board,ids=current.current.ids,merge?:string,from=current.current){
-  if(next.layers.length>500){message('当前画布已达到 500 个图层，请另建项目');install(from);return}
+  if(next.layers.length>500){message('当前画布已达到 500 个图层，请另建页面');install(from);return}
   next=reflow(next)
-  if(next!==from.doc){
-   const previous=undo.current.at(-1)
-   const when=Date.now()
-   if(merge&&previous?.merge===merge&&when-previous.when<550)previous.when=when
-   else{
-    undo.current.push({...from,merge,when})
-    if(undo.current.length>MAX_HISTORY)undo.current.shift()
-   }
-   redo.current=[]
-  }
-  install({doc:next,ids})
+  const before=from.design
+  const title=before.pages.length===1&&before.title===from.doc.title?next.title:before.title
+  const design={...before,title,pages:before.pages.map(p=>p.id===before.activePageId?{...p,board:next}:p)}
+  if(next!==from.doc)record(from,design,merge)
+  install({design,doc:next,ids})
  }
  function history(back:boolean){
   if(transaction.current)return
-  const source=back?undo:redo
-  const item=source.current.pop()
+  const item=(back?undo:redo).current.pop()
   if(!item)return
-  const target=back?redo:undo
-  target.current.push({...current.current,when:0})
+  // Navigation is not a history step. Redo must still focus the edited page.
+  const prev=current.current
+  const activePageId=item.after
+  const design={...prev.design,activePageId}
+  const ids=prev.design.activePageId===activePageId?prev.ids:selections.get(activePageId)??[]
+  ;(back?redo:undo).current.push({design,doc:activeBoard(design),ids,after:item.design.activePageId,when:0})
   if(undo.current.length)undo.current.at(-1)!.when=0
-  install({doc:item.doc,ids:item.ids})
-  writeText('')
+  focusPage(item.design,item.ids)
+ }
+ function editProject(changes:Partial<Omit<DesignDocument,'id'|'schema'>>,merge?:string){
+  if(transaction.current)return
+  const prev=current.current
+  const next={...prev.design,...changes}
+  record(prev,next,merge)
+  focusPage(next)
+ }
+ function metadata(values:Partial<Pick<DesignDocument,'title'|'brief'>>){
+  editProject(values,'project-'+Object.keys(values).join())
+ }
+ function switchPage(id:string){
+  if(transaction.current||id===pageId||!design.pages.some(p=>p.id===id))return
+  if(undo.current.length)undo.current.at(-1)!.when=0
+  focusPage({...design,activePageId:id})
+  openSide(null)
+ }
+ function newPage(template?:Board){
+  const id=uid()
+  const board=template?reflow({...template,layers:freshLayers(template.layers)}):
+   {...blank(),title:'页面 '+(design.pages.length+1),width:doc.width,height:doc.height}
+  editProject({pages:[...design.pages,{id,board}],activePageId:id})
+  openSide(null)
+ }
+ function renamePage(id:string,title:string){
+  const value=title.trim().slice(0,100)
+  if(!value)return
+  if(id===pageId){page({title:value});return}
+  editProject({pages:design.pages.map(p=>p.id===id?{...p,board:{...p.board,title:value}}:p)})
+ }
+ function duplicatePage(id:string){
+  const pages=design.pages.slice()
+  const i=pages.findIndex(p=>p.id===id)
+  if(i<0)return
+  const original=pages[i].board
+  const copy={id:uid(),board:{...original,title:original.title.slice(0,97)+' 副本',layers:freshLayers(original.layers)}}
+  pages.splice(i+1,0,copy)
+  editProject({pages,activePageId:copy.id})
+ }
+ function movePage(id:string,to:number){
+  const pages=design.pages.slice()
+  const i=pages.findIndex(p=>p.id===id)
+  if(i<0||to===i||to<0||to>=pages.length)return
+  pages.splice(to,0,pages.splice(i,1)[0])
+  editProject({pages})
+ }
+ function deletePage(id:string){
+  const pages=design.pages.slice()
+  const i=pages.findIndex(p=>p.id===id)
+  if(pages.length===1||i<0)return
+  const {board}=pages[i]
+  if((board.layers.length||board.brief)&&!confirm('删除「'+board.title+'」及其中的内容？'))return
+  pages.splice(i,1)
+  editProject({pages,activePageId:id===pageId?pages[Math.min(i,pages.length-1)].id:pageId})
  }
  function start(){
   transaction.current=current.current
@@ -174,7 +252,7 @@ export function useEditor(initial:{doc:Board;id:string;warning?:string}){
   const result=align(doc,view.ids,key)
   const moved=unlocked.filter(n=>{
    const next=find(result,n.id)!
-   return next.x!==n.x||next.y!==n.y
+   return next.x!==n.x||next.y!==n.y||next.w!==n.w||next.h!==n.h
   })
   if(!moved.length)return
   // Explicit canvas alignment takes priority over the parent layout.
@@ -197,7 +275,7 @@ export function useEditor(initial:{doc:Board;id:string;warning?:string}){
  function copy(){
   if(!unlocked.length)return
   const topIds=unlocked.map(n=>n.id)
-  clipboard.current={layers:structuredClone(subtree(doc,topIds)),roots:topIds,offset:0}
+  clipboard.current={layers:structuredClone(subtree(doc,topIds)),roots:topIds,offset:0,assets:compact({...doc,layers:subtree(doc,topIds)}).assets}
   message('已复制 '+topIds.length+' 项')
  }
  function paste(at?:XY){
@@ -220,7 +298,7 @@ export function useEditor(initial:{doc:Board;id:string;warning?:string}){
    return {...structuredClone(n),id,parent,slot:undefined,x,y}
   })
   const nextIds=clip.roots.map(id=>keys.get(id)!)
-  const nextDoc={...doc,layers:[...doc.layers,...copies]}
+  const nextDoc={...doc,assets:{...clip.assets,...doc.assets},layers:[...doc.layers,...copies]}
   commit(targetParent?.flow?reflow(nextDoc):nextDoc,nextIds)
  }
  function discard(){if(unlocked.length)commit(remove(doc,view.ids),[])}
@@ -269,18 +347,78 @@ export function useEditor(initial:{doc:Board;id:string;warning?:string}){
    inspect('motion')
 
  }
- function add(item:Asset,point?:XY,area?:Rect,rootOnly=false){
+ const [blocks,setBlocks]=useState<SavedBlock[]>([])
+ useEffect(()=>{
+  let disposed=false
+  listBlocks().then(items=>{if(!disposed)setBlocks(items)},issue)
+  return ()=>{disposed=true}
+ },[])
+ const canSaveBlock=nodes.length===unlocked.length&&(selected?.kind==='frame'||(unlocked.length>1&&unlocked.every(n=>n.parent===unlocked[0].parent)))
+ async function saveBlock(){
+  if(!canSaveBlock)return
+  const name=prompt('组合名称',selected?.name||'我的组合')?.trim().slice(0,100)
+  if(!name)return
+  const source=selected?{doc,ids:[selected.id]}:group(doc,view.ids)
+  if(!source)return
+  const root=find(source.doc,source.ids[0])!
+  const layers=[{...root,name,parent:null,x:0,y:0,slot:undefined,flowSize:undefined},
+   ...subtree(source.doc,[root.id]).filter(n=>n.id!==root.id)]
+  if(layers.length>500){message('组合超过 500 个图层');return}
+  const block={id:uid(),name,layers,assets:compact({...doc,layers}).assets}
+  try{
+   await putBlock(block)
+   setBlocks(prev=>[block,...prev])
+   setPanel('assets')
+   message('已保存到我的组合')
+  }catch(e){issue(e)}
+ }
+ async function renameBlock(id:string,name:string){
+  const block=blocks.find(b=>b.id===id)
+  if(!block||!name.trim())return
+  const next={...block,name:name.trim().slice(0,100)}
+  try{
+   await putBlock(next)
+   setBlocks(items=>items.map(b=>b.id===id?next:b))
+  }catch(e){issue(e)}
+ }
+ async function deleteBlock(id:string){
+  try{
+   await removeBlock(id)
+   setBlocks(items=>items.filter(b=>b.id!==id))
+  }catch(e){issue(e)}
+ }
+ function previewAdd(item:Asset,point:XY,rootOnly:boolean){
+  let preview:Board|undefined
+  if(!isEffect(item))add(item,point,undefined,rootOnly,next=>{preview=next})
+  return preview
+ }
+ function add(item:Asset,point?:XY,area?:Rect,rootOnly=false,preview?:(doc:Board)=>void){
   const {doc:d,ids}=current.current
   const focus=ids.length===1?find(d,ids[0]):undefined
   const live=focus&&!isLocked(d,focus)?focus:undefined
-  function place(id:string,layers:Layer[]){
-   const next={...d,layers:[...d.layers,...layers]}
+  function place(id:string,layers:Layer[],assets:Board['assets']={}){
+   const next={...d,assets:{...assets,...d.assets},layers:[...d.layers,...layers]}
    const child=find(next,id)!
    const parent=find(d,child.parent)
-   commit(parent?.flow?insertAt(next,parent,child,point):next,[id])
+   const placed=parent?.flow?insertAt(next,parent,child,point):next
+   if(preview){preview(reflow(placed));return id}
+   commit(placed,[id])
    selectTool('select')
    openSide(null)
    return id
+  }
+  if(isSaved(item)){
+   const block=blocks.find(b=>b.id===item.slice(6))
+   if(!block)return
+   const layers=freshLayers(block.layers)
+   const top=layers[0]
+   const parent=rootOnly?undefined:point?frameAt(d,point):live?.kind==='frame'&&!live.divider?live:undefined
+   const box=parent?absolute(d,parent):bounds(d,[])
+   top.name=block.name
+   top.parent=parent?.id??null
+   top.x=round(clamp((point?point.x-box.x:box.w/2)-top.w/2,0,Math.max(0,box.w-top.w)))
+   top.y=round(clamp((point?point.y-box.y:box.h/2)-top.h/2,0,Math.max(0,box.h-top.h)))
+   return place(top.id,layers,block.assets)
   }
   if(isPreset(item)){
    if(!point&&presets[item].page){void openProject('template',item);return}
@@ -332,23 +470,26 @@ export function useEditor(initial:{doc:Board;id:string;warning?:string}){
  }
  async function openProject(which:'example'|'blank'|'file'|'saved'|'template',input?:File|string){
   try{
-   const prev=current.current.doc
+   const prev=current.current.design
    const loaded=which==='saved'&&typeof input==='string'?await loadDraft(input):null
    const template=which==='template'&&typeof input==='string'&&isPreset(input)?presets[input].page?.():undefined
    const emptyBoard=()=>{const p=boardPresets[prefs.boardPreset];return {...blank(),width:p.width,height:p.height}}
-   const value=template??loaded?.doc??(input instanceof File?await importDesign(input):which==='example'?example():emptyBoard())
-   if(prev!==current.current.doc)throw Error('画板已变化，请重新打开')
-   await saveDraft(project,prev)
    const key=loaded?.id??uid()
-   undo.current=[];redo.current=[];setProject(key);active(key)
-   install({doc:reflow(value),ids:which==='example'?['cover']:[]})
+   const value=loaded?.doc??(input instanceof File?await importDesign(input):single(template??(which==='example'?example():emptyBoard()),key))
+   if(prev!==current.current.design)throw Error('画板已变化，请重新打开')
+   await saveDraft(project,prev)
+   if(prev!==current.current.design)throw Error('画板已变化，请重新打开')
+   if(key!==project){
+    undo.current=[];redo.current=[];views.clear();selections.clear();setProject(key);active(key)
+    install(initialize({...value,id:key},which==='example'))
+   }
    remount(k=>k+1);fit(v=>v+1)
    writeText('');show(null);selectTool('select');openSide(null)
    if(which==='file')message('已导入副本')
    else if(which==='template')message('已新建「'+value.title+'」，原草稿保存在左上角设计文件')
   }catch(err){issue(err)}
  }
- return {doc,project,ids:view.ids,nodes,unlocked,selected,current,undo:()=>history(true),redo:()=>history(false),canUndo:!!undo.current.length,canRedo:!!redo.current.length,
+ return {doc,project,design,pageId,views,metadata,switchPage,newPage,renamePage,duplicatePage,movePage,deletePage,blocks,canSaveBlock,saveBlock,renameBlock,deleteBlock,previewAdd,ids:view.ids,nodes,unlocked,selected,current,undo:()=>history(true),redo:()=>history(false),canUndo:!!undo.current.length,canRedo:!!redo.current.length,
   commit,start,change,end,select,toggleSelection,dragging,tool,selectTool,dialog,show,toast,message,issue,status,paused,pause,sketch,toggleSketch,grid,toggleGrid,prefs,updatePref,restorePrefs,panel,setPanel,inspector,inspect,editText,writeText,epoch,fitRequest,fit:()=>fit(x=>x+1),side,openSide,snap,toggleSnap,scaleChildren,toggleScale,
   update,page,setBox,arrange,nudge,clone,copy,paste,hasClipboard:()=>!!clipboard.current?.layers.length,discard,bundle,pack,split,reorder,nest,attachment,add,openProject}
 }

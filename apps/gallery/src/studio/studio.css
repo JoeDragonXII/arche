@@ -281,3 +281,8 @@
 .st-context button span{flex:1;text-align:left}
 .st-context button kbd{font:500 11px/1 system-ui;color:var(--muted)}
 .st-context hr{border:0;border-top:1px solid var(--rule);margin:4px 6px}
+
+/* The preview changes on dragover. Keep the drop target stable even when
+   a generated widget underneath the pointer is replaced. */
+.st-work[data-carrying=true] .st-bed *{pointer-events:none!important}
+.st-context{max-height:calc(100vh - 16px);overflow:auto}

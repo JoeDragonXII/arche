@@ -4,7 +4,8 @@ import Moveable from 'react-moveable'
 import {Minus,Plus,Scan,Magnet,Maximize2,Copy,ClipboardPaste,Layers,Trash2,Lock,Unlock,EyeOff,Group,Ungroup,ArrowUp,ArrowDown,Frame,Type,SquareMousePointer,Settings} from 'lucide-react'
 import {withEffect,wrapWidget,type Editor} from './editor'
 import {uid,isEffect,minimum,items,basic} from './catalog'
-import {isPreset,assetName,type Asset} from './presets'
+import './geometry.css'
+import {isSaved,isPreset,assetName,type Asset} from './presets'
 import {stops,snapPoint,snapSize,selectionStops,snapMove,type Matched} from './guides'
 import {Scene} from './scene'
 import type {Layer,Rect,XY,Board} from './schema'
@@ -14,7 +15,7 @@ import {insertAt,insertionLine,vertical} from './flow'
 export const dragType='application/x-long-ui'
 export function itemPayload(e:DragEvent){
  const item=e.dataTransfer.getData(dragType) as Asset
- return isPreset(item)||[...items,...basic].includes(item)?item:undefined
+ return isSaved(item)||isPreset(item)||[...items,...basic].includes(item)?item:undefined
 }
 type Pan={start:XY;from:XY;mode:'pan'}
 type Box={start:XY;mode:'box';raw:XY;tool:Editor['tool'];origin:XY;guides?:ReturnType<typeof stops>;rootOnly:boolean;append:boolean}
@@ -29,16 +30,17 @@ export function Canvas({ed,carrying}:{ed:Editor;carrying:Asset|null}){
  const proxy=useRef<HTMLDivElement>(null)
  const mover=useRef<Moveable>(null)
  const [size,measure]=useState({w:0,h:0})
- const [zoom,setZoom]=useState<number|null>(null)
- const [pan,setPan]=useState({x:0,y:0})
+ const saved=ed.views.get(ed.pageId)
+ const [zoom,setZoom]=useState<number|null>(saved?.zoom??null)
+ const [pan,setPan]=useState<XY>(saved?.pan??{x:0,y:0})
  const [space,hold]=useState(false)
  const [squared,square]=useState(false)
  const [lines,guide]=useState<Matched>({})
- const [drop,highlight]=useState<{box:Rect;label:string;id?:string;line?:Rect}|null>(null)
+ const [drop,highlight]=useState<{box:Rect;label:string;id?:string;line?:Rect;preview?:Board}|null>(null)
  const stage=useMemo(()=>{
   const n=find(doc,drop?.id)
-  return n&&carrying&&isEffect(carrying)?withEffect(doc,n,carrying):doc
- },[doc,drop?.id,carrying])
+  return n&&carrying&&isEffect(carrying)?withEffect(doc,n,carrying):carrying&&drop?.preview||doc
+ },[doc,drop,carrying])
  const [marquee,mark]=useState<Rect|null>(null)
  const [ctx,setCtx]=useState<{x:number;y:number;board:XY}|null>(null)
  const pointer=useRef<Pan|Box|null>(null)
@@ -72,7 +74,12 @@ export function Canvas({ed,carrying}:{ed:Editor;carrying:Asset|null}){
   resize();observer.observe(el)
   return ()=>observer.disconnect()
  },[])
- useLayoutEffect(reset,[ed.fitRequest,doc.width,doc.height])
+ const fitKey=ed.fitRequest+'/'+doc.width+'/'+doc.height
+ const lastFit=useRef(fitKey)
+ useLayoutEffect(()=>{
+  if(lastFit.current!==fitKey){lastFit.current=fitKey;reset()}
+ },[fitKey])
+ useLayoutEffect(()=>{ed.views.set(ed.pageId,{zoom,pan})},[ed.views,ed.pageId,zoom,pan])
  useLayoutEffect(()=>{mover.current?.updateRect()},[sel.x,sel.y,sel.w,sel.h,scale,x,y,handles])
  useEffect(()=>{if(!carrying)highlight(null)},[carrying])
  useEffect(()=>{
@@ -235,12 +242,14 @@ export function Canvas({ed,carrying}:{ed:Editor;carrying:Asset|null}){
    ed.change(placed)
    return
   }
-  highlight(null)
-  const result=snapMove(g.initial,dx/g.scale,dy/g.scale,g.guides)
+  const entering=g.nodes.some(node=>node.parent!==(parent?.id??null))
+  highlight(parent&&entering?{box:absolute(g.doc,parent),id:parent.id,label:parent.name}:null)
+  const guides=entering&&ed.snap?stops(g.under,parent,[],g.scale):g.guides
+  const result=snapMove(g.initial,dx/g.scale,dy/g.scale,guides)
   guide(result.lines)
   let next=translate(g.doc,g.nodes,result.dx,result.dy)
   for(const node of g.nodes){
-   if(find(g.doc,node.parent)?.flow)
+   if(node.parent!==(parent?.id??null))
     next=reparent(next,find(next,node.id)!,parent&&find(next,parent.id))
   }
   ed.change(next)
@@ -261,8 +270,19 @@ export function Canvas({ed,carrying}:{ed:Editor;carrying:Asset|null}){
   if(!inside(region,pos)){highlight(null);return}
   const effect=carrying&&isEffect(carrying)
   const n=effect?ed.attachment(pos):!e.altKey?frameAt(doc,pos):undefined
-  highlight({box:n?absolute(doc,n):region,id:n?.id,label:(n?n.name:'画板')+' · '+assetName(carrying),
-    line:n?.flow&&!effect?insertionLine(doc,n,pos):undefined})
+  const preview=effect?undefined:ed.previewAdd(carrying,pos,e.altKey)
+  const layout=preview&&find(preview,n?.id)
+  const box=preview&&layout?absolute(preview,layout):n?absolute(doc,n):region
+  let line:Rect|undefined
+  if(n?.flow&&!effect){
+   const ids=new Set(doc.layers.map(node=>node.id))
+   const child=preview?.layers.find(node=>node.parent===n.id&&!ids.has(node.id))
+   if(preview&&layout&&child){
+    const item=absolute(preview,child)
+    line=vertical(layout)?{x:item.x,y:item.y-4,w:item.w,h:2}:{x:item.x-4,y:item.y,w:2,h:item.h}
+   }else line=insertionLine(doc,n,pos)
+  }
+  highlight({box,id:n?.id,label:(n?n.name:'画板')+' · '+assetName(carrying),preview,line})
  }
  function handleContextMenu(e:ReactMouseEvent<HTMLElement>){
   if((e.target as Element).closest('textarea,.st-zoom,.st-caption'))return
@@ -277,7 +297,7 @@ export function Canvas({ed,carrying}:{ed:Editor;carrying:Asset|null}){
    }
   }
   const left=Math.min(e.clientX,innerWidth-216)
-  const top=Math.min(e.clientY,innerHeight-340)
+  const top=Math.min(e.clientY,innerHeight-395)
   setCtx({x:Math.max(8,left),y:Math.max(8,top),board:pos})
  }
  const editing=find(doc,ed.editText)
@@ -356,6 +376,7 @@ export function Canvas({ed,carrying}:{ed:Editor;carrying:Asset|null}){
     </>}
     {lines.x!=null&&<i className="st-guide st-guide-x" style={{left:lines.x*scale}}/>}
     {lines.y!=null&&<i className="st-guide st-guide-y" style={{top:lines.y*scale}}/>}
+    {lines.gaps?.map((gap,i)=><i key={i} className="st-guide st-distance" style={scaled(gap,scale)}><span>{px(gap.w||gap.h)}</span></i>)}
     {marquee&&<div className="st-mark" style={scaled(marquee,scale)}><span>{Math.round(marquee.w)} × {Math.round(marquee.h)}</span></div>}
     {drop?.line&&<i className="st-insertion" style={scaled(drop.line,scale)}/>}
     {drop&&<div className="st-mark st-drop" style={scaled(drop.box,scale)}><span>{drop.label}</span></div>}
@@ -380,6 +401,7 @@ export function Canvas({ed,carrying}:{ed:Editor;carrying:Asset|null}){
      <button role="menuitem" disabled={siblings.at(-1)===selected} onClick={()=>runCtx(()=>ed.reorder(selected,1))}><ArrowUp/><span>上移一层</span></button>
      <button role="menuitem" disabled={siblings[0]===selected} onClick={()=>runCtx(()=>ed.reorder(selected,-1))}><ArrowDown/><span>下移一层</span></button>
     </>}
+    {ed.canSaveBlock&&<button role="menuitem" onClick={()=>runCtx(ed.saveBlock)}><Group/><span>保存为组合</span></button>}
     {(selGroup||ed.unlocked.length>=2)&&<button role="menuitem" onClick={()=>runCtx(selGroup?ed.split:ed.bundle)}>{selGroup?<Ungroup/>:<Group/>}<span>{selGroup?'解除编组':'编组'}</span><kbd>{selGroup?'Ctrl+Shift+G':'Ctrl+G'}</kbd></button>}
     {selected&&<>
      <button role="menuitem" onClick={()=>runCtx(()=>ed.update(selected.id,{locked:!selected.locked}))}>{selected.locked?<Unlock/>:<Lock/>}<span>{selected.locked?'解锁':'锁定'}</span></button>

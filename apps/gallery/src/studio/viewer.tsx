@@ -1,14 +1,15 @@
 import {useLayoutEffect,useState,useRef,type MouseEvent} from 'react'
 import {Scan,MessageSquareText,Pause,Play,X,SquareDashedMousePointer,ChevronRight} from 'lucide-react'
 import {Scene} from './scene'
+import type {DesignDocument} from './document'
 import type {Board,Layer} from './schema'
 import {absolute,find,hit,lineage,round} from './tree'
 import {visible,look,motions,parameters,locationText} from './description'
 import {titleOf} from './catalog'
 import './viewer.css'
 
-type Props={doc:Board;onClose?:()=>void}
-function Annotations({doc,node,select}:{doc:Board;node?:Layer;select:(id:string)=>void}){
+type Props={doc:Board|DesignDocument;onClose?:()=>void}
+function Annotations({doc,node,select,goal}:{doc:Board;goal?:string;node?:Layer;select:(id:string)=>void}){
  const path=node?lineage(doc,node):[]
  const layers=visible(doc)
  const notes=path.filter(n=>n.note||n.required)
@@ -29,6 +30,7 @@ function Annotations({doc,node,select}:{doc:Board;node?:Layer;select:(id:string)
    {parameters(node)&&<p>{parameters(node)}</p>}
    {fx.length>0&&<><b>生效的动效</b>{fx.map(({label,motion},i)=><p key={i}>{label} · {motion}</p>)}</>}
    </>:<>
+    {goal&&<div className="lv-callout"><strong>项目目标</strong><p>{goal}</p></div>}
     {doc.brief&&<p>{doc.brief}</p>}
     {layers.filter(n=>n.required).map(n=><button key={n.id} className="lv-callout" onClick={()=>select(n.id)}>
      <strong>{n.name}<em>必须保留</em></strong>{n.note&&<p>{n.note}</p>}
@@ -43,7 +45,9 @@ function Annotations({doc,node,select}:{doc:Board;node?:Layer;select:(id:string)
  </div>
 }
 
-export function Viewer({doc,onClose}:Props){
+export function Viewer({doc:source,onClose}:Props){
+ const [pageId,setPageId]=useState(source.schema===2?source.activePageId:'')
+ const doc=source.schema===1?source:(source.pages.find(p=>p.id===pageId)??source.pages[0]).board
  const [paused,pause]=useState(false)
  const [inspect,inspectMode]=useState(false)
  const [actual,zoom]=useState(false)
@@ -68,14 +72,18 @@ export function Viewer({doc,onClose}:Props){
  }
  return <div className="lv-viewer" data-inspect={inspect} role={onClose?'dialog':undefined} aria-label="交互预览">
   <div className="lv-bar">
-   <span title={doc.title}>{doc.title||'未命名设计'}</span>
+   {source.schema===2&&source.pages.length>1
+    ?<select className="lv-pages" aria-label="预览页面" value={pageId} onChange={e=>{select('');setPageId(e.target.value)}}>
+     {source.pages.map(({board,id},i)=><option key={id} value={id}>{i+1} · {board.title||'未命名页面'}</option>)}
+    </select>
+    :<span title={doc.title}>{doc.title||'未命名设计'}</span>}
    <button aria-pressed={inspect} onClick={()=>inspectMode(!inspect)}><MessageSquareText/>标注</button>
    <button title={paused?'继续播放动效':'暂停动效'} aria-label={paused?'继续播放动效':'暂停动效'} onClick={()=>pause(!paused)}>{paused?<Play/>:<Pause/>}</button>
    <button title={actual?'适应窗口':'原始尺寸'} aria-pressed={actual} onClick={()=>zoom(!actual)}><Scan/>{round(scale*100)}%</button>
    {onClose&&<button aria-label="退出预览" title="退出预览 (Esc)" onClick={onClose}><X/></button>}
   </div>
   <div className="lv-main">
-   <div className="lv-stage" ref={stage}>
+   <div className="lv-stage" key={pageId} ref={stage}>
     <div className="lv-paper" style={{width:doc.width*scale,height:doc.height*scale}} onClick={choose} ref={surface}>
      <div style={{width:doc.width,height:doc.height,transform:'scale('+scale+')',transformOrigin:'0 0'}}>
       <Scene doc={doc} editing={inspect} paused={paused}/>
@@ -83,7 +91,7 @@ export function Viewer({doc,onClose}:Props){
      {box&&<div className="lv-focus" style={{left:box.x*scale,top:box.y*scale,width:box.w*scale,height:box.h*scale}}/>}
     </div>
    </div>
-   {inspect&&<Annotations doc={doc} node={node} select={select}/>}
+   {inspect&&<Annotations key={pageId} goal={source.schema===2?source.brief:undefined} doc={doc} node={node} select={select}/>}
   </div>
  </div>
 }

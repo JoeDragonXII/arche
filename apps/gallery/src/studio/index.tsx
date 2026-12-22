@@ -7,6 +7,7 @@ import type {Asset} from './presets'
 import {children,find,isLocked,lineage} from './tree'
 import {effectNames} from './names'
 import {titleOf} from './catalog'
+import {Pages} from './pages'
 import {Canvas} from './canvas'
 import {Library} from './library'
 import {Inspector,SelectionActions} from './inspector'
@@ -33,7 +34,7 @@ function useShortcuts(ed:Editor){
    if(ed.dragging||e.defaultPrevented)return
    const command=e.ctrlKey||e.metaKey
    const k=e.key.toLowerCase()
-   if(command&&k==='s'){e.preventDefault();void saveJson(ed.doc).catch(ed.issue);return}
+   if(command&&k==='s'){e.preventDefault();void saveJson(ed.design).catch(ed.issue);return}
    if(command&&k===','){e.preventDefault();ed.show('settings');return}
    if((e.target as HTMLElement).closest('input:not([type=checkbox]),textarea,select,[contenteditable]'))return
    if(command){
@@ -78,8 +79,8 @@ function Header({ed}:{ed:Editor}){
  return <div className="st-head">
   <div className="st-file">
    <a aria-label="返回组件库" title="返回组件库" href="#"><img width="29" height="29" src={logo} alt=""/></a>
-   <button className="st-title" aria-label="设计文件" title="设计文件" onClick={()=>ed.show('project')}><b>{ed.doc.title||'未命名设计'}</b><ChevronDown/></button>
-   <button title="新建空白画板" aria-label="新建空白画板" onClick={()=>ed.openProject('blank')}><Plus/></button>
+   <button className="st-title" aria-label="设计文件" title="设计文件" onClick={()=>ed.show('project')}><b>{ed.design.title||'未命名设计'}</b><ChevronDown/></button>
+   <button title="新建空白项目" aria-label="新建空白画板" onClick={()=>ed.openProject('blank')}><Plus/></button>
    <span role="status" title={ed.status+' · 仅保存在本机浏览器'} className="st-save" data-state={ed.status} aria-label={ed.status}><State/></span>
   </div>
   <SelectionActions ed={ed}/>
@@ -165,7 +166,7 @@ function QuickStatus({ed}:{ed:Editor}){
     <div className="st-deck-row st-deck-fx">
      {activeFx.length?<>
       <Sparkles/>
-      <button type="button" className="st-deck-fx-link" title="前往属性调整动效参数" onClick={()=>ed.inspect('properties')}>{activeFx.join(' · ')}</button>
+      <button type="button" className="st-deck-fx-link" title="前往属性调整动效参数" onClick={()=>{ed.toggleSketch(false);ed.inspect('properties');if(innerWidth<=1050)ed.openSide('right')}}>{activeFx.join(' · ')}</button>
       <button className="st-deck-refine" onClick={()=>ed.toggleSketch(false)}>看精修</button>
      </>:<span className="st-deck-empty">无动效</span>}
     </div>
@@ -230,9 +231,9 @@ function Workbench({initial,...props}:Props&{initial:Draft}){
  const [carrying,carry]=useState<Asset|null>(null)
  useShortcuts(ed)
  useEffect(()=>{
-  document.title=(ed.doc.title||'未命名设计')+' · 太初 · Archē'
+  document.title=(ed.design.title||'未命名设计')+' · 太初 · Archē'
   return ()=>{document.title='太初 · Archē 组件库'}
- },[ed.doc.title])
+ },[ed.design.title])
  useEffect(()=>{
   const resize=()=>{if(innerWidth>1050||innerWidth>830&&ed.side==='left')ed.openSide(null)}
   window.addEventListener('resize',resize)
@@ -243,8 +244,8 @@ function Workbench({initial,...props}:Props&{initial:Draft}){
    <Header ed={ed}/>
    <div className="st-work" data-carrying={!!carrying}>
     {ed.side&&<button className="st-backdrop" aria-label="收起侧栏" onClick={()=>ed.openSide(null)}/>}
-    <Library {...props} ed={ed} carry={carry}/>
-    <Canvas ed={ed} carrying={carrying}/>
+    <Library {...props} ed={ed} carry={carry}><Pages ed={ed}/></Library>
+    <Canvas key={ed.project+":"+ed.pageId} ed={ed} carrying={carrying}/>
     <Inspector {...props} ed={ed} carry={carry}/>
     <Operations ed={ed}/>
    </div>
@@ -252,7 +253,7 @@ function Workbench({initial,...props}:Props&{initial:Draft}){
    {ed.dialog==='settings'&&<SettingsDialog prefs={ed.prefs} onChange={ed.updatePref} onReset={ed.restorePrefs} onClose={()=>ed.show(null)}/>}
    {ed.toast&&!ed.dialog&&<div className="st-toast" role="status">{ed.toast}</div>}
   </div>
-  {ed.dialog==='preview'&&<Viewer doc={ed.doc} onClose={()=>ed.show(null)}/>}
+  {ed.dialog==='preview'&&<Viewer doc={ed.design} onClose={()=>ed.show(null)}/>}
  </>
 }
 export default function Studio(props:Props){
