@@ -7,7 +7,7 @@
 
 ## Codex 与 Gemini 协作
 
-- 开始前查看 git worktree list、git status -sb、git log -5 --oneline。原目录 UI-Library 的 main 供集成和演示。Codex 使用同级 UI-Library-worktrees/codex 的 codex/dev，Gemini 使用 UI-Library-worktrees/gemini 的 gemini/dev。通过分支识别工作区，不在另一方的目录编辑。
+- 开始前查看 git worktree list、git status -sb、git log -5 --oneline。主目录 Arche 的 main 供集成和演示。Codex 使用同级 Arche-worktrees/codex 的 codex/dev，Gemini 使用 Arche-worktrees/gemini 的 gemini/dev。通过分支识别工作区，不在另一方的目录编辑。
 - 工作区干净时先执行 git merge --ff-only main 同步。分叉时先核对双方改动，再在自己的分支合并 main。保留未提交工作，不强制重置、清理或覆盖。并行任务先约定文件范围，涉及 schema、布局算法、导出格式时标明兼容性影响。
 - 按任务提交，明确暂存本次文件，检查 git diff --cached 后提交。交接包含分支、提交号、验证结果与未决项。集成方检查 git diff main...分支，在干净的 main 上合并验证通过的分支。第二个分支应先同步最新 main 并复测。
 - 工作台改动在各自目录运行 pnpm build 和 pnpm test:studio，界面改动查看实渲染。集成后在原目录执行 pnpm demo 更新桌面离线版。演示使用 5186，独立预览可执行 pnpm exec vite preview apps/gallery --host 127.0.0.1 --strictPort --port 5187（Gemini 用 5188）。
