@@ -196,5 +196,5 @@ export function projectPrompt(design:DesignDocument,detail:boolean,sketch:boolea
    :concise(board,sketch)
   return heading+'\n\n'+text
  })
- return ['# '+(design.title||'未命名项目')+' · 前端实现说明',design.brief.trim(),describeLinks(design),...sections].filter(Boolean).join('\n\n')
+ return ['# '+(design.title||'未命名项目')+' · 前端实现说明',design.brief.trim(),describeLinks(design,detail),...sections].filter(Boolean).join('\n\n')
 }
