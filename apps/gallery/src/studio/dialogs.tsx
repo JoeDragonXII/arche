@@ -1,9 +1,10 @@
-import {useEffect,useRef,useState} from 'react'
+import {useEffect,useMemo,useRef,useState} from 'react'
 import {Check,Copy,Download,FileJson,FileText,FileUp,PanelsTopLeft,Plus,SquareCode,Trash2,X} from 'lucide-react'
 import {deleteDraft,listDrafts,type Summary} from './storage'
-import {concise,prompt} from './description'
+import {concise,prompt,projectPrompt} from './description'
 import {download,html,saveJson} from './export'
 import type {Editor} from './editor'
+import './handoff.css'
 
 function Projects({ed}:{ed:Editor}){
  const [recent,list]=useState<Summary[]>([])
@@ -20,11 +21,15 @@ function Projects({ed}:{ed:Editor}){
     e.target.value=''
    }}/>
   </div>
+  <div className="st-project-meta">
+   <label>项目名称<input maxLength={100} value={ed.design.title} placeholder="未命名项目" onChange={e=>ed.metadata({title:e.target.value})}/></label>
+   <label>项目目标<textarea rows={2} maxLength={4000} placeholder="给 AI 的整体说明…" value={ed.design.brief} onChange={e=>ed.metadata({brief:e.target.value})}/></label>
+  </div>
   <h3>本机设计</h3>
   <div className="st-recent">
    {recent.map(entry=><div className="st-recent-row" key={entry.id}>
     <button onClick={()=>entry.id===ed.project?ed.show(null):ed.openProject('saved',entry.id)}>
-     <FileJson/><strong>{entry.title||'未命名设计'}</strong>{entry.id===ed.project&&<Check/>}
+     <FileJson/><strong>{(entry.id===ed.project?ed.design.title:entry.title)||'未命名设计'}</strong>{entry.id===ed.project&&<Check/>}
      <span>{entry.width} × {entry.height}</span>
      <time>{new Date(entry.updated).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}</time>
     </button>
@@ -35,12 +40,15 @@ function Projects({ed}:{ed:Editor}){
 }
 
 function Handoff({ed}:{ed:Editor}){
- const {doc}=ed
+ const {design,sketch}=ed
+ const [whole,setWhole]=useState(design.pages.length>1||!!design.brief||design.title!==ed.doc.title)
+ const doc=whole?design:ed.doc
  const [detail,expand]=useState(false)
- const [short,shorten]=useState(()=>concise(doc,ed.sketch))
- const [long,extend]=useState(()=>prompt(doc))
- const body=detail?long:short
- const write=detail?extend:shorten
+ const [edits,setEdits]=useState<Record<string,string>>({})
+ const key=(whole?'project':'page')+(detail?'Long':'Short')
+ const generated=useMemo(()=>doc.schema===2?projectPrompt(doc,detail,sketch)
+  :detail?prompt(doc):concise(doc,sketch),[doc,detail,sketch])
+ const body=edits[key]??generated
  const [busy,wait]=useState(false)
  const [copied,check]=useState(false)
  const ref=useRef<HTMLTextAreaElement>(null)
@@ -57,6 +65,10 @@ function Handoff({ed}:{ed:Editor}){
   finally{wait(false)}
  }
  return <>
+  <div className="st-export-mode" role="radiogroup" aria-label="导出范围">
+   <label><input type="radio" name="scope" checked={whole} disabled={busy} onChange={()=>{setWhole(true);check(false)}}/>整个项目 · {design.pages.length} 页</label>
+   <label><input type="radio" name="scope" checked={!whole} disabled={busy} onChange={()=>{setWhole(false);check(false)}}/>当前页</label>
+  </div>
   <div className="st-deliver">
    <button disabled={busy} onClick={()=>output('html')} aria-label="下载动态 HTML"><SquareCode/><span>动态 HTML<small>离线预览</small></span><Download/></button>
    <button disabled={busy} onClick={()=>output('json')} aria-label="下载设计文件"><FileJson/><span>设计 JSON<small>可再编辑</small></span><Download/></button>
@@ -66,10 +78,11 @@ function Handoff({ed}:{ed:Editor}){
    <button title="下载 Markdown" aria-label="下载 Markdown" onClick={()=>download(doc.title,'md',body)}><FileText/>.md</button>
    <button className="st-primary" onClick={copy} aria-label="复制 AI 指令">{copied?<Check/>:<Copy/>}{copied?'已复制':'复制指令'}</button>
   </div>
-  <textarea className="st-prompt" aria-label="AI 指令" ref={ref} value={body} spellCheck={false} onChange={e=>{write(e.target.value);check(false)}}/>
+  <textarea className="st-prompt" aria-label="AI 指令" ref={ref} value={body} spellCheck={false} onChange={e=>{setEdits({...edits,[key]:e.target.value});check(false)}}/>
  </>
 }
 const keys=[
+ ['快速插入组件','/'],
  ['选择 / 容器 / 文字 / 按钮','V / F / T / B'],
  ['多选 / 框选','M / Shift + 单击'],
  ['编组 / 解组','Ctrl + G / Shift + G'],

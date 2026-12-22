@@ -1,3 +1,4 @@
+import type {DesignDocument} from './document'
 import {iconNames,iconLabels} from './names'
 import {titleOf} from './catalog'
 import {children,absolute,round} from './tree'
@@ -146,7 +147,8 @@ export function concise(doc:Board,sketch=false){
  walk(null,0)
  return lines.join('\n')
 }
-export function prompt(doc:Board){
+export function prompt(doc:Board,embedded=false){
+ const section=embedded?'### ':'## '
  const nodes=visible(doc)
  const must=nodes.filter(n=>n.required)
  const components=new Set<string>()
@@ -155,13 +157,13 @@ export function prompt(doc:Board){
   for(const key of effectNames)if(n.effects[key]?.enabled)components.add(key)
  }
  const lines=[
-  '# '+(doc.title||'页面设计')+' · 前端实现说明','',
+  ...embedded?[]:['# '+(doc.title||'页面设计')+' · 前端实现说明',''],
   '请按动态样稿实现页面。',doc.brief,'',
-  '## 页面布局',
+  section+'页面布局',
   '参考画板 '+doc.width+' × '+doc.height+' px，背景 '+doc.background+'。尺寸、坐标与间距是参考值，允许调整留白并适配窄屏。按语义组织布局，避免整页绝对定位。',relationships(doc,null)
  ]
- if(must.length)lines.push('','## 必须保留',...must.map(n=>'- '+label(n)+' · '+(n.note||'保留该层的内容、外观和启用的动效。')))
- lines.push('','## 内容与效果','坐标相对父容器左上角。各层同级顺序从下往上。')
+ if(must.length)lines.push('',section+'必须保留',...must.map(n=>'- '+label(n)+' · '+(n.note||'保留该层的内容、外观和启用的动效。')))
+ lines.push('',section+'内容与效果','坐标相对父容器左上角。各层同级顺序从下往上。')
  function describe(parent:string|null,depth:number){
   for(const n of children(doc,parent)){
    if(n.hidden)continue
@@ -175,7 +177,7 @@ export function prompt(doc:Board){
   }
  }
  describe(null,0)
- lines.push('','## 实现与验收')
+ lines.push('',section+'实现与验收')
  if(components.size)lines.push('- 优先使用本地 @long/ui@'+doc.uiVersion+' 的 '+[...components].join('、')+'，引入 @long/ui/styles.css。使用 TypeScript，React 项目可从 @long/ui/react 引入。若未提供私有包，按样稿实现相同行为。')
  lines.push('- 支持键盘操作和系统减少动效设置。小屏保证文字可读、控件可点，检查遮挡与裁剪。','- 以 HTML 的预览和标注为依据，核对交互、动画触发及层叠顺序。请在桌面和手机尺寸实测。')
  return lines.join('\n').replace(/\n{3,}/g,'\n\n')
@@ -183,4 +185,15 @@ export function prompt(doc:Board){
 export function locationText(doc:Board,n:Layer){
  const pos=absolute(doc,n)
  return dimensions(n)+' · X '+round(pos.x)+'  Y '+round(pos.y)
+}
+
+export function projectPrompt(design:DesignDocument,detail:boolean,sketch:boolean){
+ const sections=design.pages.map(({board},index)=>{
+  const heading='## '+(index+1)+' · '+(board.title||'未命名页面')
+  const text=detail
+   ?prompt(board,true)
+   :concise(board,sketch)
+  return heading+'\n\n'+text
+ })
+ return ['# '+(design.title||'未命名项目')+' · 前端实现说明',design.brief.trim(),...sections].filter(Boolean).join('\n\n')
 }

@@ -1,0 +1,82 @@
+.st-studio .st-personal .st-fav.st-edit-block {
+  right: 30px;
+}
+.st-studio .st-personal:is(:hover, :focus-within) .st-fav {
+  opacity: 1;
+}
+@media (hover: none) {
+  .st-studio .st-personal .st-fav {
+    opacity: 1;
+  }
+}
+.st-personal .st-item span,
+.st-quick button span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.st-studio .st-quick {
+  margin: 12vh auto auto;
+  padding: 0;
+  width: min(430px, 92vw);
+  color: #303347;
+  background: white;
+  border: 1px solid var(--rule);
+  border-radius: 16px;
+  box-shadow: 0 18px 72px #19192c30;
+}
+.st-quick::backdrop {
+  background: #18193030;
+}
+.st-quick label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 15px 18px;
+  color: var(--muted);
+  border-bottom: 1px solid var(--rule);
+}
+.st-quick input {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  border: none;
+  outline: none;
+  font: inherit;
+  color: #303347;
+}
+.st-quick kbd {
+  font: 11px system-ui;
+  border: 1px solid var(--rule);
+  border-radius: 5px;
+  padding: 2px 5px;
+}
+.st-quick .st-scroll {
+  max-height: min(50vh, 350px);
+  padding: 8px;
+}
+.st-quick button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 12px;
+  background: transparent;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  border-radius: 9px;
+  cursor: pointer;
+}
+.st-quick button small {
+  flex: none;
+  color: var(--muted);
+}
+.st-quick button:hover {
+  background: var(--soft);
+}
+.st-quick button[aria-selected="true"] {
+  color: var(--accent);
+  background: var(--lilac);
+}

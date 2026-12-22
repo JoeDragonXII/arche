@@ -64,6 +64,10 @@ const directions:[Alignment,string,typeof AlignHorizontalJustifyStart][]=[
 function AlignButtons({ed}:{ed:Editor}){
  return <div className="st-align">
   {directions.map(([action,label,Icon])=><button key={action} disabled={action.startsWith('space')&&ed.unlocked.length<3} aria-label={label} title={label} onClick={()=>ed.arrange(action)}><Icon/></button>)}
+  {ed.unlocked.length>1&&<>
+   <button aria-label="等宽" title="等宽（按最宽组件）" onClick={()=>ed.arrange('width')}><MoveHorizontal/></button>
+   <button aria-label="等高" title="等高（按最高组件）" onClick={()=>ed.arrange('height')}><MoveVertical/></button>
+  </>}
  </div>
 }
 export function SelectionActions({ed}:{ed:Editor}){
@@ -128,7 +132,8 @@ function Appearance({ed,n}:{ed:Editor;n:Layer}){
  const excluded=new Set(subtree(ed.doc,[n.id]))
  const parent=find(ed.doc,n.parent)
  const frames=ed.doc.layers.filter(x=>x.kind==='frame'&&!x.divider&&!excluded.has(x)&&!isLocked(ed.doc,x))
- return <Fieldset title="外观">
+ return <Fieldset title={ed.sketch?"容器关系":"外观"}>
+   {!ed.sketch&&<>
    {!basic.some(k=>k===n.kind)&&<>
     <Choice label="明暗模式" value={n.mode} items={['light','dark'] as const} titles={['浅色','深色']} set={mode=>edit({mode})}/>
     <Choice label="主题" value={n.theme} items={themes} titles={['紫藤','琥珀','海蓝','鸢尾']} set={theme=>edit({theme})}/>
@@ -140,6 +145,7 @@ function Appearance({ed,n}:{ed:Editor;n:Layer}){
    </div>
    {n.border>0&&<ColorField label="描边颜色" value={n.stroke} set={stroke=>edit({stroke})}/>}
    <Slider label="不透明度" value={Math.round(n.opacity*100)} max={100} set={v=>edit({opacity:v/100})}/>
+   </>}
    <Toggle label="裁剪内部内容" value={n.clip} set={clip=>edit({clip})}/>
    {!!frames.length&&<Choice label="父容器" items={['',...frames.map(f=>f.id)]} titles={['画板',...frames.map(f=>f.name)]} value={n.parent??''} set={id=>ed.nest(n.id,id)}/>}
    {parent&&!parent.flow&&<button className="st-outline-btn" onClick={()=>ed.setBox(absolute(ed.doc,parent))}>铺满父容器</button>}
@@ -162,7 +168,7 @@ function InspectorContent({ed,notes}:{ed:Editor;notes:boolean}){
  const {doc,selected:n}=ed
  if(!ed.nodes.length)return <>
   {!notes&&<Fieldset title="画板">
-   <Words label="项目名称" value={doc.title} max={100} set={title=>ed.page({title},'title')}/>
+   <Words label="页面标题" value={doc.title} max={100} set={title=>ed.page({title},'title')}/>
    <div className="st-pair">
     <NumberField label="宽" min={240} max={7680} value={doc.width} set={width=>ed.page({width},'width')}/>
     <NumberField label="高" min={240} max={16000} value={doc.height} set={height=>ed.page({height},'height')}/>
@@ -200,7 +206,7 @@ function InspectorContent({ed,notes}:{ed:Editor;notes:boolean}){
    <Toggle label="必须保留" value={n.required} set={required=>ed.update(n.id,{required})}/>
   </Fieldset>:<>
    <Transform ed={ed}/>
-   {Object.keys(n.effects).length>0&&<EffectsPanel key={n.id} n={n} ed={ed}/>}
+   {!ed.sketch&&Object.keys(n.effects).length>0&&<EffectsPanel key={n.id} n={n} ed={ed}/>}
    {['text','button'].includes(n.kind)&&<TextPanel n={n} ed={ed}/>}
    <Properties ed={ed} n={n}/>
    <Appearance ed={ed} n={n}/>
@@ -220,10 +226,10 @@ function MotionPanel(props:Triggers){
 }
 export function Inspector(props:Triggers){
  const {ed}=props
- const active=ed.inspector
+ const active=ed.sketch&&ed.inspector==='motion'?'properties':ed.inspector
  return <div className="st-rail st-inspector" data-open={ed.side==='right'}>
   <div className="st-tabs">
-    <button aria-pressed={active==='motion'} onClick={()=>ed.inspect('motion')}><Sparkles/>动效</button>
+    {!ed.sketch&&<button aria-pressed={active==='motion'} onClick={()=>ed.inspect('motion')}><Sparkles/>动效</button>}
     <button aria-pressed={active==='properties'} onClick={()=>ed.inspect('properties')}><SlidersHorizontal/>属性</button>
     <button className="st-notes-tab" aria-pressed={active==='notes'} onClick={()=>ed.inspect('notes')}><MessageSquare/>标注{ed.selected?.note&&<i/>}</button>
     <button className="st-mobile" aria-label="收起属性栏" onClick={()=>ed.openSide(null)}><X/></button>

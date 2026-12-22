@@ -1,5 +1,6 @@
 import type {Board} from './schema'
-import {portable} from './storage'
+import type {DesignDocument} from './document'
+import {MAX_IMPORT_BYTES,portable} from './storage'
 import {visible} from './description'
 
 let templateCache:Promise<string>|null=null
@@ -13,8 +14,14 @@ function loadTemplate(){
  return templateCache
 }
 
-export async function html(doc:Board){
- const [template,design]=await Promise.all([loadTemplate(),portable({...doc,layers:visible(doc)})])
+async function prepare(doc:Board|DesignDocument,preview=false){
+ const pack=(board:Board)=>portable(preview?{...board,layers:visible(board)}:board)
+ if(doc.schema===1)return pack(doc)
+ const pages=await Promise.all(doc.pages.map(async ({id,board})=>({id,board:await pack(board)})))
+ return {...doc,pages}
+}
+export async function html(doc:Board|DesignDocument){
+ const [template,design]=await Promise.all([loadTemplate(),prepare(doc,true)])
  const data=JSON.stringify(design)
   .replaceAll('<','\\u003c')
   .replaceAll('>','\\u003e')
@@ -31,6 +38,8 @@ export function download(title:string,type:'html'|'json'|'md',body:string){
  anchor.click()
  setTimeout(()=>URL.revokeObjectURL(anchor.href),30000)
 }
-export async function saveJson(doc:Board){
- download(doc.title,'json',JSON.stringify(await portable(doc),null,2))
+export async function saveJson(doc:Board|DesignDocument){
+ const data=JSON.stringify(await prepare(doc))
+ if(new Blob([data]).size>MAX_IMPORT_BYTES)throw Error('设计超过 25 MB 导入上限，请选择「当前页」分别导出')
+ download(doc.title,'json',data)
 }

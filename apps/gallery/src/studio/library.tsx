@@ -1,5 +1,7 @@
 import {
   memo,
+  useEffect,
+  type ReactNode,
   useMemo,
   useRef,
   useState,
@@ -7,6 +9,8 @@ import {
   type CSSProperties,
 } from "react";
 import {
+  Pencil,
+  Trash2,
   Frame,
   Type,
   MousePointer2,
@@ -41,12 +45,19 @@ import {
   effectDefaults,
   titleOf,
 } from "./catalog";
-import { children, lineage, isLocked } from "./tree";
+import { absolute, children, lineage, isLocked } from "./tree";
 import { dragType } from "./canvas";
 import { type EffectName, type Layer, type Kind } from "./schema";
 import { Scene } from "./scene";
 import { Wireframe } from "./wireframes";
-import { presets, isPreset, assetName, type Asset } from "./presets";
+import "./palette.css";
+import {
+  presets,
+  presetKeys,
+  isPreset,
+  assetName,
+  type Asset,
+} from "./presets";
 
 const icons: Record<string, typeof Frame> = {
   frame: Frame,
@@ -69,7 +80,10 @@ const byName = new Map(catalog.components.map((c) => [c.name, c]));
 const effectGroups: { name: string; items: Asset[] }[] = [
   { name: "粒子类", items: ["ParticleGlow", "QuantumProgress", "StatusOrb"] },
   { name: "光效类", items: ["AuroraBackground", "BeamCard"] },
-  { name: "地图与影像", items: ["MapCard", "PhotoMap", "PhotoStack", "PhotoCompare"] },
+  {
+    name: "地图与影像",
+    items: ["MapCard", "PhotoMap", "PhotoStack", "PhotoCompare"],
+  },
   { name: "数据图表", items: ["MetricCard", "ActivityHeatmap"] },
 ];
 const dynamicSet = new Set<Asset>(effectGroups.flatMap((g) => g.items));
@@ -80,20 +94,45 @@ const displayNames: Partial<Record<Asset, string>> = {
   confirm: "弹窗",
   like: "图标按钮",
 };
-const baseAssets: Asset[] = ["frame", "text", "button", "like", "input", "media"];
+const baseAssets: Asset[] = [
+  "frame",
+  "text",
+  "button",
+  "like",
+  "input",
+  "media",
+  "divider",
+];
 const leftGroups: { name: string; items: Asset[] }[] = [
-  { name: "布局", items: ["navbar", "toolbar", "benefits", "list", "confirm"] },
+  { name: "导航", items: ["navbar", "toolbar", "sidebar", "tabs"] },
+  {
+    name: "内容",
+    items: ["benefits", "info", "list", "table", "stats", "form", "actions"],
+  },
+  { name: "浮层", items: ["confirm", "drawer", "toast"] },
   {
     name: "交互控件",
     items: items.filter((n) => !isEffect(n) && !dynamicSet.has(n)),
   },
-  { name: "页面模板", items: ["studio", "landing", "dashboard", "twin"] },
+  {
+    name: "页面模板",
+    items: [
+      "studio",
+      "landing",
+      "dashboard",
+      "twin",
+      "admin",
+      "settings",
+      "login",
+    ],
+  },
 ];
 
 // Precompute search text once at module load instead of rebuilding every render.
 const searchIndex = new Map<Asset, string>();
 for (const name of [
   ...basic,
+  ...presetKeys,
   ...baseAssets,
   ...leftGroups.flatMap((g) => g.items),
   ...effectGroups.flatMap((g) => g.items),
@@ -105,6 +144,7 @@ for (const name of [
     [
       name,
       displayNames[name] ?? "",
+      leftGroups.find((g) => g.items.includes(name))?.name,
       assetName(name),
       isPreset(name) ? presets[name].tags + " " + presets[name].section : "",
       c?.category,
@@ -284,7 +324,7 @@ const WireTile = memo(function WireTile({
   return (
     <div className="st-material">
       <div className="st-thumb st-wire-thumb" aria-hidden="true">
-        <Wireframe item={item} />
+        <TileArt item={item} />
       </div>
       <button
         className="st-item"
@@ -444,10 +484,7 @@ export function EffectsCatalog(props: Triggers) {
     },
     [],
   );
-  const stableFav = useMemo(
-    () => (name: string) => favRef.current(name),
-    [],
-  );
+  const stableFav = useMemo(() => (name: string) => favRef.current(name), []);
   const appliedKey = (
     ["ParticleGlow", "AuroraBackground", "BeamCard"] as EffectName[]
   )
@@ -467,10 +504,16 @@ export function EffectsCatalog(props: Triggers) {
 
 const AssetListInner = memo(function AssetListInner({
   saved,
+  blocks,
+  rename,
+  remove,
   onAdd,
   onFavorite,
   carry,
 }: {
+  blocks: Editor["blocks"];
+  rename: Editor["renameBlock"];
+  remove: Editor["deleteBlock"];
   saved: string[];
   onAdd: (item: Asset) => void;
   onFavorite: (name: string) => void;
@@ -478,7 +521,17 @@ const AssetListInner = memo(function AssetListInner({
 }) {
   const [q, query] = useState("");
   const [starred, limit] = useState(false);
-  const { base, visible } = useMemo(() => {
+  const materials = useRef<HTMLDivElement>(null);
+  const count = useRef(blocks.length);
+  useEffect(() => {
+    if (blocks.length > count.current) {
+      query("");
+      limit(false);
+      materials.current?.scrollTo(0, 0);
+    }
+    count.current = blocks.length;
+  }, [blocks]);
+  const { base, visible, mine } = useMemo(() => {
     const terms = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
     const match = (name: Asset) => {
       if (starred && !saved.includes(name)) return false;
@@ -487,12 +540,19 @@ const AssetListInner = memo(function AssetListInner({
       return terms.every((t) => hay.includes(t));
     };
     return {
+      mine: starred
+        ? []
+        : blocks.filter((b) =>
+            terms.every((t) =>
+              ("我的组合 " + b.name.toLowerCase()).includes(t),
+            ),
+          ),
       base: baseAssets.filter(match),
       visible: leftGroups
         .map((g) => ({ ...g, items: g.items.filter(match) }))
         .filter((g) => g.items.length),
     };
-  }, [q, starred, saved]);
+  }, [q, starred, saved, blocks]);
   return (
     <>
       <div className="st-asset-search">
@@ -500,7 +560,7 @@ const AssetListInner = memo(function AssetListInner({
           <Search />
           <input
             aria-label="搜索素材"
-            placeholder="搜索组件"
+            placeholder="搜索组件  /"
             value={q}
             onChange={(e) => query(e.target.value)}
           />
@@ -519,7 +579,58 @@ const AssetListInner = memo(function AssetListInner({
           <Star fill={starred ? "currentColor" : "none"} />
         </button>
       </div>
-      <div className="st-scroll st-materials">
+      <div ref={materials} className="st-scroll st-materials">
+        {mine.length > 0 && (
+          <section>
+            <h3>我的组合</h3>
+            <div className="st-material-grid">
+              {mine.map((b) => {
+                const key: Asset = `saved:${b.id}`;
+                return (
+                  <div className="st-material st-personal" key={key}>
+                    <div className="st-thumb st-wire-thumb">
+                      <BlockArt layers={b.layers} />
+                    </div>
+                    <button
+                      className="st-item"
+                      draggable
+                      data-item={key}
+                      title={b.name}
+                      aria-label={"添加组合" + b.name}
+                      onDragStart={(e) => startDrag(e, key, carry)}
+                      onDragEnd={() => carry(null)}
+                      onClick={() => onAdd(key)}
+                    >
+                      <span>{b.name}</span>
+                    </button>
+                    <button
+                      className="st-fav st-edit-block"
+                      title="重命名组合"
+                      aria-label={"重命名组合" + b.name}
+                      onClick={() => {
+                        const name = prompt("组合名称", b.name)?.trim();
+                        if (name && name !== b.name) rename(b.id, name);
+                      }}
+                    >
+                      <Pencil />
+                    </button>
+                    <button
+                      className="st-fav"
+                      title="删除组合"
+                      aria-label={"删除组合" + b.name}
+                      onClick={() => {
+                        if (confirm("删除组合「" + b.name + "」？"))
+                          remove(b.id);
+                      }}
+                    >
+                      <Trash2 />
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        )}
         {base.length > 0 && (
           <section className="st-basic">
             <h3>基础</h3>
@@ -538,7 +649,7 @@ const AssetListInner = memo(function AssetListInner({
                     onClick={() => onAdd(item)}
                   >
                     <span className="st-basic-wire">
-                      <Wireframe item={item} />
+                      <TileArt item={item} />
                     </span>
                     <span>{label}</span>
                   </button>
@@ -564,7 +675,7 @@ const AssetListInner = memo(function AssetListInner({
             </div>
           </section>
         ))}
-        {!base.length && !visible.length && (
+        {!mine.length && !base.length && !visible.length && (
           <div className="st-empty">
             {starred ? "暂无收藏" : "无匹配组件"}
             <button
@@ -594,12 +705,12 @@ function AssetList(props: Triggers) {
     },
     [],
   );
-  const stableFav = useMemo(
-    () => (name: string) => favRef.current(name),
-    [],
-  );
+  const stableFav = useMemo(() => (name: string) => favRef.current(name), []);
   return (
     <AssetListInner
+      blocks={props.ed.blocks}
+      rename={props.ed.renameBlock}
+      remove={props.ed.deleteBlock}
       saved={props.saved}
       onAdd={stableAdd}
       onFavorite={stableFav}
@@ -740,34 +851,257 @@ function Tree({ ed }: { ed: Editor }) {
     </div>
   );
 }
-export function Library(props: Triggers) {
+export function Library(props: Triggers & { children?: ReactNode }) {
   const { ed } = props;
   return (
-    <div className="st-rail st-library" data-open={ed.side === "left"}>
-      <div className="st-tabs">
-        <button
-          aria-pressed={ed.panel === "assets"}
-          onClick={() => ed.setPanel("assets")}
-        >
-          <Blocks />
-          组件
-        </button>
-        <button
-          aria-pressed={ed.panel === "layers"}
-          onClick={() => ed.setPanel("layers")}
-        >
-          <Layers />
-          图层
-        </button>
-        <button
-          className="st-mobile"
-          onClick={() => ed.openSide(null)}
-          aria-label="收起素材栏"
-        >
-          <X />
-        </button>
+    <>
+      <QuickAdd ed={ed} />
+      <div className="st-rail st-library" data-open={ed.side === "left"}>
+        {props.children}
+        <div className="st-tabs">
+          <button
+            aria-pressed={ed.panel === "assets"}
+            onClick={() => ed.setPanel("assets")}
+          >
+            <Blocks />
+            组件
+          </button>
+          <button
+            aria-pressed={ed.panel === "layers"}
+            onClick={() => ed.setPanel("layers")}
+          >
+            <Layers />
+            图层
+          </button>
+          <button
+            className="st-mobile"
+            onClick={() => ed.openSide(null)}
+            aria-label="收起素材栏"
+          >
+            <X />
+          </button>
+        </div>
+        {ed.panel === "assets" ? <AssetList {...props} /> : <Tree ed={ed} />}
       </div>
-      {ed.panel === "assets" ? <AssetList {...props} /> : <Tree ed={ed} />}
-    </div>
+    </>
+  );
+}
+
+// Compact vector thumbnails never mount the live widgets or their effects.
+const BlockArt = memo(function BlockArt({ layers }: { layers: Layer[] }) {
+  const doc = { ...blank(), layers };
+  const root = layers[0];
+  if (!root) return null;
+  const pad = Math.max(root.w, root.h) * 0.1;
+  return (
+    <svg
+      className="st-wire"
+      aria-hidden="true"
+      viewBox={[
+        root.x - pad,
+        root.y - pad,
+        root.w + pad * 2,
+        root.h + pad * 2,
+      ].join(" ")}
+    >
+      {layers.map((n) => {
+        if (lineage(doc, n).some((p) => p.hidden)) return null;
+        const { x, y, w, h } = absolute(doc, n);
+        const action = n.kind === "button";
+        const text = n.kind === "text";
+        return (
+          <rect
+            key={n.id}
+            x={x}
+            y={text ? y + h * 0.4 : y}
+            width={text ? w * 0.65 : w}
+            height={text ? h * 0.2 : h}
+            rx={n.radius}
+            strokeWidth="1"
+            vectorEffect="non-scaling-stroke"
+            stroke={action ? "#795cef" : "#a9aec6"}
+            fill={text ? "#9298b2" : action ? "#e8e3ff" : "#fff"}
+          />
+        );
+      })}
+    </svg>
+  );
+});
+
+const extraArt = new Set<Asset>([
+  "sidebar",
+  "tabs",
+  "actions",
+  "table",
+  "stats",
+  "form",
+  "info",
+  "drawer",
+  "toast",
+  "admin",
+  "settings",
+  "login",
+]);
+const TileArt = memo(function TileArt({ item }: { item: Asset }) {
+  if (item === "divider")
+    return (
+      <svg className="st-wire" viewBox="0 0 120 76" aria-hidden="true">
+        <path d="M18 38H102" stroke="#8e93ab" strokeWidth="2" />
+      </svg>
+    );
+  if (extraArt.has(item) && isPreset(item))
+    return <BlockArt layers={presets[item].make()} />;
+  return <Wireframe item={item} />;
+});
+
+function QuickAdd({ ed }: { ed: Editor }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [query, search] = useState("");
+  const [index, select] = useState(0);
+  const [opened, show] = useState(false);
+  useEffect(() => {
+    function open(e: KeyboardEvent) {
+      if (
+        e.key !== "/" ||
+        e.defaultPrevented ||
+        e.isComposing ||
+        e.ctrlKey ||
+        e.metaKey ||
+        e.altKey ||
+        ed.dialog ||
+        ed.dragging ||
+        ed.editText ||
+        dialog.current?.open ||
+        (e.target instanceof Element &&
+          e.target.closest("textarea,input,select,[contenteditable],dialog"))
+      )
+        return;
+      e.preventDefault();
+      show(true);
+      search("");
+      select(0);
+      dialog.current?.showModal();
+      dialog.current?.querySelector("input")?.focus();
+    }
+    window.addEventListener("keydown", open);
+    return () => window.removeEventListener("keydown", open);
+  }, [ed.dialog, ed.dragging, ed.editText]);
+
+  const results = useMemo(() => {
+    if (!opened) return [];
+    const terms = query.trim().toLowerCase().split(/\s+/);
+    const all = [
+      ...ed.blocks.map((b) => ({
+        key: ("saved:" + b.id) as Asset,
+        label: b.name,
+        group: "我的组合",
+        tags: "",
+      })),
+      ...Array.from(searchIndex, ([key, tags]) => ({
+        key,
+        tags,
+        label: displayNames[key] ?? assetName(key),
+        group:
+          isPreset(key) && presets[key].page
+            ? "新建项目"
+            : (leftGroups.find((g) => g.items.includes(key))?.name ??
+              (isPreset(key) ? presets[key].section : "组件")),
+      })),
+    ];
+    const matches = all.filter((r) =>
+      terms.every((term) =>
+        (r.label + " " + r.group + " " + r.tags).toLowerCase().includes(term),
+      ),
+    );
+    const keyword = query.trim().toLowerCase();
+    const score = (label: string) =>
+      label === keyword
+        ? 0
+        : label.startsWith(keyword)
+          ? 1
+          : label.includes(keyword)
+            ? 2
+            : 3;
+    return keyword
+      ? matches.sort(
+          (a, b) => score(a.label.toLowerCase()) - score(b.label.toLowerCase()),
+        )
+      : matches;
+  }, [query, ed.blocks, opened]);
+  useEffect(() => {
+    dialog.current
+      ?.querySelector("[aria-selected=true]")
+      ?.scrollIntoView({ block: "nearest" });
+  }, [results, index]);
+  const insert = (key: Asset) => {
+    dialog.current?.close();
+    ed.add(key);
+    ed.openSide(null);
+  };
+  return (
+    <dialog
+      className="st-quick"
+      aria-label="快捷添加组件"
+      ref={dialog}
+      onClose={() => show(false)}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) dialog.current?.close();
+      }}
+      onKeyDown={(e) => {
+        e.stopPropagation();
+        if (e.nativeEvent.isComposing || !results.length) return;
+        if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+          e.preventDefault();
+          select(
+            (index + (e.key === "ArrowDown" ? 1 : -1) + results.length) %
+              results.length,
+          );
+        } else if (e.key === "Enter" && results[index]) {
+          e.preventDefault();
+          insert(results[index].key);
+        }
+      }}
+    >
+      <label>
+        <Search size={18} />
+        <input
+          aria-label="快捷搜索"
+          placeholder="搜索组件、模板或组合"
+          role="combobox"
+          aria-expanded={opened}
+          aria-controls="st-quick-items"
+          aria-activedescendant={results.length ? "quick-" + index : undefined}
+          value={query}
+          onChange={(e) => {
+            search(e.target.value);
+            select(0);
+          }}
+        />
+        <kbd>Esc</kbd>
+      </label>
+      <div
+        className="st-scroll"
+        id="st-quick-items"
+        role="listbox"
+        aria-label="组件"
+      >
+        {results.map(({ key, label, group }, i) => (
+          <button
+            key={key}
+            tabIndex={-1}
+            id={"quick-" + i}
+            role="option"
+            aria-selected={index === i}
+            onClick={() => insert(key)}
+          >
+            <span>{label}</span>
+            <small>{group}</small>
+          </button>
+        ))}
+        {opened && !results.length && (
+          <div className="st-empty">无匹配组件</div>
+        )}
+      </div>
+    </dialog>
   );
 }

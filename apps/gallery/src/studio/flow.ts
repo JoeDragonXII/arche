@@ -121,7 +121,12 @@ function wrap(
       };
     } else if (n.flow) {
       n = measure(n, { ...n, w: Math.min(n.w, Math.max(72, width)) });
-    } else if (n.kind !== "button" && n.kind !== "frame" && n.w > width) {
+    } else if (n.kind === "input" || n.kind === "button") {
+      // Controls keep their tap height when a narrow column constrains them.
+      const floor = n.kind === "button" ? 64 : min.w;
+      const controlW = Math.min(n.w, Math.max(floor, width));
+      n = { ...n, w: controlW };
+    } else if (n.kind !== "frame" && n.w > width) {
       const available = Math.max(min.w, width);
       n = { ...n, w: available, h: Math.max(min.h, (n.h * available) / n.w) };
     }

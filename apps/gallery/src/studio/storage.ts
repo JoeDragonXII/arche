@@ -1,19 +1,21 @@
 import {photoUrl} from '../previews'
+import {readDesign,single,type DesignDocument,type SavedBlock} from './document'
 import {readBoard,assetIds,type Board} from './schema'
-import {example,uid} from './catalog'
+import {example} from './catalog'
 
-type Draft={id:string;doc:Board;updated:number}
+type Draft={id:string;doc:DesignDocument|Board;updated:number}
 export type Summary=Pick<Draft,'id'|'updated'>&{title:string;width:number;height:number}
 const lastKey='long.studio.last'
 const changed='工程保存失败，请先导出设计文件备份'
-const MAX_IMPORT_BYTES=25*1024*1024
+export const MAX_IMPORT_BYTES=25*1024*1024
 
 let dbPromise:Promise<IDBDatabase>|null=null
 function database(){
  if(!dbPromise){
   dbPromise=new Promise<IDBDatabase>((resolve,reject)=>{
-   const open=indexedDB.open('long-ui-studio',1)
+   const open=indexedDB.open('long-ui-studio',2)
    open.onupgradeneeded=()=>{
+    if(!open.result.objectStoreNames.contains('blocks'))open.result.createObjectStore('blocks',{keyPath:'id'})
     if(!open.result.objectStoreNames.contains('drafts'))open.result.createObjectStore('drafts',{keyPath:'id'})
    }
    open.onsuccess=()=>{
@@ -28,11 +30,11 @@ function database(){
  }
  return dbPromise
 }
-async function request<T>(operation:(store:IDBObjectStore)=>IDBRequest<T>,write=false){
+async function request<T>(operation:(store:IDBObjectStore)=>IDBRequest<T>,write=false,store='drafts'){
  const db=await database()
  return new Promise<T>((resolve,reject)=>{
-  const tx=db.transaction('drafts',write?'readwrite':'readonly')
-  const req=operation(tx.objectStore('drafts'))
+  const tx=db.transaction(store,write?'readwrite':'readonly')
+  const req=operation(tx.objectStore(store))
   tx.oncomplete=()=>resolve(req.result)
   tx.onabort=()=>reject(tx.error)
   tx.onerror=()=>reject(tx.error)
@@ -44,16 +46,17 @@ export function active(id:string){
 export async function loadDraft(id:string){
  const record=await request<Draft|undefined>(s=>s.get(id))
  if(!record)throw Error('找不到这份设计')
- return {...record,doc:readBoard(record.doc)}
+ return {...record,doc:{...readDesign(record.doc),id}}
 }
+function exampleDraft(){const doc=single(example());return {id:doc.id,doc}}
 export async function initialDraft(){
  try{
   const id=localStorage.getItem(lastKey)
   if(id)return await loadDraft(id)
  }catch{
-  return {id:uid(),doc:example(),updated:0,warning:'无法打开上次的设计，已另建示例，原稿未覆盖'}
+  return {...exampleDraft(),updated:0,warning:'无法打开上次的设计，已另建示例，原稿未覆盖'}
  }
- return {id:uid(),doc:example(),updated:0}
+ return {...exampleDraft(),updated:0}
 }
 export function usedAssets(doc:Board){
  return new Set(doc.layers.flatMap(assetIds))
@@ -64,10 +67,10 @@ export function compact(doc:Board){
 }
 let pending=Promise.resolve()
 const lastSaved=new Map<string,string>()
-export function saveDraft(id:string,doc:Board){
+export function saveDraft(id:string,doc:DesignDocument){
  const next=pending.then(async()=>{
   try{
-   const cleaned=compact(doc)
+   const cleaned={...doc,pages:doc.pages.map(p=>({...p,board:compact(p.board)}))}
    const fingerprint=JSON.stringify(cleaned)
    if(lastSaved.get(id)===fingerprint)return
    const data:Draft={id,doc:cleaned,updated:Date.now()}
@@ -97,8 +100,9 @@ export async function listDrafts():Promise<Summary[]>{
    const cursor=req.result
    if(!cursor)return
    const v=cursor.value as Partial<Draft>|undefined
-   if(v&&typeof v.id==='string'&&v.doc&&typeof v.doc.width==='number'&&typeof v.doc.height==='number'){
-    list.push({id:v.id,updated:Number(v.updated)||0,title:String(v.doc.title||''),width:v.doc.width,height:v.doc.height})
+   if(v&&typeof v.id==='string'&&v.doc){
+    const board=v.doc.schema===2?v.doc.pages?.find?.(p=>p?.id===(v.doc as DesignDocument).activePageId)?.board:v.doc
+    if(board)list.push({id:v.id,updated:Number(v.updated)||0,title:String(v.doc.title||''),width:board.width,height:board.height})
    }
    cursor.continue()
   }
@@ -155,11 +159,15 @@ export async function importDesign(file:File){
  if(file.size>MAX_IMPORT_BYTES)throw Error('设计文件超过 25 MB 上限')
  let raw:unknown
  try{raw=JSON.parse(await file.text())}catch{throw Error('请打开 Archē 导出的 JSON 设计文件')}
- const doc=readBoard(raw)
- await Promise.all(Object.values(doc.assets).map(async src=>{
+ const doc=readDesign(raw)
+ await Promise.all([...new Set(doc.pages.flatMap(p=>Object.values(p.board.assets)))].map(async src=>{
   const img=new Image()
   img.src=src
   try{await img.decode()}catch{throw Error('导入的设计含有无法读取的图片')}
  }))
  return doc
 }
+
+export const listBlocks=()=>request<SavedBlock[]>(s=>s.getAll(),false,'blocks')
+export const putBlock=(block:SavedBlock)=>request(s=>s.put(block),true,'blocks')
+export const removeBlock=(id:string)=>request(s=>s.delete(id),true,'blocks')
