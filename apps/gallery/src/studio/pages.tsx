@@ -75,7 +75,7 @@ export function Pages({ed}:{ed:Editor}){
    })}
   </div>}
   {menu&&<div className="ap-menu" role="menu" ref={menuRef}
-   style={{left:Math.min(menu.x,innerWidth-182),top:Math.max(8,Math.min(menu.y,innerHeight-246))}}
+   style={{left:Math.min(menu.x,innerWidth-182),top:Math.max(8,Math.min(menu.y,innerHeight-(id?246:348)))}}
    onClick={()=>show(undefined)}>
    {id?<>
     <button onClick={()=>edit(id)}><Pencil/>重命名</button>
@@ -85,6 +85,7 @@ export function Pages({ed}:{ed:Editor}){
     <button disabled={pages.length===1} onClick={()=>ed.deletePage(id)}><Trash2/>删除页面</button>
    </>:<>
     <button onClick={()=>{expand(true);ed.newPage()}}><FilePlus2/>空白页</button>
+    <hr/>
     {templates.map(k=><button key={k} onClick={()=>{expand(true);ed.newPage(presets[k].page?.())}}>{presets[k].title}</button>)}
    </>}
   </div>}

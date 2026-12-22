@@ -624,9 +624,13 @@ export function Wireframe({ item }: { item: Asset }) {
 export function SketchLayer({
   kind,
   name,
+  options,
+  active = 0,
 }: {
   kind: Asset;
   name: string;
+  options?: string[];
+  active?: number;
 }) {
   switch (kind) {
     case "FloatingDock":
@@ -639,22 +643,32 @@ export function SketchLayer({
           <i />
         </div>
       );
-    case "SegmentedControl":
+    case "SegmentedControl": {
+      const list = options?.length ? options.slice(0, 5) : ["选项一", "选项二", "选项三"];
+      const idx = Math.min(Math.max(0, active), list.length - 1);
       return (
         <div className="ls-sketch ls-sk-bar ls-sk-seg" aria-hidden="true">
-          <span className="is-active">选项一</span>
-          <span>选项二</span>
-          <span>选项三</span>
+          {list.map((label, i) => (
+            <span key={i} className={i === idx ? "is-active" : undefined}>
+              {label}
+            </span>
+          ))}
         </div>
       );
-    case "ShortcutBar":
+    }
+    case "ShortcutBar": {
+      const list = options?.length ? options.slice(0, 4) : ["A", "B", "C"];
       return (
         <div className="ls-sketch ls-sk-bar ls-sk-keys" aria-hidden="true">
-          <div><kbd>A</kbd><i /></div>
-          <div><kbd>B</kbd><i /></div>
-          <div><kbd>C</kbd><i /></div>
+          {list.map((label, i) => (
+            <div key={i}>
+              <kbd>{String.fromCharCode(65 + i)}</kbd>
+              {options?.length ? <span>{label}</span> : <i />}
+            </div>
+          ))}
         </div>
       );
+    }
     case "UsageCapsule":
       return (
         <div className="ls-sketch ls-sk-bar ls-sk-usage" aria-hidden="true">

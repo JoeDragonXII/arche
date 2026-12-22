@@ -135,7 +135,7 @@ function Surface({n,children,paused,editing,sketch,assets,covered}:RenderOptions
    {n.kind!=='frame'&&(!sketch||!widget)&&<div className="ls-leaf" aria-hidden={editing||undefined} inert={editing||undefined}>
     <Content n={n} paused={paused} assets={assets} key={(n.props.active??'')+'-'+(n.props.privacy??'')}/>
    </div>}
-   {sketch&&widget&&<SketchLayer kind={n.kind} name={n.name}/>}
+   {sketch&&widget&&<SketchLayer kind={n.kind} name={n.name} options={n.props.options} active={n.props.active}/>}
    {children}
    {fxTags.length>0&&<div className="ls-fx-badge" aria-hidden="true">✦ {fxTags.join(' · ')}</div>}
    {!sketch&&n.border>0&&<div className="ls-outline" style={{border:n.border+'px solid '+n.stroke}}/>}

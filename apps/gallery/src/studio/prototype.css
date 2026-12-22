@@ -41,6 +41,7 @@
 @media(max-width:900px){
  .af-body{display:flex;flex-direction:column;overflow:auto}
  .af-work,.af-routes{flex:none;padding:12px}
+ .af-routes{border-left:0;border-top:1px solid var(--rule)}
  .af-map{min-height:330px;gap:8%;grid-template-columns:minmax(0,1fr) 31%;padding-inline:0}
  .af-targets .ap-thumb{display:none}
  .af-dialog header{gap:3px;padding:10px}

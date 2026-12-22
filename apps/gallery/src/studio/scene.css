@@ -146,6 +146,7 @@
 .ls-sk-keys{justify-content:space-evenly;padding:6px 14px;gap:12px}
 .ls-sk-keys>div{display:flex;align-items:center;gap:8px;min-width:0}
 .ls-sk-keys kbd{display:grid;place-items:center;width:clamp(24px,52cqh,34px);height:clamp(24px,52cqh,34px);border-radius:7px;background:#f5f6fb;border:1.5px solid #c5cae0;font:600 clamp(12px,26cqh,15px)/1 system-ui;color:#4a4f69;flex:none}
+.ls-sk-keys span{font-size:clamp(12px,26cqh,14px);font-weight:500;color:#4a4f69;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ls-sk-keys i{display:block;width:clamp(18px,10cqw,44px);height:5px;border-radius:3px;background:#d2d6e7}
 .ls-sk-usage{border-radius:999px;padding:6px 16px;justify-content:flex-start;gap:10px}
 .ls-sk-usage svg{width:clamp(22px,52cqh,32px);height:clamp(22px,52cqh,32px);flex:none}

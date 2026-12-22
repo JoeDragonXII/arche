@@ -524,7 +524,7 @@ function buildHomePage(): Board {
 
 export function buildAdminPage(): Board {
   const sidebar = offsetLayers(buildSidebar(), 24, 24).map((n) =>
-    n.parent == null ? { ...n, h: 852 } :
+    n.parent == null ? { ...n, h: 852, flow: undefined } :
     n.name==="项目入口"?{...n,fill:"#f1edff",ink:SKETCH_ACCENT}:
     n.name==="首页入口"?{...n,fill:"transparent",ink:SKETCH_INK}:n,
   );
@@ -584,7 +584,7 @@ export function buildAdminPage(): Board {
 
 export function buildSettingsPage(): Board {
   const sidebar = offsetLayers(buildSidebar(), 24, 24).map((n) =>
-    n.parent == null ? { ...n,h:852 } :
+    n.parent == null ? { ...n, h: 852, flow: undefined } :
     n.name==='设置入口'?{...n,fill:'#f1edff',ink:SKETCH_ACCENT}:
     n.name==='首页入口'?{...n,fill:'transparent' as const,ink:SKETCH_INK}:n,
   );
