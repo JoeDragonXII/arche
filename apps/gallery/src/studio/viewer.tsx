@@ -1,3 +1,6 @@
+import {ArrowLeft} from 'lucide-react'
+import {Overlay,Player} from './player'
+import {destination,type Link} from './interactions'
 import {useLayoutEffect,useState,useRef,type MouseEvent} from 'react'
 import {Scan,MessageSquareText,Pause,Play,X,SquareDashedMousePointer,ChevronRight} from 'lucide-react'
 import {Scene} from './scene'
@@ -48,6 +51,21 @@ function Annotations({doc,node,select,goal}:{doc:Board;goal?:string;node?:Layer;
 export function Viewer({doc:source,onClose}:Props){
  const [pageId,setPageId]=useState(source.schema===2?source.activePageId:'')
  const doc=source.schema===1?source:(source.pages.find(p=>p.id===pageId)??source.pages[0]).board
+ const links=source.schema===2?source.links??[]:[]
+ const [stack,setStack]=useState<string[]>([])
+ const [overlay,pop]=useState<Link>()
+ const panel=source.schema===2?source.pages.find(p=>p.id===overlay?.target):undefined
+ function visit(id:string,back=false){
+  if(id===pageId)return
+  setStack(prev=>back?prev.slice(0,-1):[...prev,pageId])
+  pop(undefined);select('');setPageId(id)
+ }
+ function run(l:Link){
+  if(l.action==='close'||(overlay&&l.action==='back'))pop(undefined)
+  else if(l.action==='back'&&stack.length)visit(stack.at(-1)!,true)
+  else if(l.action==='jump'){pop(undefined);visit(l.target!)}
+  else if(destination(l.action))pop(l)
+ }
  const [paused,pause]=useState(false)
  const [inspect,inspectMode]=useState(false)
  const [actual,zoom]=useState(false)
@@ -72,8 +90,9 @@ export function Viewer({doc:source,onClose}:Props){
  }
  return <div className="lv-viewer" data-inspect={inspect} role={onClose?'dialog':undefined} aria-label="交互预览">
   <div className="lv-bar">
+   {!!stack.length&&<button aria-label="返回上一页" onClick={()=>visit(stack.at(-1)!,true)}><ArrowLeft/></button>}
    {source.schema===2&&source.pages.length>1
-    ?<select className="lv-pages" aria-label="预览页面" value={pageId} onChange={e=>{select('');setPageId(e.target.value)}}>
+    ?<select className="lv-pages" aria-label="预览页面" value={pageId} onChange={e=>visit(e.target.value)}>
      {source.pages.map(({board,id},i)=><option key={id} value={id}>{i+1} · {board.title||'未命名页面'}</option>)}
     </select>
     :<span title={doc.title}>{doc.title||'未命名设计'}</span>}
@@ -82,11 +101,12 @@ export function Viewer({doc:source,onClose}:Props){
    <button title={actual?'适应窗口':'原始尺寸'} aria-pressed={actual} onClick={()=>zoom(!actual)}><Scan/>{round(scale*100)}%</button>
    {onClose&&<button aria-label="退出预览" title="退出预览 (Esc)" onClick={onClose}><X/></button>}
   </div>
+  {panel&&<Overlay key={panel.id} board={panel.board} page={panel.id} links={links} run={run} paused={paused} drawer={overlay?.action==='drawer'} dismiss={()=>pop(undefined)}/>}
   <div className="lv-main">
    <div className="lv-stage" key={pageId} ref={stage}>
     <div className="lv-paper" style={{width:doc.width*scale,height:doc.height*scale}} onClick={choose} ref={surface}>
      <div style={{width:doc.width,height:doc.height,transform:'scale('+scale+')',transformOrigin:'0 0'}}>
-      <Scene doc={doc} editing={inspect} paused={paused}/>
+      {!inspect&&links.length?<Player board={doc} page={pageId} links={links} run={run} paused={paused}/>:<Scene doc={doc} editing={inspect} paused={paused}/>}
      </div>
      {box&&<div className="lv-focus" style={{left:box.x*scale,top:box.y*scale,width:box.w*scale,height:box.h*scale}}/>}
     </div>

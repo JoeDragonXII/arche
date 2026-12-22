@@ -1,5 +1,5 @@
 import {useEffect,useMemo,useRef,useState} from 'react'
-import {Check,Copy,Download,FileJson,FileText,FileUp,PanelsTopLeft,Plus,SquareCode,Trash2,X} from 'lucide-react'
+import {GitBranch,Check,Copy,Download,FileJson,FileText,FileUp,PanelsTopLeft,Plus,SquareCode,Trash2,X} from 'lucide-react'
 import {deleteDraft,listDrafts,type Summary} from './storage'
 import {concise,prompt,projectPrompt} from './description'
 import {download,html,saveJson} from './export'
@@ -14,6 +14,7 @@ function Projects({ed}:{ed:Editor}){
   <div className="st-start">
    <button onClick={()=>ed.openProject('blank')}><Plus/>新建空白</button>
    <button onClick={()=>ed.openProject('example')}><PanelsTopLeft/>双卡片示例</button>
+   <button onClick={()=>ed.openProject('workflow')}><GitBranch/>流程示例</button>
    <button onClick={()=>ref.current?.click()}><FileUp/>导入 JSON</button>
    <input hidden type="file" ref={ref} aria-label="导入设计" accept="application/json,.json" onChange={e=>{
     const file=e.target.files?.[0]
@@ -41,7 +42,7 @@ function Projects({ed}:{ed:Editor}){
 
 function Handoff({ed}:{ed:Editor}){
  const {design,sketch}=ed
- const [whole,setWhole]=useState(design.pages.length>1||!!design.brief||design.title!==ed.doc.title)
+ const [whole,setWhole]=useState(design.pages.length>1||!!design.links?.length||!!design.brief||design.title!==ed.doc.title)
  const doc=whole?design:ed.doc
  const [detail,expand]=useState(false)
  const [edits,setEdits]=useState<Record<string,string>>({})
@@ -67,7 +68,7 @@ function Handoff({ed}:{ed:Editor}){
  return <>
   <div className="st-export-mode" role="radiogroup" aria-label="导出范围">
    <label><input type="radio" name="scope" checked={whole} disabled={busy} onChange={()=>{setWhole(true);check(false)}}/>整个项目 · {design.pages.length} 页</label>
-   <label><input type="radio" name="scope" checked={!whole} disabled={busy} onChange={()=>{setWhole(false);check(false)}}/>当前页</label>
+   <label><input type="radio" name="scope" checked={!whole} disabled={busy} onChange={()=>{setWhole(false);check(false)}}/>当前页{design.links?.length?'（静态布局）':''}</label>
   </div>
   <div className="st-deliver">
    <button disabled={busy} onClick={()=>output('html')} aria-label="下载动态 HTML"><SquareCode/><span>动态 HTML<small>离线预览</small></span><Download/></button>

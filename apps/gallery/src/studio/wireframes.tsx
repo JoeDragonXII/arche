@@ -504,6 +504,113 @@ export function Wireframe({ item }: { item: Asset }) {
           <path d="M54 38h24" stroke={S} strokeWidth="2.2" />
         </Frame>
       );
+    case "divider":
+      return (
+        <Frame>
+          <path d="M18 38h84" stroke={S} strokeWidth="2" />
+          <circle cx="18" cy="38" r="2.5" fill={A} />
+          <circle cx="102" cy="38" r="2.5" fill={A} />
+        </Frame>
+      );
+    case "sidebar":
+      return (
+        <Frame>
+          <rect x="24" y="12" width="32" height="52" rx="6" fill="#ffffff" stroke={L} strokeWidth="1.4" />
+          <rect x="29" y="18" width="22" height="7" rx="3" fill={AL} stroke={A} strokeWidth="1.2" />
+          <path d="M30 32h18M30 40h15M30 48h17" stroke={S} strokeWidth="1.8" />
+          <rect x="62" y="12" width="34" height="52" rx="6" fill={F} stroke={L} strokeWidth="1.2" strokeDasharray="3 2.5" />
+        </Frame>
+      );
+    case "tabs":
+      return (
+        <Frame>
+          <rect x="14" y="24" width="92" height="28" rx="8" fill={F} stroke={L} strokeWidth="1.4" />
+          <rect x="18" y="28" width="26" height="20" rx="5" fill="#ffffff" stroke={A} strokeWidth="1.3" />
+          <path d="M25 38h12" stroke={A} strokeWidth="1.8" />
+          <path d="M54 38h12M78 38h14" stroke={S} strokeWidth="1.8" />
+        </Frame>
+      );
+    case "info":
+      return (
+        <Frame>
+          <rect x="24" y="12" width="72" height="52" rx="8" fill="#ffffff" stroke={L} strokeWidth="1.4" />
+          <rect x="30" y="18" width="60" height="22" rx="4" fill={AL} />
+          <path d="M32 48h34M32 55h46" stroke={S} strokeWidth="1.8" />
+        </Frame>
+      );
+    case "stats":
+      return (
+        <Frame>
+          <rect x="12" y="20" width="29" height="36" rx="6" fill="#ffffff" stroke={L} strokeWidth="1.4" />
+          <rect x="45.5" y="20" width="29" height="36" rx="6" fill="#ffffff" stroke={A} strokeWidth="1.4" />
+          <rect x="79" y="20" width="29" height="36" rx="6" fill="#ffffff" stroke={L} strokeWidth="1.4" />
+          <path d="M18 32h14M18 42h17" stroke={S} strokeWidth="1.8" />
+          <path d="M51.5 32h14M51.5 42h17" stroke={A} strokeWidth="1.8" />
+          <path d="M85 32h14M85 42h17" stroke={S} strokeWidth="1.8" />
+        </Frame>
+      );
+    case "table":
+      return (
+        <Frame>
+          <rect x="14" y="14" width="92" height="48" rx="7" fill="#ffffff" stroke={L} strokeWidth="1.4" />
+          <rect x="15" y="15" width="90" height="12" rx="5" fill={F} />
+          <path d="M15 27h90M15 39h90M15 51h90" stroke={L} strokeWidth="1.2" />
+          <path d="M44 15v46M76 15v46" stroke={L} strokeWidth="1.1" />
+          <path d="M22 21h14M52 21h16M84 21h12" stroke={A} strokeWidth="1.6" />
+        </Frame>
+      );
+    case "admin":
+      return (
+        <Frame>
+          <rect x="14" y="10" width="92" height="56" rx="7" fill="#ffffff" stroke={L} strokeWidth="1.4" />
+          <rect x="18" y="14" width="18" height="48" rx="4" fill={AL} />
+          <rect x="40" y="14" width="62" height="10" rx="3" fill={F} />
+          <rect x="40" y="28" width="18" height="12" rx="3" fill={F} stroke={L} strokeWidth="1" />
+          <rect x="62" y="28" width="18" height="12" rx="3" fill={F} stroke={L} strokeWidth="1" />
+          <rect x="84" y="28" width="18" height="12" rx="3" fill={F} stroke={L} strokeWidth="1" />
+          <rect x="40" y="44" width="62" height="18" rx="3" fill="#ffffff" stroke={L} strokeWidth="1.1" />
+        </Frame>
+      );
+    case "settings":
+      return (
+        <Frame>
+          <rect x="14" y="10" width="92" height="56" rx="7" fill="#ffffff" stroke={L} strokeWidth="1.4" />
+          <rect x="18" y="14" width="18" height="48" rx="4" fill={F} />
+          <path d="M44 22h24" stroke={A} strokeWidth="2" />
+          <rect x="44" y="28" width="52" height="9" rx="3" fill={F} stroke={L} strokeWidth="1" />
+          <rect x="44" y="41" width="52" height="9" rx="3" fill={F} stroke={L} strokeWidth="1" />
+          <rect x="74" y="54" width="22" height="8" rx="3" fill={A} />
+        </Frame>
+      );
+    case "login":
+      return (
+        <Frame>
+          <rect x="14" y="10" width="92" height="56" rx="7" fill={F} stroke={L} strokeWidth="1.4" />
+          <rect x="36" y="16" width="48" height="44" rx="6" fill="#ffffff" stroke={L} strokeWidth="1.3" />
+          <path d="M48 24h24" stroke={S} strokeWidth="2" />
+          <rect x="43" y="30" width="34" height="7" rx="2.5" fill={F} stroke={L} strokeWidth="1" />
+          <rect x="43" y="40" width="34" height="7" rx="2.5" fill={F} stroke={L} strokeWidth="1" />
+          <rect x="43" y="50" width="34" height="6" rx="2.5" fill={A} />
+        </Frame>
+      );
+    case "drawer":
+      return (
+        <Frame>
+          <rect x="14" y="12" width="92" height="52" rx="7" fill={F} stroke={L} strokeWidth="1.4" />
+          <rect x="64" y="12" width="42" height="52" rx="6" fill="#ffffff" stroke={A} strokeWidth="1.4" />
+          <path d="M72 22h18M72 32h26M72 40h22" stroke={S} strokeWidth="1.8" />
+          <rect x="78" y="50" width="20" height="8" rx="3" fill={A} />
+        </Frame>
+      );
+    case "toast":
+      return (
+        <Frame>
+          <rect x="20" y="25" width="80" height="26" rx="10" fill="#2c3044" />
+          <circle cx="33" cy="38" r="3.5" fill="#9c86ff" />
+          <path d="M43 38h32" stroke="#ffffff" strokeWidth="2" />
+          <rect x="81" y="33" width="12" height="10" rx="3" fill="#ffffff2e" />
+        </Frame>
+      );
     default:
       return (
         <Frame>

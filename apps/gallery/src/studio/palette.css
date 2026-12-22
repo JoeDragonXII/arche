@@ -80,3 +80,7 @@
   color: var(--accent);
   background: var(--lilac);
 }
+
+.st-quick .st-quick-thumb{display:block;flex:none;width:44px;height:30px;background:#fafaff;border-radius:6px;overflow:hidden}
+.st-quick .st-quick-thumb+span{margin-right:auto;text-align:left}
+.st-studio .st-asset-search label{min-width:0}

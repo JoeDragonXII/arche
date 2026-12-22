@@ -159,5 +159,15 @@
 .ls-sk-progress span,.ls-sk-progress em{position:relative;z-index:1;font-size:clamp(14px,26cqh,18px);font-weight:600;color:#393e56;font-style:normal;white-space:nowrap}
 .ls-sk-progress em{color:#6d52e8}
 .ls-fx-badge{position:absolute;top:10px;right:10px;z-index:3;pointer-events:none;padding:3px 9px;border-radius:999px;background:#f1edff;border:1px solid #cbbdff;color:#5a41d8;font:600 12px/1.35 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;white-space:nowrap;max-width:calc(100% - 20px);overflow:hidden;text-overflow:ellipsis;box-shadow:0 1px 4px #5a41d814}
-@container (aspect-ratio < 1){.ls-sk-dock{flex-direction:column}.ls-sk-seg{flex-direction:column}}
+@container (aspect-ratio < 1){
+ .ls-sk-dock{flex-direction:column}
+ .ls-sk-seg{flex-direction:column}
+ .ls-sk-keys{flex-direction:column;justify-content:center;align-items:stretch;padding:10px}
+ .ls-sk-usage{flex-direction:column;justify-content:center;gap:6px;padding:10px}
+ .ls-sk-usage em{margin-left:0}
+}
+.ls-layer[data-divider=true][data-orientation=vertical]>.ls-inside::after{inset:10% auto 10% 50%;width:1.5px;height:auto}
+.ls-layer[data-divider=true][data-orientation=horizontal]>.ls-inside::after{inset:50% 0 auto 0;height:1.5px;width:auto}
+.ls-page[data-sketch=true] .ls-layer[data-kind=list][data-density=narrow] .ls-list>div{padding:0 10px;font-size:13px}
+.ls-page[data-sketch=true] .ls-layer[data-kind=input][data-density=narrow] .ls-input{padding:0 10px;gap:6px}
 @media(prefers-reduced-motion:reduce){.ls-page .ls-btn,.ls-page .ls-sky{transition:none}}
