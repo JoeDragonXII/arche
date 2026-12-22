@@ -7,3 +7,9 @@
 
 .st-dialog .st-start{grid-template-columns:repeat(4,minmax(0,1fr))}
 @media(max-width:440px){.st-dialog .st-start{grid-template-columns:1fr 1fr}}
+
+.st-bundle{display:grid;grid-template-columns:minmax(95px,30%) 1fr;gap:10px;margin-bottom:10px}
+.st-bundle select{font:inherit;color:inherit;padding:0 10px;border-radius:9px;border:1px solid var(--rule);background:white;min-width:0;cursor:pointer}
+.st-studio .st-dialog .st-bundle button{height:42px;gap:9px;white-space:nowrap}
+.st-bundle small{font-size:10px;border:1px solid #ffffff66;border-radius:4px;padding:0 4px}
+@media(max-width:425px){.st-bundle small{display:none}.st-studio .st-dialog .st-bundle button{padding-inline:5px;gap:4px;font-size:12px}}

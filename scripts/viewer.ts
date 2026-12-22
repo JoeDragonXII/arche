@@ -48,6 +48,8 @@ const licenses = [
 if (demo)
   licenses.push(
     "node_modules/react-moveable/LICENSE",
+    "node_modules/fflate/LICENSE",
+    "node_modules/html-to-image/LICENSE",
     "node_modules/zod/LICENSE",
   );
 const notices = (

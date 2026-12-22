@@ -1,3 +1,5 @@
+import {bundle,recipients,type Recipient} from './bundle'
+import {PackageOpen} from 'lucide-react'
 import {useEffect,useMemo,useRef,useState} from 'react'
 import {GitBranch,Check,Copy,Download,FileJson,FileText,FileUp,PanelsTopLeft,Plus,SquareCode,Trash2,X} from 'lucide-react'
 import {deleteDraft,listDrafts,type Summary} from './storage'
@@ -40,7 +42,7 @@ function Projects({ed}:{ed:Editor}){
  </>
 }
 
-function Handoff({ed}:{ed:Editor}){
+function Handoff({ed,wait,busy}:{ed:Editor;wait:(b:boolean)=>void;busy:boolean}){
  const {design,sketch}=ed
  const [whole,setWhole]=useState(design.pages.length>1||!!design.links?.length||!!design.brief||design.title!==ed.doc.title)
  const doc=whole?design:ed.doc
@@ -50,7 +52,14 @@ function Handoff({ed}:{ed:Editor}){
  const generated=useMemo(()=>doc.schema===2?projectPrompt(doc,detail,sketch)
   :detail?prompt(doc):concise(doc,sketch),[doc,detail,sketch])
  const body=edits[key]??generated
- const [busy,wait]=useState(false)
+ const [recipient,setRecipient]=useState<Recipient>('通用')
+ const [progress,report]=useState('')
+ async function pack(){
+  wait(true);report('准备中…')
+  try{await bundle(doc,body,recipient,report)}
+  catch(e){ed.issue(e)}
+  finally{wait(false);report('')}
+ }
  const [copied,check]=useState(false)
  const ref=useRef<HTMLTextAreaElement>(null)
  async function copy(){
@@ -70,16 +79,24 @@ function Handoff({ed}:{ed:Editor}){
    <label><input type="radio" name="scope" checked={whole} disabled={busy} onChange={()=>{setWhole(true);check(false)}}/>整个项目 · {design.pages.length} 页</label>
    <label><input type="radio" name="scope" checked={!whole} disabled={busy} onChange={()=>{setWhole(false);check(false)}}/>当前页{design.links?.length?'（静态布局）':''}</label>
   </div>
+  <div className="st-bundle">
+   <select aria-label="交付对象" disabled={busy} value={recipient} onChange={e=>setRecipient(e.target.value as Recipient)}>
+    {Object.keys(recipients).map(name=><option key={name}>{name}</option>)}
+   </select>
+   <button className="st-primary" aria-label="下载 AI 任务包" disabled={busy} onClick={pack} title="任务说明、布局、交互、离线 HTML 和简笔预览图">
+    <PackageOpen/><span aria-live="polite">{progress||'下载 AI 任务包'}</span><small>ZIP</small>
+   </button>
+  </div>
   <div className="st-deliver">
    <button disabled={busy} onClick={()=>output('html')} aria-label="下载动态 HTML"><SquareCode/><span>动态 HTML<small>离线预览</small></span><Download/></button>
    <button disabled={busy} onClick={()=>output('json')} aria-label="下载设计文件"><FileJson/><span>设计 JSON<small>可再编辑</small></span><Download/></button>
   </div>
   <div className="st-copy-title"><h3>AI 指令</h3>
-   <button className="st-detail-switch" aria-label="详细参数" aria-pressed={detail} onClick={()=>{expand(!detail);check(false)}}>详细参数</button>
+   <button className="st-detail-switch" disabled={busy} aria-label="详细参数" aria-pressed={detail} onClick={()=>{expand(!detail);check(false)}}>详细参数</button>
    <button title="下载 Markdown" aria-label="下载 Markdown" onClick={()=>download(doc.title,'md',body)}><FileText/>.md</button>
    <button className="st-primary" onClick={copy} aria-label="复制 AI 指令">{copied?<Check/>:<Copy/>}{copied?'已复制':'复制指令'}</button>
   </div>
-  <textarea className="st-prompt" aria-label="AI 指令" ref={ref} value={body} spellCheck={false} onChange={e=>{setEdits({...edits,[key]:e.target.value});check(false)}}/>
+  <textarea readOnly={busy} className="st-prompt" aria-label="AI 指令" ref={ref} value={body} spellCheck={false} onChange={e=>{setEdits({...edits,[key]:e.target.value});check(false)}}/>
  </>
 }
 const keys=[
@@ -97,6 +114,7 @@ const keys=[
  ['预览 / 退出','Ctrl + Enter / Esc']
 ]
 export function Dialogs({ed}:{ed:Editor}){
+ const [busy,wait]=useState(false)
  const ref=useRef<HTMLDialogElement>(null)
  useEffect(()=>{
   const dialog=ref.current!
@@ -104,13 +122,13 @@ export function Dialogs({ed}:{ed:Editor}){
   return ()=>dialog.close()
  },[])
  const close=()=>ed.show(null)
- return <dialog className="st-dialog" ref={ref} aria-labelledby="st-modal-title" onCancel={close} onClick={e=>{if(e.target===ref.current)close()}}>
+ return <dialog className="st-dialog" ref={ref} aria-labelledby="st-modal-title" onCancel={e=>busy?e.preventDefault():close()} onClick={e=>{if(!busy&&e.target===ref.current)close()}}>
   <div className="st-modal">
    <div className="st-dialog-head">
     <h2 id="st-modal-title">{ed.dialog==='project'?'设计文件':ed.dialog==='handoff'?'导出':'快捷操作'}</h2>
-    <button aria-label="关闭" onClick={close}><X/></button>
+    <button disabled={busy} aria-label="关闭" onClick={close}><X/></button>
    </div>
-   {ed.dialog==='project'?<Projects ed={ed}/>:ed.dialog==='handoff'?<Handoff ed={ed}/>:<div className="st-shortcuts">
+   {ed.dialog==='project'?<Projects ed={ed}/>:ed.dialog==='handoff'?<Handoff ed={ed} busy={busy} wait={wait}/>:<div className="st-shortcuts">
     {keys.map(([title,key])=><div key={title}><span>{title}</span><kbd>{key}</kbd></div>)}
    </div>}
    {ed.toast&&<div className="st-msg" role="status">{ed.toast}</div>}

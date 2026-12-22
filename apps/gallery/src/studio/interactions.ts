@@ -40,12 +40,12 @@ export function cleanLinks(design:DesignDocument):DesignDocument{
  return links.length===design.links.length?design:{...design,links}
 }
 
-export function describeLinks(design:DesignDocument){
+export function describeLinks(design:DesignDocument,detail=false){
  const pages=design.pages
  const title=(id:string)=>{const i=pages.findIndex(p=>p.id===id);return (i+1)+' · '+pages[i].board.title}
  const lines=validLinks(design,true).map(l=>{
   const board=pages.find(p=>p.id===l.page)!.board
-  const name=(id:string)=>label(board.layers.find(n=>n.id===id)!)+' ['+id+']'
+  const name=(id:string)=>label(board.layers.find(n=>n.id===id)!)+(detail?' ['+id+']':'')
   const target=l.target?destination(l.action)?title(l.target):name(l.target):''
   return '- '+title(l.page)+' / '+name(l.layer)+' · '+(l.trigger==='click'?'点击':'悬停（移开恢复）')+' → '+actions[l.action]+' '+target
  })
