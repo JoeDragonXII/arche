@@ -9,6 +9,7 @@ import {
   type CSSProperties,
 } from "react";
 import {
+  BookmarkPlus,
   Pencil,
   Trash2,
   Frame,
@@ -505,6 +506,7 @@ export function EffectsCatalog(props: Triggers) {
 const AssetListInner = memo(function AssetListInner({
   saved,
   blocks,
+  save,
   rename,
   remove,
   onAdd,
@@ -512,6 +514,7 @@ const AssetListInner = memo(function AssetListInner({
   carry,
 }: {
   blocks: Editor["blocks"];
+  save?:Editor["saveBlock"];
   rename: Editor["renameBlock"];
   remove: Editor["deleteBlock"];
   saved: string[];
@@ -556,6 +559,7 @@ const AssetListInner = memo(function AssetListInner({
   return (
     <>
       <div className="st-asset-search">
+        {save&&<button type="button" onClick={save} title="存为组合" aria-label="存为组合"><BookmarkPlus/></button>}
         <label>
           <Search />
           <input
@@ -582,7 +586,7 @@ const AssetListInner = memo(function AssetListInner({
       <div ref={materials} className="st-scroll st-materials">
         {mine.length > 0 && (
           <section>
-            <h3>我的组合</h3>
+            <h3>我的组合 <small>{mine.length}</small></h3>
             <div className="st-material-grid">
               {mine.map((b) => {
                 const key: Asset = `saved:${b.id}`;
@@ -709,6 +713,7 @@ function AssetList(props: Triggers) {
   return (
     <AssetListInner
       blocks={props.ed.blocks}
+      save={props.ed.canSaveBlock?props.ed.saveBlock:undefined}
       rename={props.ed.renameBlock}
       remove={props.ed.deleteBlock}
       saved={props.saved}
@@ -928,27 +933,8 @@ const BlockArt = memo(function BlockArt({ layers }: { layers: Layer[] }) {
   );
 });
 
-const extraArt = new Set<Asset>([
-  "sidebar",
-  "tabs",
-  "actions",
-  "table",
-  "stats",
-  "form",
-  "info",
-  "drawer",
-  "toast",
-  "admin",
-  "settings",
-  "login",
-]);
+const extraArt = new Set<Asset>(["actions","form"]);
 const TileArt = memo(function TileArt({ item }: { item: Asset }) {
-  if (item === "divider")
-    return (
-      <svg className="st-wire" viewBox="0 0 120 76" aria-hidden="true">
-        <path d="M18 38H102" stroke="#8e93ab" strokeWidth="2" />
-      </svg>
-    );
   if (extraArt.has(item) && isPreset(item))
     return <BlockArt layers={presets[item].make()} />;
   return <Wireframe item={item} />;
@@ -1094,6 +1080,9 @@ function QuickAdd({ ed }: { ed: Editor }) {
             aria-selected={index === i}
             onClick={() => insert(key)}
           >
+            <span className="st-quick-thumb">
+              {key.startsWith("saved:") ? <BlockArt layers={ed.blocks.find(b=>b.id===key.slice(6))?.layers??[]}/> : <TileArt item={key}/>}
+            </span>
             <span>{label}</span>
             <small>{group}</small>
           </button>

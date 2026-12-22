@@ -116,14 +116,16 @@
 .st-proxy,.st-mark,.st-outline{position:absolute;pointer-events:none}
 .st-proxy span,.st-mark span{position:absolute;top:calc(100% + 11px);left:50%;transform:translateX(-50%);font-size:11px;line-height:18px;color:white;white-space:nowrap;font-variant-numeric:tabular-nums;letter-spacing:.2px;background:var(--accent);padding:1px 6px;border-radius:4px}
 .st-mark{outline:1px solid var(--violet);background:#8663ff18;z-index:3500}
-.st-mark.st-drop{outline:2px dashed var(--violet);background:#7557f214;border-radius:12px}
-.st-drop span{top:-29px}
+.st-mark.st-drop{outline:2px dashed var(--violet);background:#7557f216;border-radius:12px;box-shadow:inset 0 0 0 2px #7c63eb24,0 0 0 3px #7c63eb1a}
+.st-drop span{top:-30px;font-weight:600;box-shadow:0 3px 10px #5d45de2e;padding:2px 8px;border-radius:6px}
 .st-outline{outline:1px solid #a888fc}
 .st-bed .moveable-control-box{--moveable-color:#8b6aff;z-index:3000}
 .st-bed .moveable-control-box .moveable-control{height:9px;width:9px;margin-top:-4.5px;margin-left:-4.5px;background:#fff;border:1.5px solid #8964ff;border-radius:2px}
-.st-guide{display:block;position:absolute;z-index:3600;pointer-events:none;background:#f5509f}
+.st-guide{display:block;position:absolute;z-index:3600;pointer-events:none;background:#e12d84}
 .st-guide-x{top:-9px;bottom:-9px;width:1px}
 .st-guide-y{left:-9px;right:-9px;height:1px}
+.st-guide.st-distance{background:#d9287c}
+.st-distance span{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);padding:1px 5px;border-radius:999px;color:#ffffff;background:#d9287c;font:600 10px/14px system-ui;font-variant-numeric:tabular-nums;box-shadow:0 2px 6px #d9287c38;white-space:nowrap}
 .st-dock-bg{position:absolute;left:0;right:0;bottom:-188px;height:174px;background:white;border:1px solid var(--rule);border-radius:17px;box-shadow:var(--shadow);z-index:1;pointer-events:none}
 .st-deck-main{position:absolute;left:0;right:0;bottom:-132px;height:118px;z-index:2;display:flex;align-items:stretch;gap:16px;padding:14px 18px 12px;border-bottom:1px solid var(--rule)}
 .st-deck-prompt{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
@@ -238,8 +240,8 @@
 .st-studio .st-thumb .ls-btn svg{width:auto;height:1.16em}
 @media(max-height:530px){.st-categories{grid-template-columns:repeat(6,minmax(0,1fr));padding:5px 8px;gap:2px}.st-studio .st-categories button .lucide{display:none}.st-studio .st-categories button{font-size:10px}}
 
-.st-insertion{position:absolute;z-index:3601;display:block;background:#724bfa;box-shadow:0 0 0 1px #7750ff;border-radius:4px;pointer-events:none}
-.st-empty-flow{position:absolute;display:grid;place-items:center;outline:1.5px dashed #b7a5fa;outline-offset:-5px;color:#8462ef;border-radius:10px;pointer-events:none}
+.st-insertion{position:absolute;z-index:3601;display:block;background:#6854e6;box-shadow:0 0 0 2px #6854e633;border-radius:999px;pointer-events:none}
+.st-empty-flow{position:absolute;display:grid;place-items:center;outline:1.5px dashed #b7a5fa;outline-offset:-5px;color:#8462ef;border-radius:10px;pointer-events:none;background:#7c63eb08}
 .st-empty-flow svg{width:18px;height:18px}
 .st-inspector .st-group{padding:14px;gap:10px}
 .st-inspector .st-group h3{overflow-wrap:anywhere}

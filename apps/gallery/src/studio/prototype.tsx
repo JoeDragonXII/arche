@@ -1,4 +1,4 @@
-import {useEffect,useRef,useState,type PointerEvent} from 'react'
+import {useLayoutEffect,useRef,useState,type PointerEvent} from 'react'
 import {ArrowRight,Check,CornerUpLeft,GitBranch,Play,Plus,Redo2,Trash2,Undo2,X} from 'lucide-react'
 import type {Editor} from './editor'
 import {actions,destination,local,label,type Action,type Link} from './interactions'
@@ -35,18 +35,19 @@ export function FlowView({ed}:{ed:Editor}){
  const [curve,setCurve]=useState('')
  const port=useRef<HTMLButtonElement>(null)
  const end=useRef<HTMLButtonElement>(null)
- useEffect(()=>{
+ useLayoutEffect(()=>{
   const dialog=modal.current!
   dialog.showModal()
   return ()=>dialog.close()
  },[])
- useEffect(()=>{
+ useLayoutEffect(()=>{
   const el=card.current!
+  measure(el.clientWidth)
   const obs=new ResizeObserver(()=>measure(el.clientWidth))
   obs.observe(el)
   return ()=>obs.disconnect()
  },[])
- useEffect(()=>{
+ useLayoutEffect(()=>{
   const zone=bar.current!
   function update(){
    const a=port.current?.getBoundingClientRect()

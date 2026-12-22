@@ -1,3 +1,4 @@
+import {buildAdminPage,buildLoginPage,buildSettingsPage} from './templates'
 import { blank, effectDefaults, example, layer, titleOf, uid } from "./catalog";
 import {
   absolute,
@@ -663,28 +664,9 @@ export const presets = {
       { flow: "auto", gap: 12 },
     ),
   ),
-  admin: home("管理后台", () =>
-    page(
-      "管理后台",
-      "从侧栏切换模块，查看统计和项目状态。",
-      "#f3f4fb",
-      at(navGroup(true), 96, 156),
-      at(statistics(), 344, 156),
-      at(table(), 344, 372),
-    ),
-  ),
-  settings: home("设置页", () =>
-    page(
-      "设置页",
-      "修改个人信息并保存。",
-      "#f3f4fb",
-      at(nav(), 96, 42),
-      at(form(), 378, 300),
-    ),
-  ),
-  login: home("登录页", () =>
-    page("登录页", "使用邮箱和密码登录。", "#f3f4fb", at(form(true), 544, 330)),
-  ),
+  admin: home("管理后台",buildAdminPage),
+  settings: home("设置页",buildSettingsPage),
+  login: home("登录页",buildLoginPage),
   studio: home("创作首页", studioHome),
   landing: home("产品首页", () =>
     page(

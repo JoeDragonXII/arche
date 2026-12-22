@@ -1,3 +1,4 @@
+import {workflowExample} from './templates'
 import {cleanLinks,local,type Link} from './interactions'
 import {useEffect,useRef,useState} from 'react'
 import {uid,layer,blank,example,minimum,isEffect,effectDefaults,titleOf} from './catalog'
@@ -478,14 +479,14 @@ export function useEditor(initial:{doc:DesignDocument;id:string;warning?:string}
   }
   return place(n.id,[n])
  }
- async function openProject(which:'example'|'blank'|'file'|'saved'|'template',input?:File|string){
+ async function openProject(which:'workflow'|'example'|'blank'|'file'|'saved'|'template',input?:File|string){
   try{
    const prev=current.current.design
    const loaded=which==='saved'&&typeof input==='string'?await loadDraft(input):null
    const template=which==='template'&&typeof input==='string'&&isPreset(input)?presets[input].page?.():undefined
    const emptyBoard=()=>{const p=boardPresets[prefs.boardPreset];return {...blank(),width:p.width,height:p.height}}
    const key=loaded?.id??uid()
-   const value=loaded?.doc??(input instanceof File?await importDesign(input):single(template??(which==='example'?example():emptyBoard()),key))
+   const value=which==="workflow"?workflowExample(key):loaded?.doc??(input instanceof File?await importDesign(input):single(template??(which==='example'?example():emptyBoard()),key))
    if(prev!==current.current.design)throw Error('画板已变化，请重新打开')
    await saveDraft(project,prev)
    if(prev!==current.current.design)throw Error('画板已变化，请重新打开')

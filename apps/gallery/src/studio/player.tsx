@@ -76,7 +76,7 @@ export function Overlay({dismiss,drawer,...props}:Playback&{dismiss:()=>void;dra
  useLayoutEffect(()=>{
   const el=ref.current!
   el.showModal()
-  function adapt(){resize(Math.min(1,(innerWidth*(drawer?.56:.9))/width,(innerHeight-90)/height))}
+  function adapt(){resize(Math.min(1,(innerWidth*(drawer && innerWidth>650 ? .56 : .94))/width,(innerHeight-90)/height))}
   adapt()
   window.addEventListener('resize',adapt)
   return ()=>{el.close();window.removeEventListener('resize',adapt)}
@@ -84,8 +84,9 @@ export function Overlay({dismiss,drawer,...props}:Playback&{dismiss:()=>void;dra
  return <dialog ref={ref} className="lv-overlay" data-drawer={drawer} aria-label={title||'浮层'}
   onKeyDown={e=>{if(e.key==='Escape')e.stopPropagation()}} onCancel={dismiss}
   onClick={e=>{if(e.target===e.currentTarget)dismiss()}}>
-  <section style={{background:props.board.background}}>
-   <button aria-label="关闭浮层" onClick={dismiss}><X size={17}/></button>
+  <section className="lv-panel" style={{background:props.board.background}}>
+   {!props.links.some(l=>l.page===props.page&&l.action==='close'&&props.board.layers.some(n=>n.id===l.layer&&n.icon==='x'))&&
+    <button aria-label="关闭浮层" onClick={dismiss}><X size={17}/></button>}
    <div style={{width:width*scale,height:height*scale,overflow:'hidden'}}>
     <div style={{transform:'scale('+scale+')',transformOrigin:'top left'}}>
      <Player {...props}/>

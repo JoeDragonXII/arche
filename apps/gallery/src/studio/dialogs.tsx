@@ -1,5 +1,5 @@
 import {useEffect,useMemo,useRef,useState} from 'react'
-import {Check,Copy,Download,FileJson,FileText,FileUp,PanelsTopLeft,Plus,SquareCode,Trash2,X} from 'lucide-react'
+import {GitBranch,Check,Copy,Download,FileJson,FileText,FileUp,PanelsTopLeft,Plus,SquareCode,Trash2,X} from 'lucide-react'
 import {deleteDraft,listDrafts,type Summary} from './storage'
 import {concise,prompt,projectPrompt} from './description'
 import {download,html,saveJson} from './export'
@@ -14,6 +14,7 @@ function Projects({ed}:{ed:Editor}){
   <div className="st-start">
    <button onClick={()=>ed.openProject('blank')}><Plus/>新建空白</button>
    <button onClick={()=>ed.openProject('example')}><PanelsTopLeft/>双卡片示例</button>
+   <button onClick={()=>ed.openProject('workflow')}><GitBranch/>流程示例</button>
    <button onClick={()=>ref.current?.click()}><FileUp/>导入 JSON</button>
    <input hidden type="file" ref={ref} aria-label="导入设计" accept="application/json,.json" onChange={e=>{
     const file=e.target.files?.[0]

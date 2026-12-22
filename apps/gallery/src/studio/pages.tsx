@@ -12,7 +12,7 @@ export const Thumbnail=memo(({board}:{board:Board})=>
   <rect width={board.width} height={board.height} fill={board.background}/>
   {board.layers.filter(n=>!lineage(board,n).some(p=>p.hidden)).map(n=>{
    const box=absolute(board,n)
-   const fill=n.kind==='text'?n.ink:n.fill==='transparent'?'#deddea':n.fill
+   const fill=n.kind==='button'?'#7c63eb':n.kind==='text'?n.ink:n.fill==='transparent'?'#deddea':n.fill
    return <rect key={n.id} x={box.x} y={box.y} width={box.w} height={box.h} rx={n.radius} fill={fill} opacity={n.opacity}/>
   })}
  </svg>)
@@ -21,6 +21,7 @@ type Menu={id?:string;x:number;y:number}
 export function Pages({ed}:{ed:Editor}){
  const {pages}=ed.design
  const [expanded,expand]=useState(true)
+ const [dropIndex,mark]=useState(-1)
  const [editing,edit]=useState('')
  const [menu,show]=useState<Menu>()
  const menuRef=useRef<HTMLDivElement>(null)
@@ -53,11 +54,11 @@ export function Pages({ed}:{ed:Editor}){
    {pages.map(({id,board},i)=>{
     const current=id===ed.pageId
     const title=board.title||'未命名页面'
-    return <div key={id} ref={current?active:null} className="ap-line" data-active={current}
+    return <div key={id} ref={current?active:null} className="ap-line" data-active={current} data-drop={dropIndex===i||undefined} onDragEnd={()=>mark(-1)}
       onContextMenu={e=>{e.preventDefault();show({id,x:e.clientX,y:e.clientY})}}
       draggable={!editing} onDragStart={e=>e.dataTransfer.setData('application/x-arche-page',id)}
-      onDragOver={e=>{if(e.dataTransfer.types.includes('application/x-arche-page'))e.preventDefault()}}
-      onDrop={e=>{const source=e.dataTransfer.getData('application/x-arche-page');if(source){e.preventDefault();ed.movePage(source,i)}}}>
+      onDragOver={e=>{if(e.dataTransfer.types.includes('application/x-arche-page')){e.preventDefault();mark(i)}}}
+      onDrop={e=>{const source=e.dataTransfer.getData('application/x-arche-page');if(source){e.preventDefault();mark(-1);ed.movePage(source,i)}}}>
      {editing===id?<input autoFocus aria-label="页面名称" maxLength={100} defaultValue={board.title}
        onFocus={e=>e.currentTarget.select()}
        onBlur={e=>{if(e.currentTarget.value!==board.title)ed.renamePage(id,e.currentTarget.value);edit('')}}
