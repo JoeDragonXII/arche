@@ -128,7 +128,7 @@ async function demo(){
  await get('.st-paper [data-layer=pulse] [data-renderer]').waitFor()
  await get('.st-save[data-state=已保存]').waitFor()
  assert.equal(await get('input[accept*=image]').count(),0)
- assert.equal(await get('.st-item').count(),catalog.components.length+21)
+ assert.equal(await get('.st-item').count(),catalog.components.length+24)
  assert.deepEqual(await geometry(frames),[[126,170,560,560],[754,170,560,560]])
  assert.equal(await selection.getAttribute("data-selection"),"cover")
  await capture('studio')

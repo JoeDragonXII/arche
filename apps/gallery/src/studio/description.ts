@@ -188,6 +188,28 @@ export function locationText(doc:Board,n:Layer){
  return dimensions(n)+' · X '+round(pos.x)+'  Y '+round(pos.y)
 }
 
+export function sharedRegions(design:DesignDocument){
+ if(design.pages.length<2)return ''
+ const generic=/^(容器|组合|自适应组合)(\s*\d+)?$/
+ const byName=new Map<string,string[]>()
+ for(const {board} of design.pages){
+  const title=board.title.trim()||'未命名页面'
+  const seen=new Set<string>()
+  for(const n of children(board,null)){
+   if(n.hidden||n.kind!=='frame')continue
+   const name=n.name.trim()
+   if(!name||generic.test(name)||seen.has(name))continue
+   seen.add(name)
+   const list=byName.get(name)??[]
+   list.push(title)
+   byName.set(name,list)
+  }
+ }
+ const repeated=Array.from(byName.entries()).filter(([,pages])=>pages.length>=2)
+ if(!repeated.length)return ''
+ return '共用布局提示：以下顶层区域在多个页面重复出现，建议抽为共享组件或 Layout：'+repeated.map(([name,pages])=>name+'（'+pages.join('、')+'）').join('；')+'。'
+}
+
 export function projectPrompt(design:DesignDocument,detail:boolean,sketch:boolean){
  const sections=design.pages.map(({board},index)=>{
   const heading='## '+(index+1)+' · '+(board.title||'未命名页面')
@@ -196,5 +218,5 @@ export function projectPrompt(design:DesignDocument,detail:boolean,sketch:boolea
    :concise(board,sketch)
   return heading+'\n\n'+text
  })
- return ['# '+(design.title||'未命名项目')+' · 前端实现说明',design.brief.trim(),describeLinks(design,detail),...sections].filter(Boolean).join('\n\n')
+ return ['# '+(design.title||'未命名项目')+' · 前端实现说明',design.brief.trim(),sharedRegions(design),describeLinks(design,detail),...sections].filter(Boolean).join('\n\n')
 }

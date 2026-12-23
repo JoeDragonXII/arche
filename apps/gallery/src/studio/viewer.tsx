@@ -1,6 +1,6 @@
 import {ArrowLeft} from 'lucide-react'
 import {Overlay,Player} from './player'
-import {destination,type Link} from './interactions'
+import {actions,destination,type Link} from './interactions'
 import {useLayoutEffect,useState,useRef,type MouseEvent} from 'react'
 import {Scan,MessageSquareText,Pause,Play,X,SquareDashedMousePointer,ChevronRight} from 'lucide-react'
 import {Scene} from './scene'
@@ -12,11 +12,15 @@ import {titleOf} from './catalog'
 import './viewer.css'
 
 type Props={doc:Board|DesignDocument;onClose?:()=>void}
-function Annotations({doc,node,select,goal}:{doc:Board;goal?:string;node?:Layer;select:(id:string)=>void}){
+function Annotations({doc,node,select,goal,links,pageId,pages}:{doc:Board;goal?:string;node?:Layer;select:(id:string)=>void;links:Link[];pageId:string;pages:{id:string;board:Board}[]}){
  const path=node?lineage(doc,node):[]
  const layers=visible(doc)
  const notes=path.filter(n=>n.note||n.required)
  const fx=path.flatMap(n=>motions(n).map(motion=>({label:n.name,motion})))
+ const pageLinks=links.filter(l=>l.page===pageId&&layers.some(n=>n.id===l.layer))
+ const nodeLinks=node?pageLinks.filter(l=>l.layer===node.id):[]
+ const targetName=(l:Link)=>l.target?destination(l.action)?pages.find(p=>p.id===l.target)?.board.title??'':doc.layers.find(n=>n.id===l.target)?.name??'':''
+ const formatLink=(l:Link)=>(l.trigger==='click'?'点击':'悬停')+' → '+actions[l.action]+(targetName(l)?' '+targetName(l):'')+(l.note?.trim()?'（'+l.note.trim()+'）':'')
  return <div className="lv-details" aria-label="设计标注">
   <div className="lv-readout" key={node?.id}>
    {node?<div className="lv-crumbs"><button onClick={()=>select('')}>画板</button>
@@ -31,10 +35,17 @@ function Annotations({doc,node,select,goal}:{doc:Board;goal?:string;node?:Layer;
    {node.text&&<p>{node.text}</p>}
    {look(node)&&<p>{look(node)}</p>}
    {parameters(node)&&<p>{parameters(node)}</p>}
+   {nodeLinks.length>0&&<><b>交互</b>{nodeLinks.map(l=><p key={l.trigger}>{formatLink(l)}</p>)}</>}
    {fx.length>0&&<><b>生效的动效</b>{fx.map(({label,motion},i)=><p key={i}>{label} · {motion}</p>)}</>}
    </>:<>
     {goal&&<div className="lv-callout"><strong>项目目标</strong><p>{goal}</p></div>}
     {doc.brief&&<p>{doc.brief}</p>}
+    {pageLinks.length>0&&<><b>本页交互</b>{pageLinks.map(l=>{
+     const src=doc.layers.find(n=>n.id===l.layer)
+     return <button key={l.layer+l.trigger} className="lv-callout" onClick={()=>select(l.layer)}>
+      <strong>{src?.name||titleOf(src?.kind??'button')}</strong><p>{formatLink(l)}</p>
+     </button>
+    })}</>}
     {layers.filter(n=>n.required).map(n=><button key={n.id} className="lv-callout" onClick={()=>select(n.id)}>
      <strong>{n.name}<em>必须保留</em></strong>{n.note&&<p>{n.note}</p>}
     </button>)}
@@ -106,12 +117,12 @@ export function Viewer({doc:source,onClose}:Props){
    <div className="lv-stage" key={pageId} ref={stage}>
     <div className="lv-paper" style={{width:doc.width*scale,height:doc.height*scale}} onClick={choose} ref={surface}>
      <div style={{width:doc.width,height:doc.height,transform:'scale('+scale+')',transformOrigin:'0 0'}}>
-      {!inspect&&links.length?<Player board={doc} page={pageId} links={links} run={run} paused={paused}/>:<Scene doc={doc} editing={inspect} paused={paused}/>}
+      {!inspect&&links.length?<Player board={doc} page={pageId} links={links} run={run} paused={paused}/>:<Scene doc={doc} editing={inspect} paused={paused} showMarks={inspect}/>}
      </div>
      {box&&<div className="lv-focus" style={{left:box.x*scale,top:box.y*scale,width:box.w*scale,height:box.h*scale}}/>}
     </div>
    </div>
-   {inspect&&<Annotations key={pageId} goal={source.schema===2?source.brief:undefined} doc={doc} node={node} select={select}/>}
+   {inspect&&<Annotations key={pageId} goal={source.schema===2?source.brief:undefined} doc={doc} node={node} select={select} links={links} pageId={pageId} pages={source.schema===2?source.pages:[]}/>}
   </div>
  </div>
 }

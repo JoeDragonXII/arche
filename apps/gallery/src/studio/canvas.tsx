@@ -1,7 +1,7 @@
 import {useEffect,useLayoutEffect,useMemo,useState,useRef,type CSSProperties,type MouseEvent as ReactMouseEvent,type PointerEvent as PointEvent,type DragEvent} from 'react'
 import {flushSync} from 'react-dom'
 import Moveable from 'react-moveable'
-import {Minus,Plus,Scan,Magnet,Maximize2,Copy,ClipboardPaste,Layers,Trash2,Lock,Unlock,EyeOff,Group,Ungroup,ArrowUp,ArrowDown,Frame,Type,SquareMousePointer,Settings} from 'lucide-react'
+import {Minus,Plus,Scan,Magnet,Maximize2,MessageSquare,AlignCenter,Copy,ClipboardPaste,Layers,Trash2,Lock,Unlock,EyeOff,Group,Ungroup,ArrowUp,ArrowDown,Frame,Type,SquareMousePointer,Settings} from 'lucide-react'
 import {withEffect,wrapWidget,type Editor} from './editor'
 import {uid,isEffect,minimum,items,basic} from './catalog'
 import './geometry.css'
@@ -321,7 +321,7 @@ export function Canvas({ed,carrying}:{ed:Editor;carrying:Asset|null}){
   <div ref={paper} className="st-paper" style={{left:x,top:y,width:doc.width*scale,height:doc.height*scale,visibility:size.w?'visible':'hidden'}}>
     <div className="st-caption"><button title="画板属性" onClick={()=>{ed.select([]);ed.inspect('properties');if(innerWidth<=1050)ed.openSide('right')}}>{doc.width} × {doc.height}</button></div>
     <div className="st-render" style={{transform:'scale('+scale+')'}}>
-      <Scene key={ed.epoch} doc={stage} editing sketch={ed.sketch} paused={ed.paused||!!ed.dialog}/>
+      <Scene key={ed.epoch} doc={stage} editing sketch={ed.sketch} paused={ed.paused||!!ed.dialog} showMarks={ed.showMarks}/>
       {editing&&<textarea aria-label="编辑画布文字" className="st-inline" autoFocus maxLength={4000} onFocus={e=>e.target.select()} value={editing.text}
        style={{...scaled(absolute(doc,editing),1),color:ed.sketch?'#2c3044':editing.ink,fontSize:editing.font,fontWeight:editing.weight,textAlign:editing.align,background:ed.sketch?'#ffffff':editing.fill==='transparent'?doc.background:editing.fill}}
        onChange={e=>changeText(e.target.value)} onBlur={()=>ed.writeText('')}
@@ -384,6 +384,7 @@ export function Canvas({ed,carrying}:{ed:Editor;carrying:Asset|null}){
  </section>
   <div className="st-zoom" role="toolbar" aria-label="画布视图">
    <button aria-pressed={ed.snap} title="对齐吸附" aria-label="对齐吸附" onClick={()=>ed.toggleSnap(!ed.snap)}><Magnet/></button>
+   <button aria-pressed={ed.showMarks} title="显示标注与必留序号" aria-label="标注序号" onClick={()=>ed.setShowMarks(!ed.showMarks)}><MessageSquare/></button>
    <i/>
    <button title="缩小" aria-label="缩小画布" onClick={()=>showScale(scale*.8)}><Minus/></button>
    <button className="st-zoom-value" title="原始大小" onClick={()=>showScale(1)}>{Math.round(scale*100)}%</button>
@@ -397,6 +398,7 @@ export function Canvas({ed,carrying}:{ed:Editor;carrying:Asset|null}){
     <button role="menuitem" disabled={!ed.hasClipboard()} onClick={()=>runCtx(()=>ed.paste(ctx.board))}><ClipboardPaste/><span>粘贴</span><kbd>Ctrl+V</kbd></button>
     <button role="menuitem" onClick={()=>runCtx(ed.clone)}><Layers/><span>创建副本</span><kbd>Ctrl+D</kbd></button>
     <hr/>
+    <button role="menuitem" onClick={()=>runCtx(ed.centerOnBoard)}><AlignCenter/><span>居中到画板</span></button>
     {selected&&<>
      <button role="menuitem" disabled={siblings.at(-1)===selected} onClick={()=>runCtx(()=>ed.reorder(selected,1))}><ArrowUp/><span>上移一层</span></button>
      <button role="menuitem" disabled={siblings[0]===selected} onClick={()=>runCtx(()=>ed.reorder(selected,-1))}><ArrowDown/><span>下移一层</span></button>

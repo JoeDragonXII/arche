@@ -1,9 +1,11 @@
-import {memo,useEffect,useRef,useState} from 'react'
-import {ArrowDown,ArrowUp,ChevronDown,ChevronRight,Copy,Ellipsis,FilePlus2,Pencil,Plus,Trash2} from 'lucide-react'
+import {memo,useEffect,useMemo,useRef,useState} from 'react'
+import {ArrowDown,ArrowUp,ChevronDown,ChevronRight,Copy,Ellipsis,FilePlus2,GitBranch,MessageSquare,Pencil,Plus,Smartphone,Trash2} from 'lucide-react'
 import {presetKeys,presets} from './presets'
 import type {Editor} from './editor'
 import type {Board} from './schema'
 import {absolute,lineage} from './tree'
+import {visible} from './description'
+import {validLinks} from './interactions'
 import './pages.css'
 
 const templates=presetKeys.filter(k=>presets[k].page)
@@ -43,6 +45,15 @@ export function Pages({ed}:{ed:Editor}){
  }
  const index=pages.findIndex(p=>p.id===menu?.id)
  const id=menu?.id
+ const stats=useMemo(()=>{
+  const out=new Map<string,number>()
+  for(const l of validLinks(ed.design,true))out.set(l.page,(out.get(l.page)??0)+1)
+  return new Map(pages.map(({id,board})=>{
+   let notes=0
+   for(const n of visible(board))if(n.required||n.note.trim())notes++
+   return [id,{links:out.get(id)??0,notes}]
+  }))
+ },[ed.design,pages])
  return <section className="ap-pages" aria-label="项目页面">
   <div className="ap-line">
    <button className="ap-title" aria-expanded={expanded} onClick={()=>expand(!expanded)}>
@@ -66,9 +77,17 @@ export function Pages({ed}:{ed:Editor}){
         if(e.key==='Escape'){e.currentTarget.value=board.title;e.currentTarget.blur()}
         if(e.key==='Enter')e.currentTarget.blur()
        }}/>:
-      <button className="ap-open" aria-current={current?'page':undefined} title={title} aria-label={'打开页面 '+title}
+      <button className="ap-open" aria-current={current?'page':undefined} title={title+((stats.get(id)?.links||stats.get(id)?.notes)?'（'+(stats.get(id)!.links?stats.get(id)!.links+' 条连线':'')+(stats.get(id)!.links&&stats.get(id)!.notes?' · ':'')+(stats.get(id)!.notes?stats.get(id)!.notes+' 处标注/必留':'')+'）':'')} aria-label={'打开页面 '+title}
        onClick={()=>ed.switchPage(id)} onDoubleClick={()=>edit(id)}>
         <Thumbnail board={board}/><span>{title}</span>
+        {(() => {
+         const st=stats.get(id)
+         if(!st||(!st.links&&!st.notes))return null
+         return <em className="ap-badges" aria-hidden="true">
+          {st.links>0&&<b className="is-link"><GitBranch/>{st.links}</b>}
+          {st.notes>0&&<b><MessageSquare/>{st.notes}</b>}
+         </em>
+        })()}
       </button>}
      <button className="ap-more" aria-label={'页面操作 '+title} title="页面操作" onClick={e=>open(e.currentTarget,id)}><Ellipsis/></button>
     </div>
@@ -80,6 +99,7 @@ export function Pages({ed}:{ed:Editor}){
    {id?<>
     <button onClick={()=>edit(id)}><Pencil/>重命名</button>
     <button onClick={()=>ed.duplicatePage(id)}><Copy/>复制页面</button>
+    {pages[index]&&pages[index].board.width>430&&<button onClick={()=>ed.duplicatePage(id,true)}><Smartphone/>复制为手机版</button>}
     <button disabled={index===0} onClick={()=>ed.movePage(id,index-1)}><ArrowUp/>上移页面</button>
     <button disabled={index===pages.length-1} onClick={()=>ed.movePage(id,index+1)}><ArrowDown/>下移页面</button>
     <button disabled={pages.length===1} onClick={()=>ed.deletePage(id)}><Trash2/>删除页面</button>

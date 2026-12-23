@@ -7,7 +7,7 @@ export const actions={
  toggle:'展开 / 折叠',loading:'加载中',success:'成功',failure:'失败',reset:'还原状态'
 } as const
 export type Action=keyof typeof actions
-export type Link={page:string;layer:string;trigger:'click'|'hover';action:Action;target?:string}
+export type Link={page:string;layer:string;trigger:'click'|'hover';action:Action;target?:string;note?:string}
 export const destination=(a:Action)=>a==='jump'||a==='modal'||a==='drawer'
 export const local=(a:Action)=>!destination(a)&&a!=='back'&&a!=='close'
 export const label=(n:Layer)=>n.kind==='button'&&n.text?n.text:n.name||n.kind
@@ -47,7 +47,8 @@ export function describeLinks(design:DesignDocument,detail=false){
   const board=pages.find(p=>p.id===l.page)!.board
   const name=(id:string)=>label(board.layers.find(n=>n.id===id)!)+(detail?' ['+id+']':'')
   const target=l.target?destination(l.action)?title(l.target):name(l.target):''
-  return '- '+title(l.page)+' / '+name(l.layer)+' · '+(l.trigger==='click'?'点击':'悬停（移开恢复）')+' → '+actions[l.action]+' '+target
+  const note=l.note?.trim()?'（'+l.note.trim()+'）':''
+  return '- '+title(l.page)+' / '+name(l.layer)+' · '+(l.trigger==='click'?'点击':'悬停（移开恢复）')+' → '+actions[l.action]+' '+target+note
  })
  return lines.length?'## 交互流程\n'+lines.join('\n'):''
 }

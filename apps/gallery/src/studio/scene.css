@@ -160,6 +160,8 @@
 .ls-sk-progress span,.ls-sk-progress em{position:relative;z-index:1;font-size:clamp(14px,26cqh,18px);font-weight:600;color:#393e56;font-style:normal;white-space:nowrap}
 .ls-sk-progress em{color:#6d52e8}
 .ls-fx-badge{position:absolute;top:10px;right:10px;z-index:3;pointer-events:none;padding:3px 9px;border-radius:999px;background:#f1edff;border:1px solid #cbbdff;color:#5a41d8;font:600 12px/1.35 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;white-space:nowrap;max-width:calc(100% - 20px);overflow:hidden;text-overflow:ellipsis;box-shadow:0 1px 4px #5a41d814}
+.ls-note-mark{position:absolute;top:5px;right:5px;z-index:4;pointer-events:none;min-width:22px;height:22px;padding:0 5px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;font:700 11px/1 system-ui;font-style:normal;background:#3a3e54;color:#ffffff;box-shadow:0 0 0 2px #ffffff,0 2px 6px #181a3033}
+.ls-note-mark[data-required=true]{background:#6848df}
 @container (aspect-ratio < 1){
  .ls-sk-dock{flex-direction:column}
  .ls-sk-seg{flex-direction:column}

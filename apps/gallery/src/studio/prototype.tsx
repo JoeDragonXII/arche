@@ -1,7 +1,7 @@
 import {useLayoutEffect,useRef,useState,type PointerEvent} from 'react'
 import {ArrowRight,Check,CornerUpLeft,GitBranch,Play,Plus,Redo2,Trash2,Undo2,X} from 'lucide-react'
 import type {Editor} from './editor'
-import {actions,destination,local,label,type Action,type Link} from './interactions'
+import {actions,destination,local,label,validLinks,type Action,type Link} from './interactions'
 import {absolute,lineage} from './tree'
 import {Scene} from './scene'
 import {Thumbnail} from './pages'
@@ -13,10 +13,115 @@ export function FlowButton({ed}:{ed:Editor}){
  return <button className="af-link" title="打开流程视图" onClick={()=>ed.show('flow')}><GitBranch/>设置交互{count?' · '+count:''}</button>
 }
 
+function GlobalFlow({ed,onOpen}:{ed:Editor;onOpen:(id:string)=>void}){
+ const {design}=ed
+ const canvas=useRef<HTMLDivElement>(null)
+ const refs=useRef(new Map<string,HTMLButtonElement>())
+ const [hovered,setHovered]=useState('')
+ const [paths,setPaths]=useState<{key:string;from:string;to:string;d:string;overlay:boolean}[]>([])
+ const cross=validLinks(design).filter(l=>destination(l.action)&&l.target)
+ const pairs=Array.from(new Map(cross.map(l=>[l.page+'->'+l.target+':'+(l.action==='jump'?'j':'o'),{from:l.page,to:l.target!,overlay:l.action!=='jump'}])).values())
+ const inCount=new Map<string,number>(),outCount=new Map<string,number>()
+ for(const l of cross){
+  outCount.set(l.page,(outCount.get(l.page)??0)+1)
+  inCount.set(l.target!,(inCount.get(l.target!)??0)+1)
+ }
+ const isolated=design.pages.filter((p,i)=>i>0&&!(inCount.get(p.id)??0)&&!(outCount.get(p.id)??0))
+ const linkedToHovered=hovered?new Set([hovered,...cross.filter(l=>l.page===hovered).map(l=>l.target!),...cross.filter(l=>l.target===hovered).map(l=>l.page)]):null
+ useLayoutEffect(()=>{
+  const host=canvas.current
+  if(!host)return
+  function measure(){
+   const r=host!.getBoundingClientRect()
+   const next:{key:string;from:string;to:string;d:string;overlay:boolean}[]=[]
+   for(const pair of pairs){
+    const a=refs.current.get(pair.from)?.getBoundingClientRect()
+    const b=refs.current.get(pair.to)?.getBoundingClientRect()
+    if(!a||!b)continue
+    const ax=a.left+a.width/2-r.left,ay=a.top+a.height/2-r.top
+    const bx=b.left+b.width/2-r.left,by=b.top+b.height/2-r.top
+    const dx=bx-ax,dy=by-ay,len=Math.hypot(dx,dy)||1
+    const nx=-dy/len,ny=dx/len
+    const bend=Math.min(48,Math.max(18,len*.16))*(pair.overlay?-1:1)
+    const cx=(ax+bx)/2+nx*bend,cy=(ay+by)/2+ny*bend
+    // Stop cleanly at the target card edge so directional arrowheads stay visible.
+    const tx=bx-cx,ty=by-cy
+    const scaleX=Math.abs(tx)>0.01?(b.width/2+4)/Math.abs(tx):Infinity
+    const scaleY=Math.abs(ty)>0.01?(b.height/2+4)/Math.abs(ty):Infinity
+    const t=Math.min(1,scaleX,scaleY)
+    const ex=bx-tx*t,ey=by-ty*t
+    next.push({key:pair.from+pair.to+pair.overlay,from:pair.from,to:pair.to,d:'M '+ax+' '+ay+' Q '+cx+' '+cy+' '+ex+' '+ey,overlay:pair.overlay})
+   }
+   setPaths(next)
+  }
+  measure()
+  const obs=new ResizeObserver(measure)
+  obs.observe(host)
+  return ()=>obs.disconnect()
+ },[design])
+ return <div className="af-body af-global">
+  <div className="af-work">
+   <div className="af-global-summary">
+    <span>{design.pages.length} 页</span>
+    <span>{cross.length} 条跨页连线</span>
+    {isolated.length>0&&<span className="af-warn">{isolated.length} 个孤立页</span>}
+    <small>实线：跳转页面 · 虚线：弹窗/抽屉 · 悬停聚焦 · 点击编辑</small>
+   </div>
+   <div className="af-global-map" ref={canvas}>
+    <svg className="af-wire af-global-wire" aria-hidden="true">
+     <defs>
+      <marker id="af-arrow-jump" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+       <path d="M 1 1 L 9 5 L 1 9 z" fill="#6848df"/>
+      </marker>
+      <marker id="af-arrow-overlay" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+       <path d="M 1 1 L 9 5 L 1 9 z" fill="#b87a0e"/>
+      </marker>
+     </defs>
+     {paths.map(p=>{
+      const hot=!!hovered&&(p.from===hovered||p.to===hovered)
+      const dim=!!hovered&&!hot
+      return <path key={p.key} d={p.d} data-overlay={p.overlay||undefined} data-hot={hot||undefined} data-dim={dim||undefined} markerEnd={p.overlay?'url(#af-arrow-overlay)':'url(#af-arrow-jump)'}/>
+     })}
+    </svg>
+    {design.pages.map((p,i)=>{
+     const ins=inCount.get(p.id)??0
+     const outs=outCount.get(p.id)??0
+     const lonely=i>0&&!ins&&!outs
+     const dim=!!linkedToHovered&&!linkedToHovered.has(p.id)
+     return <button key={p.id} ref={el=>{if(el)refs.current.set(p.id,el);else refs.current.delete(p.id)}}
+      className="af-page-card" data-active={p.id===ed.pageId||undefined} data-lonely={lonely||undefined} data-dim={dim||undefined}
+      onMouseEnter={()=>setHovered(p.id)} onMouseLeave={()=>setHovered('')}
+      onFocus={()=>setHovered(p.id)} onBlur={()=>setHovered('')}
+      onClick={()=>onOpen(p.id)}>
+      <Thumbnail board={p.board}/>
+      <strong>{i+1} · {p.board.title||'未命名页面'}</strong>
+      <small>{lonely?'孤立页（无连线）':'入 '+ins+' · 出 '+outs}</small>
+     </button>
+    })}
+   </div>
+  </div>
+  <div className="af-routes">
+   <h3>跨页关系 <small>{cross.length}</small></h3>
+   {!cross.length&&<small>暂无跨页跳转、弹窗或抽屉</small>}
+   {cross.map(l=>{
+    const from=design.pages.find(p=>p.id===l.page)
+    const to=design.pages.find(p=>p.id===l.target)
+    const src=from?.board.layers.find(n=>n.id===l.layer)
+    if(!from||!to||!src)return null
+    return <button key={l.page+l.layer+l.trigger} className="af-global-row" onClick={()=>onOpen(l.page)}>
+     <span>{from.board.title} / {label(src)}</span>
+     <small>{actions[l.action]} → {to.board.title}{l.note?.trim()?' · '+l.note.trim():''}</small>
+    </button>
+   })}
+  </div>
+ </div>
+}
+
 type Trigger=Link['trigger']
 export function FlowView({ed}:{ed:Editor}){
  const {design,doc,pageId}=ed
  const modal=useRef<HTMLDialogElement>(null)
+ const [scope,setScope]=useState<'page'|'global'>('page')
  const [trigger,setTrigger]=useState<Trigger>('click')
  const [draft,choose]=useState<Action>()
  const [wire,draw]=useState<{x:number;y:number}>()
@@ -41,18 +146,20 @@ export function FlowView({ed}:{ed:Editor}){
   return ()=>dialog.close()
  },[])
  useLayoutEffect(()=>{
-  const el=card.current!
+  const el=card.current
+  if(!el)return
   measure(el.clientWidth)
   const obs=new ResizeObserver(()=>measure(el.clientWidth))
   obs.observe(el)
   return ()=>obs.disconnect()
- },[])
+ },[scope])
  useLayoutEffect(()=>{
-  const zone=bar.current!
+  const zone=bar.current
+  if(!zone)return
   function update(){
    const a=port.current?.getBoundingClientRect()
    const b=end.current?.getBoundingClientRect()
-   const r=zone.getBoundingClientRect()
+   const r=zone!.getBoundingClientRect()
    if(!a||(!wire&&!b)){setCurve('');return}
    const x=a.left+a.width/2-r.left,y=a.top+a.height/2-r.top
    const tx=(wire?.x??b!.left)-r.left,ty=(wire?.y??(b!.top+b!.height/2))-r.top
@@ -71,7 +178,7 @@ export function FlowView({ed}:{ed:Editor}){
   obs.observe(zone)
   window.addEventListener('scroll',update,true)
   return ()=>{obs.disconnect();window.removeEventListener('scroll',update,true)}
- },[wire,source,current,action,scale,design])
+ },[scope,wire,source,current,action,scale,design])
  function go(id:string,layer?:string,t:Trigger='click'){
   ed.switchPage(id)
   if(layer)ed.select([layer])
@@ -101,6 +208,10 @@ export function FlowView({ed}:{ed:Editor}){
  const parentIds=source?lineage(doc,source).map(n=>n.id):[]
  return <dialog ref={modal} aria-label="流程视图" className="af-dialog" onCancel={close}>
   <header><GitBranch/><strong>流程</strong>
+   <div className="af-scope" role="group" aria-label="流程视图范围">
+    <button aria-pressed={scope==='page'} onClick={()=>setScope('page')}>当前页</button>
+    <button aria-pressed={scope==='global'} onClick={()=>setScope('global')}>全局</button>
+   </div>
    <select aria-label="起始页面" value={pageId} onChange={e=>go(e.target.value)}>
     {design.pages.map((p,i)=><option key={p.id} value={p.id}>{i+1} · {p.board.title}</option>)}
    </select>
@@ -109,7 +220,7 @@ export function FlowView({ed}:{ed:Editor}){
    <button className="af-primary" aria-label="运行流程" onClick={()=>ed.show('preview')}><Play/>预览</button>
    <button aria-label="退出流程" onClick={close}><X/></button>
   </header>
-  <div className="af-body">
+  {scope==='global'?<GlobalFlow ed={ed} onOpen={id=>{go(id);setScope('page')}}/>:<div className="af-body">
    <div className="af-work">
     <div className="af-controls">
      <select aria-label="触发组件" disabled={!source} value={source?.id??''} onChange={e=>{ed.select([e.target.value]);choose(undefined)}}>
@@ -169,16 +280,20 @@ export function FlowView({ed}:{ed:Editor}){
      const to=destination(l.action)?pages.find(p=>p.id===l.target)?.board.title:local(l.action)?label(doc.layers.find(n=>n.id===l.target)!):''
      return <div className="af-row" key={l.layer+l.trigger}>
       <button aria-pressed={l===current} onClick={()=>go(pageId,l.layer,l.trigger)}>
-       <span>{label(from)}</span><small>{l.trigger==='click'?'点击':'悬停'} · {actions[l.action]} {to}</small>
+       <span>{label(from)}</span><small>{l.trigger==='click'?'点击':'悬停'} · {actions[l.action]} {to}{l.note?.trim()?' · '+l.note.trim():''}</small>
       </button>
       <button title="删除交互" aria-label={'删除交互 '+label(from)} onClick={()=>{ed.link(l.layer,l.trigger);choose(undefined)}}><Trash2/></button>
      </div>
     })}
+    {current&&source&&<label className="af-note-field">
+     <span>当前交互说明（可选）</span>
+     <input type="text" aria-label="交互说明" maxLength={400} placeholder="如：未登录先跳转登录页" value={current.note??''} onChange={e=>ed.link(source.id,trigger,current.action,current.target,e.target.value)}/>
+    </label>}
     {!!incoming.length&&<h3>来自其他页</h3>}
     {incoming.map(l=><button key={l.page+':'+l.layer} onClick={()=>go(l.page,l.layer,l.trigger)}>
      <CornerUpLeft/>{design.pages.find(p=>p.id===l.page)?.board.title} · {actions[l.action]}
     </button>)}
    </div>
-  </div>
+  </div>}
  </dialog>
 }

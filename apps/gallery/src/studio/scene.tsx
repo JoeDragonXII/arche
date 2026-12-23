@@ -123,7 +123,7 @@ const Content=memo(Widget)
 
 const opaque=new Set(['MapCard','PhotoMap','PhotoCompare','MetricCard','ActivityHeatmap','QuantumProgress'])
 const primitive=new Set(['frame','text','button','input','media','list'])
-function Surface({n,children,paused,editing,sketch,assets,covered}:RenderOptions&{n:Layer;children:ReactNode;covered:boolean}){
+function Surface({n,children,paused,editing,sketch,assets,covered,mark}:RenderOptions&{n:Layer;children:ReactNode;covered:boolean;mark?:number}){
  const {ParticleGlow:glow,BeamCard:beam,AuroraBackground:sky}=n.effects
  const [hover,setHover]=useState(false)
  const widget=!primitive.has(n.kind)
@@ -151,17 +151,28 @@ function Surface({n,children,paused,editing,sketch,assets,covered}:RenderOptions
  data-divider={n.divider||undefined} data-ghost={ghost||undefined} data-solid={solid||undefined}
  data-orientation={n.h>n.w?'vertical':'horizontal'} data-density={n.w<260?'narrow':'wide'}
  onPointerEnter={()=>sky?.trigger==='hover'&&setHover(true)}
- onPointerLeave={()=>setHover(false)} onFocus={()=>setHover(true)} onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))setHover(false)}}>{content}</div>
+ onPointerLeave={()=>setHover(false)} onFocus={()=>setHover(true)} onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))setHover(false)}}>{content}{mark!=null&&<i className="ls-note-mark" data-required={n.required||undefined} aria-hidden="true">{mark}</i>}</div>
 }
-export function Scene({doc,paused,editing,sketch}:{doc:Board;paused?:boolean;editing?:boolean;sketch?:boolean}){
+export function Scene({doc,paused,editing,sketch,showMarks}:{doc:Board;paused?:boolean;editing?:boolean;sketch?:boolean;showMarks?:boolean}){
  const byParent=new Map<string|null,Layer[]>()
  for(const n of doc.layers){
   if(n.hidden)continue
   if(!byParent.has(n.parent))byParent.set(n.parent,[])
   byParent.get(n.parent)!.push(n)
  }
+ const marks=new Map<string,number>()
+ if(showMarks){
+  let seq=1
+  const walk=(parent:string|null)=>{
+   for(const n of byParent.get(parent)??[]){
+    if(n.required||n.note.trim())marks.set(n.id,seq++)
+    walk(n.id)
+   }
+  }
+  walk(null)
+ }
  function children(parent:string|null):ReactNode{
-  return byParent.get(parent)?.map(n=><Surface key={n.id} n={n} covered={!!n.effects.AuroraBackground?.enabled&&!!byParent.get(n.id)?.some(c=>c.x<=0&&c.y<=0&&c.x+c.w>=n.w&&c.y+c.h>=n.h&&(opaque.has(c.kind)||c.fill!=='transparent'))} paused={paused} assets={doc.assets} editing={editing} sketch={sketch}>{children(n.id)}</Surface>)
+  return byParent.get(parent)?.map(n=><Surface key={n.id} n={n} mark={marks.get(n.id)} covered={!!n.effects.AuroraBackground?.enabled&&!!byParent.get(n.id)?.some(c=>c.x<=0&&c.y<=0&&c.x+c.w>=n.w&&c.y+c.h>=n.h&&(opaque.has(c.kind)||c.fill!=='transparent'))} paused={paused} assets={doc.assets} editing={editing} sketch={sketch}>{children(n.id)}</Surface>)
  }
  return <div className="ls-page" data-editing={!!editing} data-sketch={!!sketch} data-paused={!!paused} style={{width:doc.width,height:doc.height,backgroundColor:doc.background}}>{children(null)}</div>
 }

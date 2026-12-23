@@ -15,6 +15,12 @@ export const recipients={
  已有项目:'沿用目标项目的技术栈、路由、组件和设计规范。保留业务接口与数据流，避免添加重复依赖。下文的技术选型仅作参考。'
 }
 export type Recipient=keyof typeof recipients
+const extraChecks:Record<Recipient,string[]>={
+ 通用:['- [ ] 附运行方式与关键页面截图说明。'],
+ Codex:['- [ ] 按任务最小范围修改，执行项目构建与相关回归检查。'],
+ Gemini:['- [ ] 核对桌面与窄屏排版、关键状态切换及无多余占位文案。'],
+ 已有项目:['- [ ] 确认未破坏既有路由、接口契约与样式作用域。']
+}
 
 // Render a clean, unscaled wireframe. Live widgets, WebGL and editor handles
 // belong to the interactive preview, never to the static layout reference.
@@ -37,8 +43,7 @@ async function wireframe(board:Board){
  }
 }
 
-export async function bundle(doc:Board|DesignDocument,body:string,recipient:Recipient,progress:(text:string)=>void){
- const layout=await designJson(doc)
+export function buildTask(doc:Board|DesignDocument,body:string,recipient:Recipient){
  const pages=doc.schema===2?doc.pages:[{id:'current',board:doc}]
  const active=doc.schema===2?doc.activePageId:'current'
  const links=doc.schema===2?validLinks(doc,true):[]
@@ -56,12 +61,20 @@ export async function bundle(doc:Board|DesignDocument,body:string,recipient:Reci
   '## 验收清单',
   ['- [ ] 对照 '+pages.length+' 个页面检查层级、文案、必留项和自适应布局。',
    '- [ ] 在桌面和手机宽度检查内容遮挡、键盘操作及滚动。',
+   ...extraChecks[recipient],
    ...links.map(l=>{
     const from=pages.find(p=>p.id===l.page)!.board
     const target=destination(l.action)?pages.find(p=>p.id===l.target)?.board.title:from.layers.find(n=>n.id===l.target)?.name
-    return '- [ ] '+from.title+' / '+from.layers.find(n=>n.id===l.layer)!.name+' · '+(l.trigger==='click'?'点击':'悬停')+' → '+actions[l.action]+' '+(target??'')
+    const note=l.note?.trim()?' · '+l.note.trim():''
+    return '- [ ] '+from.title+' / '+from.layers.find(n=>n.id===l.layer)!.name+' · '+(l.trigger==='click'?'点击':'悬停')+' → '+actions[l.action]+' '+(target??'')+note
    })].join('\n')
  ].join('\n\n')
+ return {pages,active,links,lines,task}
+}
+
+export async function bundle(doc:Board|DesignDocument,body:string,recipient:Recipient,progress:(text:string)=>void){
+ const layout=await designJson(doc)
+ const {pages,active,links,lines,task}=buildTask(doc,body,recipient)
  const files:Record<string,Uint8Array>={
   'TASK.md':strToU8(task),
   'layout.json':strToU8(layout),

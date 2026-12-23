@@ -582,6 +582,42 @@ export function Wireframe({ item }: { item: Asset }) {
           <rect x="74" y="54" width="22" height="8" rx="3" fill={A} />
         </Frame>
       );
+    case "listBoard":
+      return (
+        <Frame>
+          <rect x="14" y="10" width="92" height="56" rx="7" fill="#ffffff" stroke={L} strokeWidth="1.4" />
+          <path d="M22 20h28" stroke={S} strokeWidth="2" />
+          <rect x="82" y="15" width="16" height="9" rx="3" fill={A} />
+          <rect x="22" y="28" width="42" height="8" rx="3" fill={F} stroke={L} strokeWidth="1" />
+          <rect x="68" y="28" width="18" height="8" rx="3" fill={F} stroke={L} strokeWidth="1" />
+          <rect x="22" y="40" width="76" height="7" rx="2.5" fill={F} />
+          <rect x="22" y="50" width="76" height="7" rx="2.5" fill={F} />
+        </Frame>
+      );
+    case "detailSplit":
+      return (
+        <Frame>
+          <rect x="14" y="10" width="92" height="56" rx="7" fill="#ffffff" stroke={L} strokeWidth="1.4" />
+          <rect x="20" y="16" width="52" height="22" rx="4" fill={F} stroke={L} strokeWidth="1" />
+          <path d="M20 46h40M20 54h48" stroke={S} strokeWidth="1.8" />
+          <rect x="77" y="16" width="23" height="44" rx="4" fill={F} stroke={L} strokeWidth="1" />
+          <path d="M82 26h13M82 36h13M82 46h10" stroke={A} strokeWidth="1.5" />
+        </Frame>
+      );
+    case "stepWizard":
+      return (
+        <Frame>
+          <rect x="14" y="10" width="92" height="56" rx="7" fill={F} stroke={L} strokeWidth="1.4" />
+          <rect x="26" y="14" width="68" height="48" rx="6" fill="#ffffff" stroke={L} strokeWidth="1.3" />
+          <circle cx="44" cy="24" r="3" fill={A} />
+          <path d="M47 24h10M63 24h10" stroke={L} strokeWidth="1.4" />
+          <circle cx="60" cy="24" r="3" stroke={A} strokeWidth="1.3" fill="#ffffff" />
+          <circle cx="76" cy="24" r="3" stroke={L} strokeWidth="1.3" fill="#ffffff" />
+          <rect x="36" y="32" width="48" height="8" rx="2.5" fill={F} stroke={L} strokeWidth="1" />
+          <rect x="36" y="43" width="48" height="7" rx="2.5" fill={F} stroke={L} strokeWidth="1" />
+          <rect x="64" y="52" width="20" height="7" rx="2.5" fill={A} />
+        </Frame>
+      );
     case "login":
       return (
         <Frame>

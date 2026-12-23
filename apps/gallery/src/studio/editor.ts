@@ -30,6 +30,29 @@ export function wrapWidget(doc:Board,n:Layer,id=uid()){
   fill:'transparent',border:0,radius:0,layout:'wrap',flow:'auto'})
  return {doc:{...doc,layers:doc.layers.flatMap(l=>l===n?[frame,{...n,parent:id,x:0,y:0}]:[l])},frame}
 }
+// Only remap local targets inside the copied subtree. cleanLinks checks page destinations.
+function copiedLinks(links:Link[],page:string,keys:Map<string,string>){
+ return links.flatMap(l=>{
+  const layer=keys.get(l.layer)
+  if(!layer)return []
+  if(!local(l.action))return [{...l,page,layer}]
+  const target=l.target&&keys.get(l.target)
+  return target?[{...l,page,layer,target}]:[]
+ })
+}
+function fitBoard(board:Board){
+ const tops=board.layers.filter(n=>!n.parent&&!n.hidden&&!n.locked)
+ if(!tops.length)return board
+ const box=bounds(board,tops)
+ const pad=Math.min(16,Math.floor(Math.min(board.width,board.height)*.04))
+ const availW=Math.max(40,board.width-pad*2),availH=Math.max(40,board.height-pad*2)
+ const scale=Math.min(1,availW/Math.max(1,box.w),availH/Math.max(1,box.h))
+ const w=round(box.w*scale),h=round(box.h*scale)
+ const x=round(clamp(box.x,pad,Math.max(pad,board.width-pad-w)))
+ const y=round(clamp(box.y,pad,Math.max(pad,board.height-pad-h)))
+ if(scale===1&&x===box.x&&y===box.y)return board
+ return resize(board,tops,{x,y,w,h},true)
+}
 function initialize(input:DesignDocument,cover=false):Snapshot{
  const design={...input,pages:input.pages.map(p=>({...p,board:reflow(p.board)}))}
  const doc=activeBoard(design)
@@ -56,7 +79,8 @@ export function useEditor(initial:{doc:DesignDocument;id:string;warning?:string}
  const [side,openSide]=useState<'left'|'right'|null>(null)
  const [snap,setSnap]=useState(()=>prefs.snap)
  const [scaleChildren,setScaleChildren]=useState(()=>prefs.scaleChildren)
- const clipboard=useRef<{layers:Layer[];roots:string[];offset:number;assets:Board["assets"]}|null>(null)
+ const [showMarks,setShowMarks]=useState(false)
+ const clipboard=useRef<{project:string;links:Link[];sourcePageId:string;layers:Layer[];roots:string[];offset:number;assets:Board["assets"]}|null>(null)
  const pause=(next:boolean)=>{setPaused(next);setPrefs(p=>({...p,paused:next}));writePref('paused',next)}
  const toggleSketch=(next:boolean)=>{setSketch(next);setPrefs(p=>({...p,sketch:next}));writePref('sketch',next)}
  const toggleGrid=(next:boolean)=>{setGrid(next);setPrefs(p=>({...p,grid:next}));writePref('grid',next)}
@@ -142,12 +166,12 @@ export function useEditor(initial:{doc:DesignDocument;id:string;warning?:string}
   }
   redo.current=[]
  }
- function commit(next:Board,ids=current.current.ids,merge?:string,from=current.current){
+ function commit(next:Board,ids=current.current.ids,merge?:string,from=current.current,added:Link[]=[]){
   if(next.layers.length>500){message('当前画布已达到 500 个图层，请另建页面');install(from);return}
   next=reflow(next)
   const before=from.design
   const title=before.pages.length===1&&before.title===from.doc.title?next.title:before.title
-  const design=cleanLinks({...before,title,pages:before.pages.map(p=>p.id===before.activePageId?{...p,board:next}:p)})
+  const design=cleanLinks({...before,title,...(added.length?{links:[...(before.links??[]),...added]}:{}),pages:before.pages.map(p=>p.id===before.activePageId?{...p,board:next}:p)})
   if(next!==from.doc)record(from,design,merge)
   install({design,doc:next,ids})
  }
@@ -171,10 +195,19 @@ export function useEditor(initial:{doc:DesignDocument;id:string;warning?:string}
   record(prev,next,merge)
   focusPage(next)
  }
- function link(layer:string,trigger:Link['trigger'],action?:Link['action'],target?:string){
-  const links=(design.links??[]).filter(l=>l.page!==pageId||l.layer!==layer||l.trigger!==trigger)
-  if(action)links.push({page:pageId,layer,trigger,action,target})
-  editProject({links})
+ function link(layer:string,trigger:Link['trigger'],action?:Link['action'],target?:string,note?:string){
+  const list=design.links??[]
+  const index=list.findIndex(l=>l.page===pageId&&l.layer===layer&&l.trigger===trigger)
+  const existing=index>=0?list[index]:undefined
+  const links=list.slice()
+  if(action){
+   const rawNote=note!==undefined?note:existing?.note
+   const cleanNote=rawNote?rawNote.slice(0,400):undefined
+   const next:Link={page:pageId,layer,trigger,action,target,...(cleanNote&&cleanNote.length?{note:cleanNote}:{})}
+   if(index>=0)links[index]=next
+   else links.push(next)
+  }else if(index>=0)links.splice(index,1)
+  editProject({links},note!==undefined?'link-note-'+pageId+layer+trigger:undefined)
  }
  function metadata(values:Partial<Pick<DesignDocument,'title'|'brief'>>){
   editProject(values,'project-'+Object.keys(values).join())
@@ -198,18 +231,22 @@ export function useEditor(initial:{doc:DesignDocument;id:string;warning?:string}
   if(id===pageId){page({title:value});return}
   editProject({pages:design.pages.map(p=>p.id===id?{...p,board:{...p.board,title:value}}:p)})
  }
- function duplicatePage(id:string){
+ function duplicatePage(id:string,mobile=false){
   const pages=design.pages.slice()
   const i=pages.findIndex(p=>p.id===id)
   if(i<0)return
   const original=pages[i].board
-  const copy={id:uid(),board:{...original,title:original.title.slice(0,97)+' 副本',layers:freshLayers(original.layers)}}
+  const fresh=freshLayers(original.layers)
+  const keys=new Map(original.layers.map((n,idx)=>[n.id,fresh[idx].id]))
+  const base:Board=mobile
+   ?reflow(fitBoard({...original,title:original.title.slice(0,95)+'（手机）',width:390,height:844,layers:fresh}))
+   :{...original,title:original.title.slice(0,97)+' 副本',layers:fresh}
+  const copy={id:uid(),board:base}
   pages.splice(i+1,0,copy)
-  const keys=new Map(original.layers.map((n,i)=>[n.id,copy.board.layers[i].id]))
   const links=design.links??[]
-  const outgoing=links.filter(l=>l.page===id).map(l=>({...l,page:copy.id,layer:keys.get(l.layer)!,
-   target:l.target&&local(l.action)?keys.get(l.target):l.target}))
+  const outgoing=copiedLinks(links.filter(l=>l.page===id),copy.id,keys)
   editProject({pages,activePageId:copy.id,links:[...links,...outgoing]})
+  if(mobile)message('已生成手机版页面（390 × 844）')
  }
  function movePage(id:string,to:number){
   const pages=design.pages.slice()
@@ -283,34 +320,66 @@ export function useEditor(initial:{doc:DesignDocument;id:string;warning?:string}
   const result=duplicate(doc,view.ids)
   if(result.ids.length)commit(result.doc,result.ids)
  }
+ function fitToBoard(){
+  const next=fitBoard(doc)
+  if(next===doc)return
+  commit(next)
+  message('已适配到画板尺寸')
+ }
+ function centerOnBoard(){
+  if(!unlocked.length)return
+  const box=bounds(doc,unlocked)
+  const dx=round((doc.width-box.w)/2-box.x)
+  const dy=round((doc.height-box.h)/2-box.y)
+  if(!dx&&!dy)return
+  const next=translate(doc,unlocked,dx,dy)
+  const freeze=new Set(unlocked.map(n=>find(doc,n.parent)).filter(p=>p?.flow))
+  if(freeze.size){
+   next.layers=next.layers.map(n=>freeze.has(n)?{...n,flow:undefined,flowSize:undefined}:n)
+   message('已居中到画板，所在容器改为自由布局')
+  }
+  commit(next)
+ }
  function copy(){
   if(!unlocked.length)return
   const topIds=unlocked.map(n=>n.id)
-  clipboard.current={layers:structuredClone(subtree(doc,topIds)),roots:topIds,offset:0,assets:compact({...doc,layers:subtree(doc,topIds)}).assets}
+  const layers=subtree(doc,topIds)
+  const included=new Set(layers.map(n=>n.id))
+  const links=(design.links??[]).filter(l=>l.page===pageId&&included.has(l.layer))
+  // Roots may come from different parents. Keep their board coordinates on the clipboard.
+  const roots=layers.map(n=>topIds.includes(n.id)?{...n,...absolute(doc,n)}:n)
+  clipboard.current={project,links,sourcePageId:pageId,layers:structuredClone(roots),roots:topIds,offset:0,assets:compact({...doc,layers}).assets}
   message('已复制 '+topIds.length+' 项')
  }
  function paste(at?:XY){
   const clip=clipboard.current
   if(!clip||!clip.layers.length)return
-  clip.offset+=24
+  const samePage=clip.project===project&&clip.sourcePageId===pageId
+  const offset=at?0:samePage?(clip.offset+=24):0
   const keys=new Map(clip.layers.map(n=>[n.id,uid()]))
   const topSet=new Set(clip.roots)
   const targetParent=at?frameAt(doc,at):selected&&topSet.has(selected.id)?find(doc,selected.parent):selected?.kind==='frame'&&!selected.divider&&!isLocked(doc,selected)?selected:undefined
-  const origin=targetParent?absolute(doc,targetParent):{x:0,y:0}
+  const origin=targetParent?absolute(doc,targetParent):{x:0,y:0,w:doc.width,h:doc.height}
   const topNodes=clip.layers.filter(n=>topSet.has(n.id))
   const minX=Math.min(...topNodes.map(n=>n.x)),minY=Math.min(...topNodes.map(n=>n.y))
+  const maxX=Math.max(...topNodes.map(n=>n.x+n.w)),maxY=Math.max(...topNodes.map(n=>n.y+n.h))
+  const groupW=maxX-minX,groupH=maxY-minY
+  const baseX=at?at.x-origin.x:samePage?minX-origin.x+offset:clamp(minX-origin.x,0,Math.max(0,origin.w-groupW))
+  const baseY=at?at.y-origin.y:samePage?minY-origin.y+offset:clamp(minY-origin.y,0,Math.max(0,origin.h-groupH))
   const copies=clip.layers.map(n=>{
    const isTop=topSet.has(n.id)
    const id=keys.get(n.id)!
    const parent=isTop?(targetParent?.id??null):(n.parent?keys.get(n.parent)??null:null)
    if(!isTop)return {...structuredClone(n),id,parent}
-   const x=at?round(at.x-origin.x+(n.x-minX)):round(n.x+clip.offset)
-   const y=at?round(at.y-origin.y+(n.y-minY)):round(n.y+clip.offset)
+   const x=round(baseX+(n.x-minX))
+   const y=round(baseY+(n.y-minY))
    return {...structuredClone(n),id,parent,slot:undefined,x,y}
   })
   const nextIds=clip.roots.map(id=>keys.get(id)!)
   const nextDoc={...doc,assets:{...clip.assets,...doc.assets},layers:[...doc.layers,...copies]}
-  commit(targetParent?.flow?reflow(nextDoc):nextDoc,nextIds)
+  const links=clip.project===project?copiedLinks(clip.links,pageId,keys):[]
+  commit(nextDoc,nextIds,undefined,current.current,links)
+  if(!samePage)message('已跨页粘贴 '+nextIds.length+' 项')
  }
  function discard(){if(unlocked.length)commit(remove(doc,view.ids),[])}
  function bundle(){
@@ -501,8 +570,8 @@ export function useEditor(initial:{doc:DesignDocument;id:string;warning?:string}
   }catch(err){issue(err)}
  }
  return {doc,project,design,pageId,views,link,metadata,switchPage,newPage,renamePage,duplicatePage,movePage,deletePage,blocks,canSaveBlock,saveBlock,renameBlock,deleteBlock,previewAdd,ids:view.ids,nodes,unlocked,selected,current,undo:()=>history(true),redo:()=>history(false),canUndo:!!undo.current.length,canRedo:!!redo.current.length,
-  commit,start,change,end,select,toggleSelection,dragging,tool,selectTool,dialog,show,toast,message,issue,status,paused,pause,sketch,toggleSketch,grid,toggleGrid,prefs,updatePref,restorePrefs,panel,setPanel,inspector,inspect,editText,writeText,epoch,fitRequest,fit:()=>fit(x=>x+1),side,openSide,snap,toggleSnap,scaleChildren,toggleScale,
-  update,page,setBox,arrange,nudge,clone,copy,paste,hasClipboard:()=>!!clipboard.current?.layers.length,discard,bundle,pack,split,reorder,nest,attachment,add,openProject}
+  commit,start,change,end,select,toggleSelection,dragging,tool,selectTool,dialog,show,toast,message,issue,status,paused,pause,sketch,toggleSketch,grid,toggleGrid,prefs,updatePref,restorePrefs,panel,setPanel,inspector,inspect,editText,writeText,epoch,fitRequest,fit:()=>fit(x=>x+1),side,openSide,snap,toggleSnap,scaleChildren,toggleScale,showMarks,setShowMarks,
+  update,page,setBox,arrange,centerOnBoard,fitToBoard,nudge,clone,copy,paste,hasClipboard:()=>!!clipboard.current?.layers.length,discard,bundle,pack,split,reorder,nest,attachment,add,openProject}
 }
 export type Editor=ReturnType<typeof useEditor>
 
