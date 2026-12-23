@@ -37,8 +37,7 @@ async function wireframe(board:Board){
  }
 }
 
-export async function bundle(doc:Board|DesignDocument,body:string,recipient:Recipient,progress:(text:string)=>void){
- const layout=await designJson(doc)
+export function buildTask(doc:Board|DesignDocument,body:string,recipient:Recipient){
  const pages=doc.schema===2?doc.pages:[{id:'current',board:doc}]
  const active=doc.schema===2?doc.activePageId:'current'
  const links=doc.schema===2?validLinks(doc,true):[]
@@ -62,6 +61,12 @@ export async function bundle(doc:Board|DesignDocument,body:string,recipient:Reci
     return '- [ ] '+from.title+' / '+from.layers.find(n=>n.id===l.layer)!.name+' · '+(l.trigger==='click'?'点击':'悬停')+' → '+actions[l.action]+' '+(target??'')
    })].join('\n')
  ].join('\n\n')
+ return {pages,active,links,lines,task}
+}
+
+export async function bundle(doc:Board|DesignDocument,body:string,recipient:Recipient,progress:(text:string)=>void){
+ const layout=await designJson(doc)
+ const {pages,active,links,lines,task}=buildTask(doc,body,recipient)
  const files:Record<string,Uint8Array>={
   'TASK.md':strToU8(task),
   'layout.json':strToU8(layout),

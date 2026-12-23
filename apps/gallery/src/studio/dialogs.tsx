@@ -1,5 +1,6 @@
-import {bundle,recipients,type Recipient} from './bundle'
-import {PackageOpen} from 'lucide-react'
+import {buildTask,bundle,recipients,type Recipient} from './bundle'
+import {summarizeHandoff} from './handoff-audit'
+import {AlertCircle,PackageOpen} from 'lucide-react'
 import {useEffect,useMemo,useRef,useState} from 'react'
 import {GitBranch,Check,Copy,Download,FileJson,FileText,FileUp,PanelsTopLeft,Plus,SquareCode,Trash2,X} from 'lucide-react'
 import {deleteDraft,listDrafts,type Summary} from './storage'
@@ -53,7 +54,10 @@ function Handoff({ed,wait,busy}:{ed:Editor;wait:(b:boolean)=>void;busy:boolean})
   :detail?prompt(doc):concise(doc,sketch),[doc,detail,sketch])
  const body=edits[key]??generated
  const [recipient,setRecipient]=useState<Recipient>('通用')
+ const [showTask,setShowTask]=useState(false)
  const [progress,report]=useState('')
+ const summary=useMemo(()=>summarizeHandoff(doc),[doc])
+ const taskText=useMemo(()=>showTask?buildTask(doc,body,recipient).task:'',[showTask,doc,body,recipient])
  async function pack(){
   wait(true);report('准备中…')
   try{await bundle(doc,body,recipient,report)}
@@ -62,8 +66,9 @@ function Handoff({ed,wait,busy}:{ed:Editor;wait:(b:boolean)=>void;busy:boolean})
  }
  const [copied,check]=useState(false)
  const ref=useRef<HTMLTextAreaElement>(null)
+ const activeText=showTask?taskText:body
  async function copy(){
-  try{await navigator.clipboard.writeText(body);check(true)}
+  try{await navigator.clipboard.writeText(activeText);check(true)}
   catch{ref.current?.select();ed.message('已选中指令，按 Ctrl+C 复制')}
  }
  async function output(format:'html'|'json'){
@@ -87,16 +92,30 @@ function Handoff({ed,wait,busy}:{ed:Editor;wait:(b:boolean)=>void;busy:boolean})
     <PackageOpen/><span aria-live="polite">{progress||'下载 AI 任务包'}</span><small>ZIP</small>
    </button>
   </div>
+  <div className="st-handoff-meta" aria-label="任务包摘要">
+   <div className="st-handoff-stats">
+    <span><strong>{summary.pageCount}</strong>页</span>
+    <span><strong>{summary.layerCount}</strong>图层</span>
+    <span><strong>{summary.requiredCount}</strong>必留</span>
+    <span><strong>{summary.noteCount}</strong>标注</span>
+    {whole&&<span><strong>{summary.linkCount}</strong>连线</span>}
+   </div>
+   <div className="st-handoff-files">{summary.packageFiles.map(file=><code key={file}>{file}</code>)}</div>
+  </div>
+  {summary.hints.length>0&&<div className="st-handoff-hints" role="note" aria-label="交付提醒">
+   {summary.hints.map(hint=><div key={hint}><AlertCircle aria-hidden="true"/><span>{hint}</span></div>)}
+  </div>}
   <div className="st-deliver">
    <button disabled={busy} onClick={()=>output('html')} aria-label="下载动态 HTML"><SquareCode/><span>动态 HTML<small>离线预览</small></span><Download/></button>
    <button disabled={busy} onClick={()=>output('json')} aria-label="下载设计文件"><FileJson/><span>设计 JSON<small>可再编辑</small></span><Download/></button>
   </div>
-  <div className="st-copy-title"><h3>AI 指令</h3>
+  <div className="st-copy-title"><h3>{showTask?'TASK.md 预览':'AI 指令'}</h3>
+   <button className="st-detail-switch" disabled={busy} aria-label="完整 TASK.md" aria-pressed={showTask} onClick={()=>{setShowTask(!showTask);check(false)}}>TASK.md</button>
    <button className="st-detail-switch" disabled={busy} aria-label="详细参数" aria-pressed={detail} onClick={()=>{expand(!detail);check(false)}}>详细参数</button>
-   <button title="下载 Markdown" aria-label="下载 Markdown" onClick={()=>download(doc.title,'md',body)}><FileText/>.md</button>
+   <button title="下载 Markdown" aria-label="下载 Markdown" onClick={()=>download(doc.title,'md',activeText)}><FileText/>.md</button>
    <button className="st-primary" onClick={copy} aria-label="复制 AI 指令">{copied?<Check/>:<Copy/>}{copied?'已复制':'复制指令'}</button>
   </div>
-  <textarea readOnly={busy} className="st-prompt" aria-label="AI 指令" ref={ref} value={body} spellCheck={false} onChange={e=>{setEdits({...edits,[key]:e.target.value});check(false)}}/>
+  <textarea readOnly={busy||showTask} className="st-prompt" aria-label="AI 指令" ref={ref} value={activeText} spellCheck={false} onChange={e=>{if(!showTask){setEdits({...edits,[key]:e.target.value});check(false)}}}/>
  </>
 }
 const keys=[
