@@ -1,6 +1,6 @@
 import {photoUrl} from '../previews'
 import {readDesign,single,type DesignDocument,type SavedBlock} from './document'
-import {readBoard,assetIds,type Board} from './schema'
+import {readBoard,type Board} from './schema'
 import {example} from './catalog'
 
 type Draft={id:string;doc:DesignDocument|Board;updated:number}
@@ -59,11 +59,20 @@ export async function initialDraft(){
  return {...exampleDraft(),updated:0}
 }
 export function usedAssets(doc:Board){
- return new Set(doc.layers.flatMap(assetIds))
+ const ids=new Set<string>()
+ for(const n of doc.layers){
+  const {images,points}=n.props
+  if(images?.length)for(const id of images)if(id)ids.add(id)
+  if(points?.length)for(const pt of points)if(pt.image)ids.add(pt.image)
+ }
+ return ids
 }
 export function compact(doc:Board){
- const keys=usedAssets(doc)
- return {...doc,assets:Object.fromEntries(Object.entries(doc.assets).filter(([id])=>keys.has(id)))}
+ const keys=Object.keys(doc.assets)
+ if(!keys.length)return doc
+ const used=usedAssets(doc)
+ if(keys.every(id=>used.has(id)))return doc
+ return {...doc,assets:Object.fromEntries(keys.filter(id=>used.has(id)).map(id=>[id,doc.assets[id]]))}
 }
 let pending=Promise.resolve()
 let lastSaved:DesignDocument|undefined
@@ -148,12 +157,20 @@ function loadBuiltinAsset(id:string){
  return task
 }
 export async function portable(doc:Board){
- const out=compact(doc)
- await Promise.all([...usedAssets(out)].map(async id=>{
-  if(out.assets[id])return
-  out.assets[id]=await loadBuiltinAsset(id)
- }))
- return readBoard(out)
+ const used=usedAssets(doc)
+ const existing=Object.keys(doc.assets)
+ if(!used.size&&!existing.length)return doc
+ const missing=[...used].filter(id=>!doc.assets[id])
+ const needsCompact=existing.some(id=>!used.has(id))
+ if(!missing.length&&!needsCompact)return doc
+ const assets=needsCompact
+  ?Object.fromEntries(existing.filter(id=>used.has(id)).map(id=>[id,doc.assets[id]]))
+  :{...doc.assets}
+ if(missing.length){
+  await Promise.all(missing.map(async id=>{assets[id]=await loadBuiltinAsset(id)}))
+  return readBoard({...doc,assets})
+ }
+ return {...doc,assets}
 }
 export async function importDesign(file:File){
  if(file.size>MAX_IMPORT_BYTES)throw Error('设计文件超过 25 MB 上限')

@@ -41,15 +41,21 @@ async function sketchBlob(node:HTMLElement,board:Board,ratio:number){
  foreign.append(wrapper)
  svg.append(foreign)
  const image=new Image()
- image.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(svg))
- await image.decode()
  const canvas=document.createElement('canvas')
- canvas.width=Math.round(width*ratio)
- canvas.height=Math.round(height*ratio)
- const ctx=canvas.getContext('2d')
- if(!ctx)throw Error('无法创建预览画布')
- ctx.drawImage(image,0,0,canvas.width,canvas.height)
- return new Promise<Blob>((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(Error('PNG 编码失败'))))
+ try{
+  image.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(svg))
+  await image.decode()
+  canvas.width=Math.round(width*ratio)
+  canvas.height=Math.round(height*ratio)
+  const ctx=canvas.getContext('2d')
+  if(!ctx)throw Error('无法创建预览画布')
+  ctx.drawImage(image,0,0,canvas.width,canvas.height)
+  return await new Promise<Blob>((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(Error('PNG 编码失败'))))
+ }finally{
+  canvas.width=0
+  canvas.height=0
+  image.src=''
+ }
 }
 
 // Render a clean, unscaled wireframe. Live widgets, WebGL and editor handles

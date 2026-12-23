@@ -26,4 +26,6 @@
 .st-studio .st-dialog .st-handoff-hints button{min-height:20px;height:20px;padding:0 6px;font-size:11px;border-radius:5px;color:#7a5612;background:#fff;border:1px solid #e6d1a1;flex:none;white-space:nowrap}
 .st-studio .st-dialog .st-handoff-hints button:hover{background:#ffefd0;color:#5f420a}
 .st-copy-title{flex-wrap:wrap}
+.st-prompt-deferred{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:10px;padding:16px;color:var(--muted);font-size:12.5px;line-height:1.55;min-height:110px}
+.st-studio .st-dialog .st-prompt-deferred button{border:1px solid var(--rule);background:#fff;padding:0 12px;color:#2f3247}
 @media(max-width:425px){.st-handoff-meta{padding:8px 9px}.st-handoff-hints{padding:6px 8px;font-size:11px}}

@@ -50,17 +50,21 @@ function Handoff({ed,wait,busy}:{ed:Editor;wait:(b:boolean)=>void;busy:boolean})
  const [detail,expand]=useState(false)
  const [edits,setEdits]=useState<Record<string,string>>({})
  const key=(whole?'project':'page')+(detail?'Long':'Short')
- const generated=useMemo(()=>doc.schema===2?projectPrompt(doc,detail,sketch)
-  :detail?prompt(doc):concise(doc,sketch),[doc,detail,sketch])
- const body=edits[key]??generated
+ const summary=useMemo(()=>summarizeHandoff(doc),[doc])
+ const large=summary.layerCount>2000
+ const [showPrompt,setShowPrompt]=useState(false)
  const [recipient,setRecipient]=useState<Recipient>('通用')
  const [showTask,setShowTask]=useState(false)
  const [progress,report]=useState('')
- const summary=useMemo(()=>summarizeHandoff(doc),[doc])
+ const computePrompt=()=>doc.schema===2?projectPrompt(doc,detail,sketch):detail?prompt(doc):concise(doc,sketch)
+ const renderPrompt=!large||showPrompt||showTask||edits[key]!==undefined
+ const generated=useMemo(()=>renderPrompt?computePrompt():'',[doc,detail,sketch,renderPrompt])
+ const body=edits[key]??generated
  const taskText=useMemo(()=>showTask?buildTask(doc,body,recipient).task:'',[showTask,doc,body,recipient])
+ const resolveBody=()=>edits[key]??(generated||computePrompt())
  async function pack(){
   wait(true);report('准备中…')
-  try{await bundle(doc,body,recipient,report)}
+  try{await bundle(doc,resolveBody(),recipient,report)}
   catch(e){ed.issue(e)}
   finally{wait(false);report('')}
  }
@@ -68,8 +72,9 @@ function Handoff({ed,wait,busy}:{ed:Editor;wait:(b:boolean)=>void;busy:boolean})
  const ref=useRef<HTMLTextAreaElement>(null)
  const activeText=showTask?taskText:body
  async function copy(){
-  try{await navigator.clipboard.writeText(activeText);check(true)}
-  catch{ref.current?.select();ed.message('已选中指令，按 Ctrl+C 复制')}
+  const text=showTask?buildTask(doc,resolveBody(),recipient).task:resolveBody()
+  try{await navigator.clipboard.writeText(text);check(true)}
+  catch{setShowPrompt(true);requestAnimationFrame(()=>ref.current?.select());ed.message('已选中指令，按 Ctrl+C 复制')}
  }
  async function output(format:'html'|'json'){
   wait(true)
@@ -123,10 +128,13 @@ function Handoff({ed,wait,busy}:{ed:Editor;wait:(b:boolean)=>void;busy:boolean})
   <div className="st-copy-title"><h3>{showTask?'TASK.md 预览':'AI 指令'}</h3>
    <button className="st-detail-switch" disabled={busy} aria-label="完整 TASK.md" aria-pressed={showTask} onClick={()=>{setShowTask(!showTask);check(false)}}>TASK.md</button>
    <button className="st-detail-switch" disabled={busy} aria-label="详细参数" aria-pressed={detail} onClick={()=>{expand(!detail);check(false)}}>详细参数</button>
-   <button title="下载 Markdown" aria-label="下载 Markdown" onClick={()=>download(doc.title,'md',activeText)}><FileText/>.md</button>
+   <button title="下载 Markdown" aria-label="下载 Markdown" onClick={()=>download(doc.title,'md',showTask?buildTask(doc,resolveBody(),recipient).task:resolveBody())}><FileText/>.md</button>
    <button className="st-primary" onClick={copy} aria-label="复制 AI 指令">{copied?<Check/>:<Copy/>}{copied?'已复制':'复制指令'}</button>
   </div>
-  <textarea readOnly={busy||showTask} className="st-prompt" aria-label="AI 指令" ref={ref} value={activeText} spellCheck={false} onChange={e=>{if(!showTask){setEdits({...edits,[key]:e.target.value});check(false)}}}/>
+  {!renderPrompt?<div className="st-prompt st-prompt-deferred" aria-label="AI 指令">
+   <span>项目含 {summary.layerCount.toLocaleString()} 个图层，已延迟渲染大文本预览以保持流畅。可直接导出文件、复制指令，或按需展开预览。</span>
+   <button type="button" disabled={busy} onClick={()=>setShowPrompt(true)}>加载文本预览</button>
+  </div>:<textarea readOnly={busy||showTask} className="st-prompt" aria-label="AI 指令" ref={ref} value={activeText} spellCheck={false} onChange={e=>{if(!showTask){setEdits({...edits,[key]:e.target.value});check(false)}}}/>}
  </>
 }
 const keys=[
