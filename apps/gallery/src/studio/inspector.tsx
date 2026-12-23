@@ -83,7 +83,7 @@ export function SelectionActions({ed}:{ed:Editor}){
 }
 
 function FlowDirection({ed,n}:{ed:Editor;n:Layer}){
- const column=vertical(n)
+ const column=vertical(n,ed.doc)
  function apply(flow:NonNullable<Layer['flow']>){
    const box=n.flowSize??n
    const swap=!n.layout&&flow!=='auto'&&column!==(flow==='column')

@@ -103,11 +103,17 @@ function Handoff({ed,wait,busy}:{ed:Editor;wait:(b:boolean)=>void;busy:boolean})
    <div className="st-handoff-files">{summary.packageFiles.map(file=><code key={file}>{file}</code>)}</div>
   </div>
   {summary.hints.length>0&&<div className="st-handoff-hints" role="note" aria-label="交付提醒">
-   {summary.hints.map(hint=><div key={hint}>
+   {summary.hints.map(({text:hint,action})=><div key={hint}>
     <AlertCircle aria-hidden="true"/>
     <span>{hint}</span>
-    {hint.startsWith('项目目标为空')&&<button type="button" onClick={()=>ed.show('project')}>去填写</button>}
-    {hint.startsWith('页面目标为空')&&<button type="button" onClick={()=>{ed.show(null);requestAnimationFrame(()=>document.querySelector<HTMLTextAreaElement>('textarea[aria-label="页面给 AI 的说明"]')?.focus())}}>去填写</button>}
+    {action==='project'&&<button type="button" onClick={()=>ed.show('project')}>去填写</button>}
+    {action==='page'&&<button type="button" onClick={()=>{
+     ed.select([])
+     ed.show(null)
+     const narrow=innerWidth<=1050
+     if(narrow){ed.inspect('notes');ed.openSide('right')}
+     requestAnimationFrame(()=>document.querySelector<HTMLTextAreaElement>(narrow?'textarea[aria-label="设计意图"]':'textarea[aria-label="页面给 AI 的说明"]')?.focus())
+    }}>去填写</button>}
    </div>)}
   </div>}
   <div className="st-deliver">

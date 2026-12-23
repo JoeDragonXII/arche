@@ -10,7 +10,7 @@ export interface HandoffSummary {
  noteCount:number
  linkCount:number
  packageFiles:string[]
- hints:string[]
+ hints:{text:string;action?:'project'|'page'}[]
 }
 
 export function summarizeHandoff(doc:Board|DesignDocument):HandoffSummary{
@@ -39,10 +39,10 @@ export function summarizeHandoff(doc:Board|DesignDocument):HandoffSummary{
   'preview.png',
   ...(pages.length>1?['pages/ ('+(pages.length-1)+' 张)']:[])
  ]
- const hints:string[]=[]
- if(!doc.brief.trim())hints.push(doc.schema===2?'项目目标为空，建议补充整体背景与验收重点':'页面目标为空，建议在画板说明中补充设计意图')
- if(unnamed.length)hints.push(unnamed.join('、')+'尚未命名，AI 会使用占位标题')
- if(empty.length)hints.push(empty.join('、')+'暂无可见图层')
- if(layerCount>0&&requiredCount===0&&noteCount===0)hints.push('暂无「必留」或交付标注，AI 将按结构自由发挥')
+ const hints:HandoffSummary['hints']=[]
+ if(!doc.brief.trim())hints.push({text:doc.schema===2?'项目目标为空，建议补充整体背景与验收重点':'页面目标为空，建议在画板说明中补充设计意图',action:doc.schema===2?'project':'page'})
+ if(unnamed.length)hints.push({text:unnamed.join('、')+'尚未命名，AI 会使用占位标题'})
+ if(empty.length)hints.push({text:empty.join('、')+'暂无可见图层'})
+ if(layerCount>0&&requiredCount===0&&noteCount===0)hints.push({text:'暂无「必留」或交付标注，AI 将按结构自由发挥'})
  return {pageCount:pages.length,layerCount,requiredCount,noteCount,linkCount:links.length,packageFiles,hints}
 }

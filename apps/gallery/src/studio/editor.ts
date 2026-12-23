@@ -1,3 +1,4 @@
+import {fitBoard} from './fit'
 import {workflowExample} from './templates'
 import {cleanLinks,local,type Link} from './interactions'
 import {useEffect,useRef,useState} from 'react'
@@ -30,6 +31,16 @@ export function wrapWidget(doc:Board,n:Layer,id=uid()){
   fill:'transparent',border:0,radius:0,layout:'wrap',flow:'auto'})
  return {doc:{...doc,layers:doc.layers.flatMap(l=>l===n?[frame,{...n,parent:id,x:0,y:0}]:[l])},frame}
 }
+// Walk forward in 24px steps, then use the space before the first copy.
+function pasteAxis(value:number,limit:number,count:number){
+ if(limit<=0)return 0
+ const start=clamp(value,0,limit)
+ const forward=Math.floor((limit-start)/24)
+ const backward=Math.floor(start/24)
+ const step=count%(forward+backward+1)
+ if(!forward&&!backward&&count)return count%2?(start>limit/2?0:limit):start
+ return start+24*(step<=forward?step:forward-step)
+}
 // Only remap local targets inside the copied subtree. cleanLinks checks page destinations.
 function copiedLinks(links:Link[],page:string,keys:Map<string,string>){
  return links.flatMap(l=>{
@@ -39,19 +50,6 @@ function copiedLinks(links:Link[],page:string,keys:Map<string,string>){
   const target=l.target&&keys.get(l.target)
   return target?[{...l,page,layer,target}]:[]
  })
-}
-function fitBoard(board:Board){
- const tops=board.layers.filter(n=>!n.parent&&!n.hidden&&!n.locked)
- if(!tops.length)return board
- const box=bounds(board,tops)
- const pad=Math.min(16,Math.floor(Math.min(board.width,board.height)*.04))
- const availW=Math.max(40,board.width-pad*2),availH=Math.max(40,board.height-pad*2)
- const scale=Math.min(1,availW/Math.max(1,box.w),availH/Math.max(1,box.h))
- const w=round(box.w*scale),h=round(box.h*scale)
- const x=round(clamp(box.x,pad,Math.max(pad,board.width-pad-w)))
- const y=round(clamp(box.y,pad,Math.max(pad,board.height-pad-h)))
- if(scale===1&&x===box.x&&y===box.y)return board
- return resize(board,tops,{x,y,w,h},true)
 }
 function initialize(input:DesignDocument,cover=false):Snapshot{
  const design={...input,pages:input.pages.map(p=>({...p,board:reflow(p.board)}))}
@@ -80,7 +78,7 @@ export function useEditor(initial:{doc:DesignDocument;id:string;warning?:string}
  const [snap,setSnap]=useState(()=>prefs.snap)
  const [scaleChildren,setScaleChildren]=useState(()=>prefs.scaleChildren)
  const [showMarks,setShowMarks]=useState(false)
- const clipboard=useRef<{project:string;links:Link[];sourcePageId:string;layers:Layer[];roots:string[];offset:number;assets:Board["assets"]}|null>(null)
+ const clipboard=useRef<{project:string;links:Link[];sourcePageId:string;layers:Layer[];roots:string[];pastes:Map<string,{count:number;ids:string[]}>;assets:Board["assets"]}|null>(null)
  const pause=(next:boolean)=>{setPaused(next);setPrefs(p=>({...p,paused:next}));writePref('paused',next)}
  const toggleSketch=(next:boolean)=>{setSketch(next);setPrefs(p=>({...p,sketch:next}));writePref('sketch',next)}
  const toggleGrid=(next:boolean)=>{setGrid(next);setPrefs(p=>({...p,grid:next}));writePref('grid',next)}
@@ -239,7 +237,7 @@ export function useEditor(initial:{doc:DesignDocument;id:string;warning?:string}
   const fresh=freshLayers(original.layers)
   const keys=new Map(original.layers.map((n,idx)=>[n.id,fresh[idx].id]))
   const base:Board=mobile
-   ?reflow(fitBoard({...original,title:original.title.slice(0,95)+'（手机）',width:390,height:844,layers:fresh}))
+   ?fitBoard({...original,title:original.title.slice(0,95)+'（手机）',width:390,height:844,layers:fresh})
    :{...original,title:original.title.slice(0,97)+' 副本',layers:fresh}
   const copy={id:uid(),board:base}
   pages.splice(i+1,0,copy)
@@ -326,19 +324,22 @@ export function useEditor(initial:{doc:DesignDocument;id:string;warning?:string}
   commit(next)
   message('已适配到画板尺寸')
  }
- function centerOnBoard(){
+ function center(board:boolean){
   if(!unlocked.length)return
+  const parent=board?undefined:find(doc,unlocked[0].parent)
+  const area=parent?absolute(doc,parent):{x:0,y:0,w:doc.width,h:doc.height}
   const box=bounds(doc,unlocked)
-  const dx=round((doc.width-box.w)/2-box.x)
-  const dy=round((doc.height-box.h)/2-box.y)
-  if(!dx&&!dy)return
-  const next=translate(doc,unlocked,dx,dy)
-  const freeze=new Set(unlocked.map(n=>find(doc,n.parent)).filter(p=>p?.flow))
-  if(freeze.size){
-   next.layers=next.layers.map(n=>freeze.has(n)?{...n,flow:undefined,flowSize:undefined}:n)
-   message('已居中到画板，所在容器改为自由布局')
+  const dx=round(area.x+(area.w-box.w)/2-box.x)
+  const dy=round(area.y+(area.h-box.h)/2-box.y)
+  let next=doc
+  if(board){
+   for(const n of unlocked)if(n.parent)next=reparent(next,n,undefined)
+  }else if(parent?.flow){
+   next={...doc,layers:doc.layers.map(n=>n===parent?{...n,flow:undefined,flowSize:undefined}:n)}
+   message('已居中，父容器改为自由布局')
   }
-  commit(next)
+  if(dx||dy)next=translate(next,roots(next,view.ids),dx,dy)
+  if(next!==doc)commit(next)
  }
  function copy(){
   if(!unlocked.length)return
@@ -348,24 +349,26 @@ export function useEditor(initial:{doc:DesignDocument;id:string;warning?:string}
   const links=(design.links??[]).filter(l=>l.page===pageId&&included.has(l.layer))
   // Roots may come from different parents. Keep their board coordinates on the clipboard.
   const roots=layers.map(n=>topIds.includes(n.id)?{...n,...absolute(doc,n)}:n)
-  clipboard.current={project,links,sourcePageId:pageId,layers:structuredClone(roots),roots:topIds,offset:0,assets:compact({...doc,layers}).assets}
+  clipboard.current={project,links,sourcePageId:pageId,layers:structuredClone(roots),roots:topIds,pastes:new Map(),assets:compact({...doc,layers}).assets}
   message('已复制 '+topIds.length+' 项')
  }
  function paste(at?:XY){
   const clip=clipboard.current
   if(!clip||!clip.layers.length)return
   const samePage=clip.project===project&&clip.sourcePageId===pageId
-  const offset=at?0:samePage?(clip.offset+=24):0
+  const destination=project+':'+pageId
+  const previous=clip.pastes.get(destination)
+  const count=previous?.count??(samePage?1:0)
   const keys=new Map(clip.layers.map(n=>[n.id,uid()]))
   const topSet=new Set(clip.roots)
-  const targetParent=at?frameAt(doc,at):selected&&topSet.has(selected.id)?find(doc,selected.parent):selected?.kind==='frame'&&!selected.divider&&!isLocked(doc,selected)?selected:undefined
+  const targetParent=at?frameAt(doc,at):selected&&((samePage&&topSet.has(selected.id))||previous?.ids.includes(selected.id))?find(doc,selected.parent):selected?.kind==='frame'&&!selected.divider&&!isLocked(doc,selected)?selected:undefined
   const origin=targetParent?absolute(doc,targetParent):{x:0,y:0,w:doc.width,h:doc.height}
   const topNodes=clip.layers.filter(n=>topSet.has(n.id))
   const minX=Math.min(...topNodes.map(n=>n.x)),minY=Math.min(...topNodes.map(n=>n.y))
   const maxX=Math.max(...topNodes.map(n=>n.x+n.w)),maxY=Math.max(...topNodes.map(n=>n.y+n.h))
   const groupW=maxX-minX,groupH=maxY-minY
-  const baseX=at?at.x-origin.x:samePage?minX-origin.x+offset:clamp(minX-origin.x,0,Math.max(0,origin.w-groupW))
-  const baseY=at?at.y-origin.y:samePage?minY-origin.y+offset:clamp(minY-origin.y,0,Math.max(0,origin.h-groupH))
+  const baseX=at?at.x-origin.x:pasteAxis(minX-origin.x,origin.w-groupW,count)
+  const baseY=at?at.y-origin.y:pasteAxis(minY-origin.y,origin.h-groupH,count)
   const copies=clip.layers.map(n=>{
    const isTop=topSet.has(n.id)
    const id=keys.get(n.id)!
@@ -379,6 +382,8 @@ export function useEditor(initial:{doc:DesignDocument;id:string;warning?:string}
   const nextDoc={...doc,assets:{...clip.assets,...doc.assets},layers:[...doc.layers,...copies]}
   const links=clip.project===project?copiedLinks(clip.links,pageId,keys):[]
   commit(nextDoc,nextIds,undefined,current.current,links)
+  if(current.current.doc.layers.length!==nextDoc.layers.length||nextDoc.layers.length>500)return
+  if(!at)clip.pastes.set(destination,{count:count+1,ids:nextIds})
   if(!samePage)message('已跨页粘贴 '+nextIds.length+' 项')
  }
  function discard(){if(unlocked.length)commit(remove(doc,view.ids),[])}
@@ -571,7 +576,7 @@ export function useEditor(initial:{doc:DesignDocument;id:string;warning?:string}
  }
  return {doc,project,design,pageId,views,link,metadata,switchPage,newPage,renamePage,duplicatePage,movePage,deletePage,blocks,canSaveBlock,saveBlock,renameBlock,deleteBlock,previewAdd,ids:view.ids,nodes,unlocked,selected,current,undo:()=>history(true),redo:()=>history(false),canUndo:!!undo.current.length,canRedo:!!redo.current.length,
   commit,start,change,end,select,toggleSelection,dragging,tool,selectTool,dialog,show,toast,message,issue,status,paused,pause,sketch,toggleSketch,grid,toggleGrid,prefs,updatePref,restorePrefs,panel,setPanel,inspector,inspect,editText,writeText,epoch,fitRequest,fit:()=>fit(x=>x+1),side,openSide,snap,toggleSnap,scaleChildren,toggleScale,showMarks,setShowMarks,
-  update,page,setBox,arrange,centerOnBoard,fitToBoard,nudge,clone,copy,paste,hasClipboard:()=>!!clipboard.current?.layers.length,discard,bundle,pack,split,reorder,nest,attachment,add,openProject}
+  update,page,setBox,arrange,center,fitToBoard,nudge,clone,copy,paste,hasClipboard:()=>!!clipboard.current?.layers.length,discard,bundle,pack,split,reorder,nest,attachment,add,openProject}
 }
 export type Editor=ReturnType<typeof useEditor>
 

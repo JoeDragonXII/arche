@@ -13,8 +13,8 @@ const label=(n:Layer)=>n.name||titleOf(n.kind)
 const place=(a:Rect)=>'X '+round(a.x)+' Y '+round(a.y)
 export const dimensions=(n:Rect)=>round(n.w)+' × '+round(n.h)+' px'
 const pct=(n:number)=>round(n*100)+'%'
-function flowText(n:Layer){
- const direction=vertical(n)?'竖排':'横排'
+function flowText(n:Layer,doc?:Board){
+ const direction=vertical(n,doc)?'竖排':'横排'
  if(n.layout&&n.flow==='auto')return (n.layout==='wrap'?'按可用宽度自动换行，窄高时单列':'随宽度和内容重排，窄屏改为纵向')+'，不足时撑高，间距 '+(n.gap??(n.layout==='wrap'?12:'自动'))+(n.gap!=null||n.layout==='wrap'?' px':'')
  return (n.layout?'容器':'工具栏')+(n.flow==='auto'?'随宽高自动切换横竖，当前':'固定')+direction+'，按顺序排列，交叉轴居中，保持控件原尺寸'
 }
@@ -50,10 +50,10 @@ export function motions(n:Layer){
  }
  return output
 }
-export function parameters(n:Layer){
+export function parameters(n:Layer,doc?:Board){
  const p=n.props
  const info:string[]=[]
- if(n.flow)info.push(flowText(n))
+ if(n.flow)info.push(flowText(n,doc))
  if(['FloatingDock','ShortcutBar','SegmentedControl'].includes(n.kind)&&n.props.vertical==null)info.push('随宽高自动切换横竖')
  if(n.divider)info.push('分隔线与排列方向垂直')
  if(n.spacerBefore)info.push('横排时在此项前留弹性间距')
@@ -119,7 +119,7 @@ export function concise(doc:Board,sketch=false){
   for(const n of children(doc,parent)){
    if(n.hidden)continue
    const details:string[]=[]
-   if(n.flow)details.push(flowText(n))
+   if(n.flow)details.push(flowText(n,doc))
    if(['FloatingDock','ShortcutBar','SegmentedControl'].includes(n.kind)&&n.props.vertical==null)details.push('随宽高自动切换横竖')
    if(n.divider)details.push('随工具栏换向')
    if(n.text)details.push(JSON.stringify(n.text))
@@ -172,7 +172,7 @@ export function prompt(doc:Board,embedded=false){
    const base=['frame','text','button','input','media','list'].includes(n.kind)
    const parts=[label(n)+'（'+titleOf(n.kind)+(base?'':' '+n.kind)+'）',dimensions(n),'位置 '+place(n)]
    lines.push(indent+'- '+parts.join(' · '))
-   const details=[n.text?'文案 '+JSON.stringify(n.text):'',look(n),parameters(n),...motions(n),n.note&&!n.required?'备注 '+n.note:'',n.flow?'':relationships(doc,n.id)]
+   const details=[n.text?'文案 '+JSON.stringify(n.text):'',look(n),parameters(n,doc),...motions(n),n.note&&!n.required?'备注 '+n.note:'',n.flow?'':relationships(doc,n.id)]
    for(const line of details)if(line)lines.push(indent+'  - '+line.replaceAll('\n','\n'+indent+'    '))
    describe(n.id,depth+1)
   }
