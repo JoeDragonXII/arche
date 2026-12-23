@@ -33,7 +33,7 @@
   - 跨页复制/粘贴支持撤销/重做，粘贴后图层 ID 全局唯一。
 
 ### V0.6.2 · 全局流程可视（一眼看清页面关系）
-- **状态**：待启动
+- **状态**：已完成（待 Codex 回归校验与 PR 合并）
 - **目标**：补齐「流程视图只能看单页出站/入站」的盲区，让多页原型交付更可靠。
 - **涉及文件**：`prototype.tsx`、`prototype.css`、`interactions.ts`、`document.ts`、`description.ts`、`bundle.tsx`
 - **具体改动（Gemini 主导）**：

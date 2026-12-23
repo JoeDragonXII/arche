@@ -58,7 +58,8 @@ export function buildTask(doc:Board|DesignDocument,body:string,recipient:Recipie
    ...links.map(l=>{
     const from=pages.find(p=>p.id===l.page)!.board
     const target=destination(l.action)?pages.find(p=>p.id===l.target)?.board.title:from.layers.find(n=>n.id===l.target)?.name
-    return '- [ ] '+from.title+' / '+from.layers.find(n=>n.id===l.layer)!.name+' · '+(l.trigger==='click'?'点击':'悬停')+' → '+actions[l.action]+' '+(target??'')
+    const note=l.note?.trim()?' · '+l.note.trim():''
+    return '- [ ] '+from.title+' / '+from.layers.find(n=>n.id===l.layer)!.name+' · '+(l.trigger==='click'?'点击':'悬停')+' → '+actions[l.action]+' '+(target??'')+note
    })].join('\n')
  ].join('\n\n')
  return {pages,active,links,lines,task}

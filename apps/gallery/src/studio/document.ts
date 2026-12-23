@@ -25,7 +25,8 @@ export function activeBoard(design:DesignDocument){
 const id=z.string().regex(/^[a-z0-9_-]{1,81}$/i)
 const link=z.strictObject({
  page:id,layer:id,trigger:z.enum(['click','hover']),
- action:z.enum(Object.keys(actions) as [Link['action'],...Link['action'][]]),target:id.optional()
+ action:z.enum(Object.keys(actions) as [Link['action'],...Link['action'][]]),target:id.optional(),
+ note:z.string().max(400).optional()
 })
 const envelope=z.strictObject({
  schema:z.literal(2),id,links:z.array(link).optional(),title:z.string().max(100),brief:z.string().max(4000),

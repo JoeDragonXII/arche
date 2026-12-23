@@ -172,10 +172,19 @@ export function useEditor(initial:{doc:DesignDocument;id:string;warning?:string}
   record(prev,next,merge)
   focusPage(next)
  }
- function link(layer:string,trigger:Link['trigger'],action?:Link['action'],target?:string){
-  const links=(design.links??[]).filter(l=>l.page!==pageId||l.layer!==layer||l.trigger!==trigger)
-  if(action)links.push({page:pageId,layer,trigger,action,target})
-  editProject({links})
+ function link(layer:string,trigger:Link['trigger'],action?:Link['action'],target?:string,note?:string){
+  const list=design.links??[]
+  const index=list.findIndex(l=>l.page===pageId&&l.layer===layer&&l.trigger===trigger)
+  const existing=index>=0?list[index]:undefined
+  const links=list.slice()
+  if(action){
+   const rawNote=note!==undefined?note:existing?.note
+   const cleanNote=rawNote?rawNote.slice(0,400):undefined
+   const next:Link={page:pageId,layer,trigger,action,target,...(cleanNote&&cleanNote.length?{note:cleanNote}:{})}
+   if(index>=0)links[index]=next
+   else links.push(next)
+  }else if(index>=0)links.splice(index,1)
+  editProject({links},note!==undefined?'link-note-'+pageId+layer+trigger:undefined)
  }
  function metadata(values:Partial<Pick<DesignDocument,'title'|'brief'>>){
   editProject(values,'project-'+Object.keys(values).join())
