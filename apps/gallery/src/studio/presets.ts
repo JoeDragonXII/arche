@@ -1,4 +1,4 @@
-import {buildAdminPage,buildLoginPage,buildSettingsPage} from './templates'
+import {buildAdminPage,buildDetailPage,buildListPage,buildLoginPage,buildSettingsPage,buildWizardPage} from './templates'
 import { blank, effectDefaults, example, layer, titleOf, uid } from "./catalog";
 import {
   absolute,
@@ -665,6 +665,9 @@ export const presets = {
     ),
   ),
   admin: home("管理后台",buildAdminPage),
+  listBoard: home("列表工作台",buildListPage),
+  detailSplit: home("详情分栏",buildDetailPage),
+  stepWizard: home("分步表单",buildWizardPage),
   settings: home("设置页",buildSettingsPage),
   login: home("登录页",buildLoginPage),
   studio: home("创作首页", studioHome),

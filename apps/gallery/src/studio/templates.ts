@@ -775,3 +775,69 @@ export function workflowExample(id:string):DesignDocument {
  return {schema:2,id,title:'工作台原型',brief:'从首页进入后台，在侧栏切换设置，使用抽屉新建项目。',activePageId:'home',
   pages:Object.entries(boards).map(([id,board])=>({id,board})),links}
 }
+
+export function buildListPage(): Board {
+ const header=group('顶部标题栏',1312,68,{x:64,y:40,radius:14,note:'页面标题与主操作入口。'},p=>[
+  layer('text',{parent:p,name:'页面标题',x:24,y:16,w:240,h:36,text:'项目列表',font:24,weight:700,ink:SKETCH_INK}),
+  layer('text',{parent:p,name:'统计说明',x:272,y:22,w:180,h:24,text:'共 24 条记录',font:14,ink:SKETCH_MUTED}),
+  layer('button',{parent:p,name:'新建条目',x:1168,y:14,w:120,h:40,text:'新建项目',icon:'plus',fill:SKETCH_ACCENT,ink:'#ffffff',radius:10,font:14,required:true})
+ ])
+ const toolbar=group('搜索与筛选栏',1312,64,{x:64,y:124,radius:14,note:'关键字搜索、状态筛选与导出操作。'},p=>[
+  layer('input',{parent:p,name:'搜索框',x:16,y:12,w:360,h:40,text:'搜索名称或负责人…',fill:SKETCH_SOFT,stroke:SKETCH_STROKE,border:1,radius:10,font:14,ink:SKETCH_MUTED}),
+  layer('button',{parent:p,name:'状态筛选',x:392,y:12,w:116,h:40,text:'全部状态',icon:'filter',fill:SKETCH_BG,stroke:SKETCH_STROKE,border:1,radius:10,font:14,ink:SKETCH_INK}),
+  layer('button',{parent:p,name:'时间筛选',x:520,y:12,w:116,h:40,text:'近 30 天',fill:SKETCH_BG,stroke:SKETCH_STROKE,border:1,radius:10,font:14,ink:SKETCH_INK}),
+  layer('button',{parent:p,name:'重置筛选',x:1192,y:12,w:104,h:40,text:'重置',fill:'transparent',ink:SKETCH_MUTED,radius:10,font:14})
+ ])
+ const table=group('数据列表区',1312,540,{x:64,y:204,radius:16,note:'支持空状态、加载态与点击行进入详情页。',required:true},p=>[
+  layer('text',{parent:p,name:'列表表头',x:24,y:18,w:1264,h:28,text:'名称 / 状态 / 负责人 / 更新时间',font:13,weight:600,ink:SKETCH_MUTED}),
+  layer('list',{parent:p,name:'条目列表',x:20,y:52,w:1272,h:468,fill:SKETCH_BG,radius:10,font:14,ink:SKETCH_INK,
+   props:{options:['官网改版 · 进行中 · 林舟 · 2 分钟前','设计规范同步 · 待评审 · 许安 · 1 小时前','移动端适配 · 已完成 · 陈默 · 昨天','权限中心重构 · 进行中 · 周宁 · 3 天前']}})
+ ])
+ const pager=group('底部分页栏',1312,56,{x:64,y:760,radius:14,note:'翻页与每页条数切换。'},p=>[
+  layer('text',{parent:p,name:'页码说明',x:24,y:16,w:200,h:24,text:'第 1 / 4 页',font:13,ink:SKETCH_MUTED}),
+  layer('button',{parent:p,name:'上一页',x:1084,y:10,w:96,h:36,text:'上一页',fill:SKETCH_SOFT,ink:SKETCH_INK,radius:9,font:13}),
+  layer('button',{parent:p,name:'下一页',x:1192,y:10,w:96,h:36,text:'下一页',fill:SKETCH_ACCENT,ink:'#ffffff',radius:9,font:13})
+ ])
+ return {...blank(),title:'列表工作台',brief:'搜索筛选栏 + 数据列表（含空状态/加载态）+ 底部分页条，适合后台管理与内容检索页。',background:'#f8f9fd',layers:[...header,...toolbar,...table,...pager]}
+}
+
+export function buildDetailPage(): Board {
+ const bar=group('详情顶栏',1312,68,{x:64,y:40,radius:14,note:'返回列表入口与当前对象的主次操作。'},p=>[
+  layer('button',{parent:p,name:'返回列表',x:16,y:14,w:96,h:40,text:'返回',icon:'left',fill:SKETCH_SOFT,ink:SKETCH_INK,radius:10,font:14}),
+  layer('text',{parent:p,name:'对象标题',x:128,y:16,w:520,h:36,text:'太初官网改版方案',font:22,weight:700,ink:SKETCH_INK}),
+  layer('button',{parent:p,name:'编辑按钮',x:1060,y:14,w:104,h:40,text:'编辑',fill:SKETCH_BG,stroke:SKETCH_STROKE,border:1,radius:10,font:14,ink:SKETCH_INK}),
+  layer('button',{parent:p,name:'分享按钮',x:1176,y:14,w:116,h:40,text:'分享',icon:'share',fill:SKETCH_ACCENT,ink:'#ffffff',radius:10,font:14,required:true})
+ ])
+ const main=group('主内容区',864,688,{x:64,y:128,radius:16,note:'核心展示内容、封面图占位与正文说明；窄屏自动铺满。',required:true},p=>[
+  layer('media',{parent:p,name:'封面图占位',x:28,y:28,w:808,h:320,text:'封面 / 演示图区域',radius:12,fill:SKETCH_SOFT,stroke:SKETCH_STROKE,border:1,font:15,ink:SKETCH_MUTED}),
+  layer('text',{parent:p,name:'内容小节标题',x:28,y:372,w:320,h:30,text:'方案概述与目标',font:18,weight:700,ink:SKETCH_INK}),
+  layer('text',{parent:p,name:'正文占位',x:28,y:414,w:808,h:112,text:'在此补充核心业务背景、页面信息架构及交互约束说明，保持段落清晰易读。',font:15,ink:SKETCH_MUTED}),
+  layer('list',{parent:p,name:'关联记录',x:28,y:538,w:808,h:124,fill:SKETCH_BG,radius:10,font:14,ink:SKETCH_INK,
+   props:{options:['原型稿 v0.6 · 已提交评审','交互走查清单 · 3 项待确认']}})
+ ])
+ const side=group('右侧信息栏',424,688,{x:952,y:128,radius:16,note:'状态属性、负责人信息与最近动态；窄屏堆叠至主内容下方。'},p=>[
+  layer('text',{parent:p,name:'属性标题',x:24,y:24,w:160,h:28,text:'基本信息',font:16,weight:700,ink:SKETCH_INK}),
+  layer('list',{parent:p,name:'属性明细',x:24,y:64,w:376,h:216,fill:SKETCH_BG,radius:10,font:14,ink:SKETCH_INK,
+   props:{options:['状态 · 进行中','负责人 · 林舟','优先级 · 高','更新时间 · 2026-12-23']}}),
+  layer('text',{parent:p,name:'动态标题',x:24,y:308,w:160,h:28,text:'最近动态',font:16,weight:700,ink:SKETCH_INK}),
+  layer('list',{parent:p,name:'动态时间线',x:24,y:348,w:376,h:308,fill:SKETCH_BG,radius:10,font:14,ink:SKETCH_INK,
+   props:{options:['林舟 更新了页面标注 · 10 分钟前','许安 评论：建议合并筛选入口 · 1 小时前','陈默 完成了窄屏验收 · 昨天']}})
+ ])
+ return {...blank(),title:'详情分栏',brief:'左主内容 + 右侧属性与动态栏，适合工单、文档、方案或资源详情页。',background:'#f8f9fd',layers:[...bar,...main,...side]}
+}
+
+export function buildWizardPage(): Board {
+ const card=group('分步向导卡片',760,640,{x:340,y:130,radius:20,note:'居中向导卡片：步骤条 + 当前步表单 + 上/下一步操作栏。',required:true},p=>[
+  layer('text',{parent:p,name:'向导标题',x:44,y:36,w:420,h:36,text:'创建新项目',font:24,weight:700,ink:SKETCH_INK}),
+  layer('text',{parent:p,name:'步骤指示',x:44,y:86,w:672,h:36,text:'① 基本信息   ———   ② 成员与权限   ———   ③ 确认创建',font:14,weight:600,ink:SKETCH_ACCENT,align:'center'}),
+  layer('text',{parent:p,name:'名称标签',x:44,y:152,w:240,h:24,text:'项目名称',font:14,weight:600,ink:SKETCH_INK}),
+  layer('input',{parent:p,name:'项目名称输入',x:44,y:184,w:672,h:48,text:'例如：客户端工作台改版',fill:SKETCH_SOFT,stroke:SKETCH_STROKE,border:1,radius:12,font:15,ink:SKETCH_MUTED}),
+  layer('text',{parent:p,name:'标识标签',x:44,y:258,w:240,h:24,text:'项目简称',font:14,weight:600,ink:SKETCH_INK}),
+  layer('input',{parent:p,name:'项目简称输入',x:44,y:290,w:672,h:48,text:'例如：arche-web',fill:SKETCH_SOFT,stroke:SKETCH_STROKE,border:1,radius:12,font:15,ink:SKETCH_MUTED}),
+  layer('text',{parent:p,name:'描述标签',x:44,y:364,w:240,h:24,text:'目标说明（可选）',font:14,weight:600,ink:SKETCH_INK}),
+  layer('input',{parent:p,name:'目标说明输入',x:44,y:396,w:672,h:108,text:'简述交付目标与关键约束…',fill:SKETCH_SOFT,stroke:SKETCH_STROKE,border:1,radius:12,font:15,ink:SKETCH_MUTED}),
+  layer('button',{parent:p,name:'上一步按钮',x:44,y:552,w:120,h:46,text:'取消',fill:SKETCH_SOFT,ink:SKETCH_INK,radius:12,font:15}),
+  layer('button',{parent:p,name:'下一步按钮',x:572,y:552,w:144,h:46,text:'下一步',icon:'arrow',fill:SKETCH_ACCENT,ink:'#ffffff',radius:12,font:15,required:true})
+ ])
+ return {...blank(),title:'分步表单',brief:'居中分步向导表单，校验当前步必填项后允许进入下一步，支持保存草稿与返回修改。',background:'#f8f9fd',layers:card}
+}

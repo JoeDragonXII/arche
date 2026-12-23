@@ -50,7 +50,7 @@
   - 填写的连线说明同时出现在 `TASK.md` 验收项与 `interactions.json`。
 
 ### V0.6.3 · AI 交付回环与高频模板（开箱即用）
-- **状态**：待启动
+- **状态**：已完成（待 Codex 回归校验与 PR 合并）
 - **目标**：让常见业务页面能 30 秒起稿，让 AI 拿到的任务包更贴合实现场景。
 - **涉及文件**：`templates.ts`、`presets.ts`、`bundle.tsx`、`dialogs.tsx`、`handoff-audit.ts`、`README.md`
 - **具体改动（Gemini 主导）**：
