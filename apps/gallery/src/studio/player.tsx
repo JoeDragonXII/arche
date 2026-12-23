@@ -1,4 +1,4 @@
-import {useLayoutEffect,useMemo,useRef,useState,type MouseEvent} from 'react'
+import {useEffect,useLayoutEffect,useMemo,useRef,useState,type MouseEvent} from 'react'
 import {X} from 'lucide-react'
 import type {Board} from './schema'
 import {Scene} from './scene'
@@ -17,10 +17,13 @@ function change(prev:Feedback,link:Link){
 export function Player({board,page,links,paused,run}:Playback){
  const [feedback,setFeedback]=useState<Feedback>({})
  const [hover,setHover]=useState<Link>()
+ const [hint,setHint]=useState(false)
+ const hintTimer=useRef<number>(0)
  const active=useMemo(()=>links.filter(l=>l.page===page),[links,page])
  const state=hover?change(feedback,hover):feedback
  const doc=present(board,state)
  const root=useRef<HTMLDivElement>(null)
+ useEffect(()=>()=>{window.clearTimeout(hintTimer.current)},[])
  useLayoutEffect(()=>{
   const nodes=root.current!.querySelectorAll<HTMLElement>('[data-layer]')
   for(const n of nodes){
@@ -52,12 +55,19 @@ export function Player({board,page,links,paused,run}:Playback){
  }
  function click(e:MouseEvent){
   const link=locate(e.target,'click')
-  if(!link)return
+  if(!link){
+   if(active.some(l=>l.trigger==='click')){
+    window.clearTimeout(hintTimer.current)
+    setHint(true)
+    hintTimer.current=window.setTimeout(()=>setHint(false),650)
+   }
+   return
+  }
   e.preventDefault();e.stopPropagation()
   if(local(link.action))setFeedback(prev=>change(prev,link))
   else run(link)
  }
- return <div ref={root} onClickCapture={click}
+ return <div ref={root} data-hint={hint||undefined} onClickCapture={click}
   onMouseOver={e=>setHover(locate(e.target,'hover'))} onMouseLeave={()=>setHover(undefined)}
   onFocus={e=>setHover(locate(e.target,'hover'))}
   onBlur={e=>setHover(locate(e.relatedTarget,'hover'))}

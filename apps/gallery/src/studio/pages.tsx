@@ -1,5 +1,5 @@
 import {memo,useEffect,useMemo,useRef,useState} from 'react'
-import {ArrowDown,ArrowUp,ChevronDown,ChevronRight,Copy,Ellipsis,FilePlus2,GitBranch,MessageSquare,Pencil,Plus,Trash2} from 'lucide-react'
+import {ArrowDown,ArrowUp,ChevronDown,ChevronRight,Copy,Ellipsis,FilePlus2,GitBranch,MessageSquare,Pencil,Plus,Smartphone,Trash2} from 'lucide-react'
 import {presetKeys,presets} from './presets'
 import type {Editor} from './editor'
 import type {Board} from './schema'
@@ -99,6 +99,7 @@ export function Pages({ed}:{ed:Editor}){
    {id?<>
     <button onClick={()=>edit(id)}><Pencil/>重命名</button>
     <button onClick={()=>ed.duplicatePage(id)}><Copy/>复制页面</button>
+    {pages[index]&&pages[index].board.width>430&&<button onClick={()=>ed.duplicatePage(id,true)}><Smartphone/>复制为手机版</button>}
     <button disabled={index===0} onClick={()=>ed.movePage(id,index-1)}><ArrowUp/>上移页面</button>
     <button disabled={index===pages.length-1} onClick={()=>ed.movePage(id,index+1)}><ArrowDown/>下移页面</button>
     <button disabled={pages.length===1} onClick={()=>ed.deletePage(id)}><Trash2/>删除页面</button>

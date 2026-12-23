@@ -34,7 +34,7 @@ function Projects({ed}:{ed:Editor}){
    {recent.map(entry=><div className="st-recent-row" key={entry.id}>
     <button onClick={()=>entry.id===ed.project?ed.show(null):ed.openProject('saved',entry.id)}>
      <FileJson/><strong>{(entry.id===ed.project?ed.design.title:entry.title)||'未命名设计'}</strong>{entry.id===ed.project&&<Check/>}
-     <span>{entry.width} × {entry.height}</span>
+     <span>{((entry.id===ed.project?ed.design.pages.length:entry.pages)>1?(entry.id===ed.project?ed.design.pages.length:entry.pages)+' 页 · ':'')}{entry.width} × {entry.height}</span>
      <time>{new Date(entry.updated).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}</time>
     </button>
     {entry.id!==ed.project&&<button className="st-recent-del" title="删除草稿" aria-label="删除草稿" onClick={()=>{void deleteDraft(entry.id).then(()=>list(items=>items.filter(x=>x.id!==entry.id)),ed.issue)}}><Trash2/></button>}

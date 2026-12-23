@@ -30,6 +30,19 @@ export function wrapWidget(doc:Board,n:Layer,id=uid()){
   fill:'transparent',border:0,radius:0,layout:'wrap',flow:'auto'})
  return {doc:{...doc,layers:doc.layers.flatMap(l=>l===n?[frame,{...n,parent:id,x:0,y:0}]:[l])},frame}
 }
+function fitBoard(board:Board){
+ const tops=board.layers.filter(n=>!n.parent&&!n.hidden&&!n.locked)
+ if(!tops.length)return board
+ const box=bounds(board,tops)
+ const pad=Math.min(16,Math.floor(Math.min(board.width,board.height)*.04))
+ const availW=Math.max(40,board.width-pad*2),availH=Math.max(40,board.height-pad*2)
+ const scale=Math.min(1,availW/Math.max(1,box.w),availH/Math.max(1,box.h))
+ const w=round(box.w*scale),h=round(box.h*scale)
+ const x=round(clamp(box.x,pad,Math.max(pad,board.width-pad-w)))
+ const y=round(clamp(box.y,pad,Math.max(pad,board.height-pad-h)))
+ if(scale===1&&x===box.x&&y===box.y)return board
+ return resize(board,tops,{x,y,w,h},true)
+}
 function initialize(input:DesignDocument,cover=false):Snapshot{
  const design={...input,pages:input.pages.map(p=>({...p,board:reflow(p.board)}))}
  const doc=activeBoard(design)
@@ -208,18 +221,23 @@ export function useEditor(initial:{doc:DesignDocument;id:string;warning?:string}
   if(id===pageId){page({title:value});return}
   editProject({pages:design.pages.map(p=>p.id===id?{...p,board:{...p.board,title:value}}:p)})
  }
- function duplicatePage(id:string){
+ function duplicatePage(id:string,mobile=false){
   const pages=design.pages.slice()
   const i=pages.findIndex(p=>p.id===id)
   if(i<0)return
   const original=pages[i].board
-  const copy={id:uid(),board:{...original,title:original.title.slice(0,97)+' 副本',layers:freshLayers(original.layers)}}
+  const fresh=freshLayers(original.layers)
+  const keys=new Map(original.layers.map((n,idx)=>[n.id,fresh[idx].id]))
+  const base:Board=mobile
+   ?reflow(fitBoard({...original,title:original.title.slice(0,95)+'（手机）',width:390,height:844,layers:fresh}))
+   :{...original,title:original.title.slice(0,97)+' 副本',layers:fresh}
+  const copy={id:uid(),board:base}
   pages.splice(i+1,0,copy)
-  const keys=new Map(original.layers.map((n,i)=>[n.id,copy.board.layers[i].id]))
   const links=design.links??[]
   const outgoing=links.filter(l=>l.page===id).map(l=>({...l,page:copy.id,layer:keys.get(l.layer)!,
    target:l.target&&local(l.action)?keys.get(l.target):l.target}))
   editProject({pages,activePageId:copy.id,links:[...links,...outgoing]})
+  if(mobile)message('已生成手机版页面（390 × 844）')
  }
  function movePage(id:string,to:number){
   const pages=design.pages.slice()
@@ -294,17 +312,9 @@ export function useEditor(initial:{doc:DesignDocument;id:string;warning?:string}
   if(result.ids.length)commit(result.doc,result.ids)
  }
  function fitToBoard(){
-  const tops=doc.layers.filter(n=>!n.parent&&!n.hidden&&!n.locked)
-  if(!tops.length)return
-  const box=bounds(doc,tops)
-  const pad=Math.min(16,Math.floor(Math.min(doc.width,doc.height)*.04))
-  const availW=Math.max(40,doc.width-pad*2),availH=Math.max(40,doc.height-pad*2)
-  const scale=Math.min(1,availW/Math.max(1,box.w),availH/Math.max(1,box.h))
-  const w=round(box.w*scale),h=round(box.h*scale)
-  const x=round(clamp(box.x,pad,Math.max(pad,doc.width-pad-w)))
-  const y=round(clamp(box.y,pad,Math.max(pad,doc.height-pad-h)))
-  if(scale===1&&x===box.x&&y===box.y)return
-  commit(resize(doc,tops,{x,y,w,h},true))
+  const next=fitBoard(doc)
+  if(next===doc)return
+  commit(next)
   message('已适配到画板尺寸')
  }
  function centerOnBoard(){

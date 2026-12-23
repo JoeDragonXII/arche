@@ -70,21 +70,43 @@ try{
  await click('全局')
  assert.equal(await page.locator('.af-page-card[data-lonely=true]').count(),1,'expected 1 isolated page')
  assert((await page.locator('.af-global-wire marker').count())===2,'expected directional SVG arrow markers')
+ // v0.0.9: Hovering a page card focuses its edges and dims unrelated paths
+ await page.locator('.af-page-card').first().hover()
+ assert((await page.locator('.af-global-wire path[data-hot=true]').count())>0,'expected highlighted paths on hover')
+ assert((await page.locator('.af-global-wire path[data-dim=true]').count())>0,'expected dimmed unrelated paths on hover')
  await page.screenshot({path:'output/playwright/handoff-flow-global.png'})
  await click('退出流程')
 
- // Verify exported ZIP carries Link.note in both TASK.md and interactions.json
+ // v0.0.9: Duplicate desktop page as mobile (390x844) + check page count in local drafts
+ await page.getByLabel('打开页面 管理后台').click({button:'right'})
+ await page.locator('.ap-menu').getByText('复制为手机版',{exact:true}).click()
+ await page.getByLabel('打开页面 管理后台（手机）').waitFor()
+ await page.locator('.st-save[data-state=已保存]').waitFor()
+ await click('设计文件')
+ await page.locator('.st-recent-row').first().waitFor()
+ assert((await page.locator('.st-recent').innerText()).includes('7 页'),'expected page count in local drafts')
+ await click('关闭')
+
+ // v0.0.9: Click blank area in preview pulses clickable hotspots
+ await page.getByLabel('打开页面 首页').click()
+ await click('预览')
+ await page.locator('.lv-paper').click({position:{x:10,y:10}})
+ await page.locator('.lv-viewer [data-hint=true]').waitFor()
+ await click('退出预览')
+
+ // Verify exported ZIP carries Link.note + shared regions hint in TASK.md and interactions.json
  await click('导出')
  await page.getByLabel('交付对象',{exact:true}).selectOption('Gemini')
  const [dl]=await Promise.all([page.waitForEvent('download',{timeout:20000}),click('下载 AI 任务包')])
  const files=unzipSync(fs.readFileSync(await dl.path()))
  const task=strFromU8(files['TASK.md'])
  assert(task.includes(noteText),'TASK.md should include Link.note')
+ assert(task.includes('共用布局提示')&&task.includes('侧边导航'),'TASK.md should include shared regions hint')
  assert(task.includes('核对桌面与窄屏排版'),'TASK.md should include Gemini scenario checklist')
  assert(strFromU8(files['interactions.json']).includes(noteText),'interactions.json should include Link.note')
 
  assert.deepEqual(errors,[],'unexpected page errors')
- console.log('PASS v0.0.8 templates, layer filters, fit-to-board, note marks, export hints, global flow arrows and Link.note ZIP round-trip')
+ console.log('PASS v0.0.9 templates, layer filters, fit-to-board, note marks, export hints, global flow hover focus, duplicate-as-mobile, preview hotspot hint and shared-region TASK.md')
 }finally{
  await browser.close()
  server.close()

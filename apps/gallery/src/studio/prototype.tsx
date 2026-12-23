@@ -17,7 +17,8 @@ function GlobalFlow({ed,onOpen}:{ed:Editor;onOpen:(id:string)=>void}){
  const {design}=ed
  const canvas=useRef<HTMLDivElement>(null)
  const refs=useRef(new Map<string,HTMLButtonElement>())
- const [paths,setPaths]=useState<{key:string;d:string;overlay:boolean}[]>([])
+ const [hovered,setHovered]=useState('')
+ const [paths,setPaths]=useState<{key:string;from:string;to:string;d:string;overlay:boolean}[]>([])
  const cross=validLinks(design).filter(l=>destination(l.action)&&l.target)
  const pairs=Array.from(new Map(cross.map(l=>[l.page+'->'+l.target+':'+(l.action==='jump'?'j':'o'),{from:l.page,to:l.target!,overlay:l.action!=='jump'}])).values())
  const inCount=new Map<string,number>(),outCount=new Map<string,number>()
@@ -26,12 +27,13 @@ function GlobalFlow({ed,onOpen}:{ed:Editor;onOpen:(id:string)=>void}){
   inCount.set(l.target!,(inCount.get(l.target!)??0)+1)
  }
  const isolated=design.pages.filter((p,i)=>i>0&&!(inCount.get(p.id)??0)&&!(outCount.get(p.id)??0))
+ const linkedToHovered=hovered?new Set([hovered,...cross.filter(l=>l.page===hovered).map(l=>l.target!),...cross.filter(l=>l.target===hovered).map(l=>l.page)]):null
  useLayoutEffect(()=>{
   const host=canvas.current
   if(!host)return
   function measure(){
    const r=host!.getBoundingClientRect()
-   const next:{key:string;d:string;overlay:boolean}[]=[]
+   const next:{key:string;from:string;to:string;d:string;overlay:boolean}[]=[]
    for(const pair of pairs){
     const a=refs.current.get(pair.from)?.getBoundingClientRect()
     const b=refs.current.get(pair.to)?.getBoundingClientRect()
@@ -48,7 +50,7 @@ function GlobalFlow({ed,onOpen}:{ed:Editor;onOpen:(id:string)=>void}){
     const scaleY=Math.abs(ty)>0.01?(b.height/2+4)/Math.abs(ty):Infinity
     const t=Math.min(1,scaleX,scaleY)
     const ex=bx-tx*t,ey=by-ty*t
-    next.push({key:pair.from+pair.to+pair.overlay,d:'M '+ax+' '+ay+' Q '+cx+' '+cy+' '+ex+' '+ey,overlay:pair.overlay})
+    next.push({key:pair.from+pair.to+pair.overlay,from:pair.from,to:pair.to,d:'M '+ax+' '+ay+' Q '+cx+' '+cy+' '+ex+' '+ey,overlay:pair.overlay})
    }
    setPaths(next)
   }
@@ -63,7 +65,7 @@ function GlobalFlow({ed,onOpen}:{ed:Editor;onOpen:(id:string)=>void}){
     <span>{design.pages.length} 页</span>
     <span>{cross.length} 条跨页连线</span>
     {isolated.length>0&&<span className="af-warn">{isolated.length} 个孤立页</span>}
-    <small>实线：跳转页面 · 虚线：弹窗/抽屉 · 点击卡片编辑</small>
+    <small>实线：跳转页面 · 虚线：弹窗/抽屉 · 悬停聚焦 · 点击编辑</small>
    </div>
    <div className="af-global-map" ref={canvas}>
     <svg className="af-wire af-global-wire" aria-hidden="true">
@@ -75,14 +77,21 @@ function GlobalFlow({ed,onOpen}:{ed:Editor;onOpen:(id:string)=>void}){
        <path d="M 1 1 L 9 5 L 1 9 z" fill="#b87a0e"/>
       </marker>
      </defs>
-     {paths.map(p=><path key={p.key} d={p.d} data-overlay={p.overlay||undefined} markerEnd={p.overlay?'url(#af-arrow-overlay)':'url(#af-arrow-jump)'}/>)}
+     {paths.map(p=>{
+      const hot=!!hovered&&(p.from===hovered||p.to===hovered)
+      const dim=!!hovered&&!hot
+      return <path key={p.key} d={p.d} data-overlay={p.overlay||undefined} data-hot={hot||undefined} data-dim={dim||undefined} markerEnd={p.overlay?'url(#af-arrow-overlay)':'url(#af-arrow-jump)'}/>
+     })}
     </svg>
     {design.pages.map((p,i)=>{
      const ins=inCount.get(p.id)??0
      const outs=outCount.get(p.id)??0
      const lonely=i>0&&!ins&&!outs
+     const dim=!!linkedToHovered&&!linkedToHovered.has(p.id)
      return <button key={p.id} ref={el=>{if(el)refs.current.set(p.id,el);else refs.current.delete(p.id)}}
-      className="af-page-card" data-active={p.id===ed.pageId||undefined} data-lonely={lonely||undefined}
+      className="af-page-card" data-active={p.id===ed.pageId||undefined} data-lonely={lonely||undefined} data-dim={dim||undefined}
+      onMouseEnter={()=>setHovered(p.id)} onMouseLeave={()=>setHovered('')}
+      onFocus={()=>setHovered(p.id)} onBlur={()=>setHovered('')}
       onClick={()=>onOpen(p.id)}>
       <Thumbnail board={p.board}/>
       <strong>{i+1} · {p.board.title||'未命名页面'}</strong>

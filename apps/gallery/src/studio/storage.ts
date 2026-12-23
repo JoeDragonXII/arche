@@ -4,7 +4,7 @@ import {readBoard,assetIds,type Board} from './schema'
 import {example} from './catalog'
 
 type Draft={id:string;doc:DesignDocument|Board;updated:number}
-export type Summary=Pick<Draft,'id'|'updated'>&{title:string;width:number;height:number}
+export type Summary=Pick<Draft,'id'|'updated'>&{title:string;width:number;height:number;pages:number}
 const lastKey='long.studio.last'
 const changed='工程保存失败，请先导出设计文件备份'
 export const MAX_IMPORT_BYTES=25*1024*1024
@@ -102,7 +102,8 @@ export async function listDrafts():Promise<Summary[]>{
    const v=cursor.value as Partial<Draft>|undefined
    if(v&&typeof v.id==='string'&&v.doc){
     const board=v.doc.schema===2?v.doc.pages?.find?.(p=>p?.id===(v.doc as DesignDocument).activePageId)?.board:v.doc
-    if(board)list.push({id:v.id,updated:Number(v.updated)||0,title:String(v.doc.title||''),width:board.width,height:board.height})
+    const pages=v.doc.schema===2?(v.doc.pages?.length||1):1
+    if(board)list.push({id:v.id,updated:Number(v.updated)||0,title:String(v.doc.title||''),width:board.width,height:board.height,pages})
    }
    cursor.continue()
   }
