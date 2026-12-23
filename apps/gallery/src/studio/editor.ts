@@ -56,7 +56,8 @@ export function useEditor(initial:{doc:DesignDocument;id:string;warning?:string}
  const [side,openSide]=useState<'left'|'right'|null>(null)
  const [snap,setSnap]=useState(()=>prefs.snap)
  const [scaleChildren,setScaleChildren]=useState(()=>prefs.scaleChildren)
- const clipboard=useRef<{layers:Layer[];roots:string[];offset:number;assets:Board["assets"]}|null>(null)
+ const [showMarks,setShowMarks]=useState(false)
+ const clipboard=useRef<{sourcePageId:string;layers:Layer[];roots:string[];offset:number;assets:Board["assets"]}|null>(null)
  const pause=(next:boolean)=>{setPaused(next);setPrefs(p=>({...p,paused:next}));writePref('paused',next)}
  const toggleSketch=(next:boolean)=>{setSketch(next);setPrefs(p=>({...p,sketch:next}));writePref('sketch',next)}
  const toggleGrid=(next:boolean)=>{setGrid(next);setPrefs(p=>({...p,grid:next}));writePref('grid',next)}
@@ -283,34 +284,54 @@ export function useEditor(initial:{doc:DesignDocument;id:string;warning?:string}
   const result=duplicate(doc,view.ids)
   if(result.ids.length)commit(result.doc,result.ids)
  }
+ function centerOnBoard(){
+  if(!unlocked.length)return
+  const box=bounds(doc,unlocked)
+  const dx=round((doc.width-box.w)/2-box.x)
+  const dy=round((doc.height-box.h)/2-box.y)
+  if(!dx&&!dy)return
+  const next=translate(doc,unlocked,dx,dy)
+  const freeze=new Set(unlocked.map(n=>find(doc,n.parent)).filter(p=>p?.flow))
+  if(freeze.size){
+   next.layers=next.layers.map(n=>freeze.has(n)?{...n,flow:undefined,flowSize:undefined}:n)
+   message('已居中到画板，所在容器改为自由布局')
+  }
+  commit(next)
+ }
  function copy(){
   if(!unlocked.length)return
   const topIds=unlocked.map(n=>n.id)
-  clipboard.current={layers:structuredClone(subtree(doc,topIds)),roots:topIds,offset:0,assets:compact({...doc,layers:subtree(doc,topIds)}).assets}
+  clipboard.current={sourcePageId:pageId,layers:structuredClone(subtree(doc,topIds)),roots:topIds,offset:0,assets:compact({...doc,layers:subtree(doc,topIds)}).assets}
   message('已复制 '+topIds.length+' 项')
  }
  function paste(at?:XY){
   const clip=clipboard.current
   if(!clip||!clip.layers.length)return
-  clip.offset+=24
+  const samePage=clip.sourcePageId===pageId
+  const offset=at?0:samePage?(clip.offset+=24):0
   const keys=new Map(clip.layers.map(n=>[n.id,uid()]))
   const topSet=new Set(clip.roots)
   const targetParent=at?frameAt(doc,at):selected&&topSet.has(selected.id)?find(doc,selected.parent):selected?.kind==='frame'&&!selected.divider&&!isLocked(doc,selected)?selected:undefined
-  const origin=targetParent?absolute(doc,targetParent):{x:0,y:0}
+  const origin=targetParent?absolute(doc,targetParent):{x:0,y:0,w:doc.width,h:doc.height}
   const topNodes=clip.layers.filter(n=>topSet.has(n.id))
   const minX=Math.min(...topNodes.map(n=>n.x)),minY=Math.min(...topNodes.map(n=>n.y))
+  const maxX=Math.max(...topNodes.map(n=>n.x+n.w)),maxY=Math.max(...topNodes.map(n=>n.y+n.h))
+  const groupW=maxX-minX,groupH=maxY-minY
+  const baseX=at?at.x-origin.x:samePage?minX+offset:clamp(minX,0,Math.max(0,origin.w-groupW))
+  const baseY=at?at.y-origin.y:samePage?minY+offset:clamp(minY,0,Math.max(0,origin.h-groupH))
   const copies=clip.layers.map(n=>{
    const isTop=topSet.has(n.id)
    const id=keys.get(n.id)!
    const parent=isTop?(targetParent?.id??null):(n.parent?keys.get(n.parent)??null:null)
    if(!isTop)return {...structuredClone(n),id,parent}
-   const x=at?round(at.x-origin.x+(n.x-minX)):round(n.x+clip.offset)
-   const y=at?round(at.y-origin.y+(n.y-minY)):round(n.y+clip.offset)
+   const x=round(baseX+(n.x-minX))
+   const y=round(baseY+(n.y-minY))
    return {...structuredClone(n),id,parent,slot:undefined,x,y}
   })
   const nextIds=clip.roots.map(id=>keys.get(id)!)
   const nextDoc={...doc,assets:{...clip.assets,...doc.assets},layers:[...doc.layers,...copies]}
   commit(targetParent?.flow?reflow(nextDoc):nextDoc,nextIds)
+  if(!samePage)message('已跨页粘贴 '+nextIds.length+' 项')
  }
  function discard(){if(unlocked.length)commit(remove(doc,view.ids),[])}
  function bundle(){
@@ -501,8 +522,8 @@ export function useEditor(initial:{doc:DesignDocument;id:string;warning?:string}
   }catch(err){issue(err)}
  }
  return {doc,project,design,pageId,views,link,metadata,switchPage,newPage,renamePage,duplicatePage,movePage,deletePage,blocks,canSaveBlock,saveBlock,renameBlock,deleteBlock,previewAdd,ids:view.ids,nodes,unlocked,selected,current,undo:()=>history(true),redo:()=>history(false),canUndo:!!undo.current.length,canRedo:!!redo.current.length,
-  commit,start,change,end,select,toggleSelection,dragging,tool,selectTool,dialog,show,toast,message,issue,status,paused,pause,sketch,toggleSketch,grid,toggleGrid,prefs,updatePref,restorePrefs,panel,setPanel,inspector,inspect,editText,writeText,epoch,fitRequest,fit:()=>fit(x=>x+1),side,openSide,snap,toggleSnap,scaleChildren,toggleScale,
-  update,page,setBox,arrange,nudge,clone,copy,paste,hasClipboard:()=>!!clipboard.current?.layers.length,discard,bundle,pack,split,reorder,nest,attachment,add,openProject}
+  commit,start,change,end,select,toggleSelection,dragging,tool,selectTool,dialog,show,toast,message,issue,status,paused,pause,sketch,toggleSketch,grid,toggleGrid,prefs,updatePref,restorePrefs,panel,setPanel,inspector,inspect,editText,writeText,epoch,fitRequest,fit:()=>fit(x=>x+1),side,openSide,snap,toggleSnap,scaleChildren,toggleScale,showMarks,setShowMarks,
+  update,page,setBox,arrange,centerOnBoard,nudge,clone,copy,paste,hasClipboard:()=>!!clipboard.current?.layers.length,discard,bundle,pack,split,reorder,nest,attachment,add,openProject}
 }
 export type Editor=ReturnType<typeof useEditor>
 
