@@ -28,6 +28,7 @@ export function Player({board,page,links,paused,run}:Playback){
    const link=active.find(l=>l.layer===id&&l.trigger==='click')
    if(link){
     n.dataset.clickable='true'
+    if(link.note?.trim())n.title=actions[link.action]+' · '+link.note.trim()
     if(n.dataset.kind!=='button'){
      n.tabIndex=0
      n.setAttribute('aria-label',n.dataset.name??'交互')
