@@ -177,6 +177,12 @@ function InspectorContent({ed,notes}:{ed:Editor;notes:boolean}){
    <div className="st-presets">
     {([[1440,900,'桌面'],[1024,768,'平板'],[390,844,'手机']] as const).map(([width,height,text])=><button key={text} title={width+' × '+height} onClick={()=>ed.page({width,height})}>{text}</button>)}
    </div>
+   {(()=>{
+    const tops=doc.layers.filter(n=>!n.parent&&!n.hidden&&!n.locked)
+    const box=tops.length?bounds(doc,tops):null
+    const overflow=!!box&&(box.x<0||box.y<0||box.x+box.w>doc.width||box.y+box.h>doc.height)
+    return overflow?<button className="st-outline-btn" onClick={ed.fitToBoard}>适配到当前画板</button>:null
+   })()}
 
    <ColorField label="背景" value={doc.background} set={background=>ed.page({background},'background')}/>
   </Fieldset>}

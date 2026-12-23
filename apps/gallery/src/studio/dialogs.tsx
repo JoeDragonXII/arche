@@ -103,7 +103,12 @@ function Handoff({ed,wait,busy}:{ed:Editor;wait:(b:boolean)=>void;busy:boolean})
    <div className="st-handoff-files">{summary.packageFiles.map(file=><code key={file}>{file}</code>)}</div>
   </div>
   {summary.hints.length>0&&<div className="st-handoff-hints" role="note" aria-label="交付提醒">
-   {summary.hints.map(hint=><div key={hint}><AlertCircle aria-hidden="true"/><span>{hint}</span></div>)}
+   {summary.hints.map(hint=><div key={hint}>
+    <AlertCircle aria-hidden="true"/>
+    <span>{hint}</span>
+    {hint.startsWith('项目目标为空')&&<button type="button" onClick={()=>ed.show('project')}>去填写</button>}
+    {hint.startsWith('页面目标为空')&&<button type="button" onClick={()=>{ed.show(null);requestAnimationFrame(()=>document.querySelector<HTMLTextAreaElement>('textarea[aria-label="页面给 AI 的说明"]')?.focus())}}>去填写</button>}
+   </div>)}
   </div>}
   <div className="st-deliver">
    <button disabled={busy} onClick={()=>output('html')} aria-label="下载动态 HTML"><SquareCode/><span>动态 HTML<small>离线预览</small></span><Download/></button>

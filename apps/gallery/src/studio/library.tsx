@@ -123,6 +123,9 @@ const leftGroups: { name: string; items: Asset[] }[] = [
       "dashboard",
       "twin",
       "admin",
+      "listBoard",
+      "detailSplit",
+      "stepWizard",
       "settings",
       "login",
     ],
@@ -727,7 +730,16 @@ function AssetList(props: Triggers) {
 function Tree({ ed }: { ed: Editor }) {
   const [closed, collapse] = useState<string[]>([]);
   const [target, setTarget] = useState("");
+  const [filter, setFilter] = useState<"all" | "note" | "required">("all");
   const layerMime = "application/x-long-ui-layer";
+  const noteCount = ed.doc.layers.filter((n) => n.note.trim()).length;
+  const reqCount = ed.doc.layers.filter((n) => n.required).length;
+  const filtered =
+    filter === "all"
+      ? []
+      : ed.doc.layers.filter((n) =>
+          filter === "required" ? n.required : n.note.trim().length > 0,
+        );
   function move(e: DragEvent, parent?: string) {
     e.stopPropagation();
     e.preventDefault();
@@ -808,6 +820,14 @@ function Tree({ ed }: { ed: Editor }) {
             {Object.values(n.effects).some((f) => f?.enabled) && (
               <Sparkles className="st-spark" />
             )}
+            {(n.required || n.note.trim()) && (
+              <i
+                className="st-layer-flag"
+                data-required={n.required || undefined}
+                title={n.required ? "必须保留" : "已有标注"}
+                aria-hidden="true"
+              />
+            )}
           </button>
           <button
             disabled={disabled}
@@ -850,9 +870,64 @@ function Tree({ ed }: { ed: Editor }) {
         <Frame />
         {ed.doc.title || "画板"}
       </button>
-      {children(ed.doc, null)
-        .reverse()
-        .map((l) => render(l, 0))}
+      {(noteCount > 0 || reqCount > 0) && (
+        <div className="st-layer-filter" role="group" aria-label="筛选图层">
+          <button
+            aria-pressed={filter === "all"}
+            onClick={() => setFilter("all")}
+          >
+            全部
+          </button>
+          <button
+            aria-pressed={filter === "note"}
+            onClick={() => setFilter("note")}
+          >
+            标注 {noteCount}
+          </button>
+          <button
+            aria-pressed={filter === "required"}
+            onClick={() => setFilter("required")}
+          >
+            必留 {reqCount}
+          </button>
+        </div>
+      )}
+      {filter === "all" ? (
+        children(ed.doc, null)
+          .reverse()
+          .map((l) => render(l, 0))
+      ) : filtered.length ? (
+        filtered.map((n) => {
+          const Icon = iconOf(n.kind);
+          return (
+            <div
+              key={n.id}
+              className="st-tree-row"
+              data-chosen={ed.ids.includes(n.id)}
+              style={{ "--depth": 0 } as CSSProperties}
+            >
+              <button
+                className="st-tree-name"
+                title={n.note || n.name}
+                onClick={() => {
+                  ed.select([n.id]);
+                  if (innerWidth <= 830) ed.openSide(null);
+                }}
+              >
+                <Icon />
+                <span>{n.name || titleOf(n.kind)}</span>
+                <i
+                  className="st-layer-flag"
+                  data-required={n.required || undefined}
+                  aria-hidden="true"
+                />
+              </button>
+            </div>
+          );
+        })
+      ) : (
+        <div className="st-empty">暂无匹配图层</div>
+      )}
     </div>
   );
 }

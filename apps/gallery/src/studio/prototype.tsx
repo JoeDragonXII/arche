@@ -42,7 +42,13 @@ function GlobalFlow({ed,onOpen}:{ed:Editor;onOpen:(id:string)=>void}){
     const nx=-dy/len,ny=dx/len
     const bend=Math.min(48,Math.max(18,len*.16))*(pair.overlay?-1:1)
     const cx=(ax+bx)/2+nx*bend,cy=(ay+by)/2+ny*bend
-    next.push({key:pair.from+pair.to+pair.overlay,d:'M '+ax+' '+ay+' Q '+cx+' '+cy+' '+bx+' '+by,overlay:pair.overlay})
+    // Stop cleanly at the target card edge so directional arrowheads stay visible.
+    const tx=bx-cx,ty=by-cy
+    const scaleX=Math.abs(tx)>0.01?(b.width/2+4)/Math.abs(tx):Infinity
+    const scaleY=Math.abs(ty)>0.01?(b.height/2+4)/Math.abs(ty):Infinity
+    const t=Math.min(1,scaleX,scaleY)
+    const ex=bx-tx*t,ey=by-ty*t
+    next.push({key:pair.from+pair.to+pair.overlay,d:'M '+ax+' '+ay+' Q '+cx+' '+cy+' '+ex+' '+ey,overlay:pair.overlay})
    }
    setPaths(next)
   }
@@ -61,7 +67,15 @@ function GlobalFlow({ed,onOpen}:{ed:Editor;onOpen:(id:string)=>void}){
    </div>
    <div className="af-global-map" ref={canvas}>
     <svg className="af-wire af-global-wire" aria-hidden="true">
-     {paths.map(p=><path key={p.key} d={p.d} data-overlay={p.overlay||undefined}/>)}
+     <defs>
+      <marker id="af-arrow-jump" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+       <path d="M 1 1 L 9 5 L 1 9 z" fill="#6848df"/>
+      </marker>
+      <marker id="af-arrow-overlay" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+       <path d="M 1 1 L 9 5 L 1 9 z" fill="#b87a0e"/>
+      </marker>
+     </defs>
+     {paths.map(p=><path key={p.key} d={p.d} data-overlay={p.overlay||undefined} markerEnd={p.overlay?'url(#af-arrow-overlay)':'url(#af-arrow-jump)'}/>)}
     </svg>
     {design.pages.map((p,i)=>{
      const ins=inCount.get(p.id)??0

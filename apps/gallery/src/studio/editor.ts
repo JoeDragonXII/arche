@@ -293,6 +293,20 @@ export function useEditor(initial:{doc:DesignDocument;id:string;warning?:string}
   const result=duplicate(doc,view.ids)
   if(result.ids.length)commit(result.doc,result.ids)
  }
+ function fitToBoard(){
+  const tops=doc.layers.filter(n=>!n.parent&&!n.hidden&&!n.locked)
+  if(!tops.length)return
+  const box=bounds(doc,tops)
+  const pad=Math.min(16,Math.floor(Math.min(doc.width,doc.height)*.04))
+  const availW=Math.max(40,doc.width-pad*2),availH=Math.max(40,doc.height-pad*2)
+  const scale=Math.min(1,availW/Math.max(1,box.w),availH/Math.max(1,box.h))
+  const w=round(box.w*scale),h=round(box.h*scale)
+  const x=round(clamp(box.x,pad,Math.max(pad,doc.width-pad-w)))
+  const y=round(clamp(box.y,pad,Math.max(pad,doc.height-pad-h)))
+  if(scale===1&&x===box.x&&y===box.y)return
+  commit(resize(doc,tops,{x,y,w,h},true))
+  message('已适配到画板尺寸')
+ }
  function centerOnBoard(){
   if(!unlocked.length)return
   const box=bounds(doc,unlocked)
@@ -532,7 +546,7 @@ export function useEditor(initial:{doc:DesignDocument;id:string;warning?:string}
  }
  return {doc,project,design,pageId,views,link,metadata,switchPage,newPage,renamePage,duplicatePage,movePage,deletePage,blocks,canSaveBlock,saveBlock,renameBlock,deleteBlock,previewAdd,ids:view.ids,nodes,unlocked,selected,current,undo:()=>history(true),redo:()=>history(false),canUndo:!!undo.current.length,canRedo:!!redo.current.length,
   commit,start,change,end,select,toggleSelection,dragging,tool,selectTool,dialog,show,toast,message,issue,status,paused,pause,sketch,toggleSketch,grid,toggleGrid,prefs,updatePref,restorePrefs,panel,setPanel,inspector,inspect,editText,writeText,epoch,fitRequest,fit:()=>fit(x=>x+1),side,openSide,snap,toggleSnap,scaleChildren,toggleScale,showMarks,setShowMarks,
-  update,page,setBox,arrange,centerOnBoard,nudge,clone,copy,paste,hasClipboard:()=>!!clipboard.current?.layers.length,discard,bundle,pack,split,reorder,nest,attachment,add,openProject}
+  update,page,setBox,arrange,centerOnBoard,fitToBoard,nudge,clone,copy,paste,hasClipboard:()=>!!clipboard.current?.layers.length,discard,bundle,pack,split,reorder,nest,attachment,add,openProject}
 }
 export type Editor=ReturnType<typeof useEditor>
 
