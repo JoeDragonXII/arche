@@ -1,4 +1,5 @@
 import {
+  Fragment,
   memo,
   useEffect,
   type ReactNode,
@@ -766,7 +767,7 @@ function Tree({ ed }: { ed: Editor }) {
       .slice(0, -1)
       .some((p) => p.locked || p.hidden);
     return (
-      <div key={n.id} className="st-tree-branch">
+      <Fragment key={n.id}>
         <div
           className="st-tree-row"
           data-target={target === n.id}
@@ -849,7 +850,7 @@ function Tree({ ed }: { ed: Editor }) {
           </button>
         </div>
         {!folded && subs.reverse().map((l) => render(l, depth + 1))}
-      </div>
+      </Fragment>
     );
   }
   return (

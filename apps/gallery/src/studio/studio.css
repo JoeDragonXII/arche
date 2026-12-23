@@ -288,3 +288,6 @@
    a generated widget underneath the pointer is replaced. */
 .st-work[data-carrying=true] .st-bed *{pointer-events:none!important}
 .st-context{max-height:calc(100vh - 16px);overflow:auto}
+
+.st-bed.st-recovery{display:grid;place-items:center;text-align:center}
+.st-recovery button{margin:6px;padding:6px 10px;border-radius:8px;background:var(--soft);cursor:pointer}

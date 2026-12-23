@@ -4,7 +4,7 @@ import {presetKeys,presets} from './presets'
 import type {Editor} from './editor'
 import type {Board} from './schema'
 import {absolute,lineage} from './tree'
-import {visible} from './description'
+import {layerIndex} from './tree'
 import {validLinks} from './interactions'
 import './pages.css'
 
@@ -19,6 +19,17 @@ export const Thumbnail=memo(({board}:{board:Board})=>
   })}
  </svg>)
 
+// Keep off-screen pages accessible without mounting thousands of SVG nodes.
+const ListThumbnail=memo(({board}:{board:Board})=>{
+ const ref=useRef<HTMLSpanElement>(null)
+ const [shown,set]=useState(false)
+ useEffect(()=>{
+  const observer=new IntersectionObserver(([entry])=>set(entry.isIntersecting),{rootMargin:'80px'})
+  observer.observe(ref.current!)
+  return ()=>observer.disconnect()
+ },[])
+ return <span ref={ref} style={{display:'flex',flex:'none'}}>{shown?<Thumbnail board={board}/>:<svg className="ap-thumb" aria-hidden/>}</span>
+})
 type Menu={id?:string;x:number;y:number}
 export function Pages({ed}:{ed:Editor}){
  const {pages}=ed.design
@@ -49,11 +60,10 @@ export function Pages({ed}:{ed:Editor}){
   const out=new Map<string,number>()
   for(const l of validLinks(ed.design,true))out.set(l.page,(out.get(l.page)??0)+1)
   return new Map(pages.map(({id,board})=>{
-   let notes=0
-   for(const n of visible(board))if(n.required||n.note.trim())notes++
+   const {notes}=layerIndex(board)
    return [id,{links:out.get(id)??0,notes}]
   }))
- },[ed.design,pages])
+ },[pages,ed.design.links])
  return <section className="ap-pages" aria-label="项目页面">
   <div className="ap-line">
    <button className="ap-title" aria-expanded={expanded} onClick={()=>expand(!expanded)}>
@@ -79,7 +89,7 @@ export function Pages({ed}:{ed:Editor}){
        }}/>:
       <button className="ap-open" aria-current={current?'page':undefined} title={title+((stats.get(id)?.links||stats.get(id)?.notes)?'（'+(stats.get(id)!.links?stats.get(id)!.links+' 条连线':'')+(stats.get(id)!.links&&stats.get(id)!.notes?' · ':'')+(stats.get(id)!.notes?stats.get(id)!.notes+' 处标注/必留':'')+'）':'')} aria-label={'打开页面 '+title}
        onClick={()=>ed.switchPage(id)} onDoubleClick={()=>edit(id)}>
-        <Thumbnail board={board}/><span>{title}</span>
+        {pages.length>10?<ListThumbnail board={board}/>:<Thumbnail board={board}/>}<span>{title}</span>
         {(() => {
          const st=stats.get(id)
          if(!st||(!st.links&&!st.notes))return null
