@@ -18,7 +18,7 @@ const click=(name:string)=>page.getByRole('button',{name,exact:true}).click()
 try{
  await page.goto(urlFor(server)+'/#studio')
 
- // 1. V0.6.3 / V0.7 templates available in both sidebar and page '+' menu
+ // 1. New templates available in both sidebar and page '+' menu
  for(const label of ['列表工作台','详情分栏','分步表单']){
   await page.locator('.st-materials').getByText(label,{exact:true}).waitFor()
  }
@@ -27,7 +27,7 @@ try{
  await page.locator('.ap-menu').getByText('列表工作台',{exact:true}).click()
  await page.locator('.ls-page').waitFor()
 
- // 2. V0.7 layer filter for 标注 / 必留
+ // 2. Layer filter for 标注 / 必留
  await click('图层')
  await page.locator('.st-layer-filter').getByRole('button',{name:/^必留 /}).click()
  assert((await page.locator('.st-tree-row').count())>0,'expected required layers in filter')
@@ -35,7 +35,7 @@ try{
  assert((await page.locator('.st-tree-row').count())>0,'expected annotated layers in filter')
  await page.locator('.st-layer-filter').getByRole('button',{name:'全部',exact:true}).click()
 
- // 3. V0.7 fit-to-board after shrinking desktop board to mobile
+ // 3. Fit-to-board after shrinking desktop board to mobile
  await page.getByRole('button',{name:'手机尺寸',exact:true}).click()
  await click('适配到当前画板')
  const fitted=await page.evaluate(()=>{
@@ -48,7 +48,7 @@ try{
  })
  assert(fitted,'all root layers should fit inside mobile board after fit-to-board')
 
- // 4. V0.6.1 note marks toggle + V0.5 export hints + actionable jump
+ // 4. Note marks toggle + export hints + actionable jump
  await click('标注序号')
  assert((await page.locator('.ls-note-mark').count())>0,'expected canvas note marks')
  await click('导出')
@@ -57,7 +57,7 @@ try{
  await page.locator('.st-project-meta').waitFor()
  await click('关闭')
 
- // 5. V0.6.2 global flow + arrowheads + isolated page + Link.note export round-trip
+ // 5. Global flow + arrowheads + isolated page + Link.note export round-trip
  await click('设计文件')
  await click('流程示例')
  await click('添加页面')
@@ -70,7 +70,7 @@ try{
  await click('全局')
  assert.equal(await page.locator('.af-page-card[data-lonely=true]').count(),1,'expected 1 isolated page')
  assert((await page.locator('.af-global-wire marker').count())===2,'expected directional SVG arrow markers')
- await page.screenshot({path:'output/playwright/v07-flow-global.png'})
+ await page.screenshot({path:'output/playwright/handoff-flow-global.png'})
  await click('退出流程')
 
  // Verify exported ZIP carries Link.note in both TASK.md and interactions.json
@@ -84,7 +84,7 @@ try{
  assert(strFromU8(files['interactions.json']).includes(noteText),'interactions.json should include Link.note')
 
  assert.deepEqual(errors,[],'unexpected page errors')
- console.log('PASS V0.5/V0.6/V0.7 templates, layer filters, fit-to-board, note marks, export hints, global flow arrows and Link.note ZIP round-trip')
+ console.log('PASS v0.0.8 templates, layer filters, fit-to-board, note marks, export hints, global flow arrows and Link.note ZIP round-trip')
 }finally{
  await browser.close()
  server.close()

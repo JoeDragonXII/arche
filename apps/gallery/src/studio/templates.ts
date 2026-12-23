@@ -813,7 +813,7 @@ export function buildDetailPage(): Board {
   layer('text',{parent:p,name:'内容小节标题',x:28,y:372,w:320,h:30,text:'方案概述与目标',font:18,weight:700,ink:SKETCH_INK}),
   layer('text',{parent:p,name:'正文占位',x:28,y:414,w:808,h:112,text:'在此补充核心业务背景、页面信息架构及交互约束说明，保持段落清晰易读。',font:15,ink:SKETCH_MUTED}),
   layer('list',{parent:p,name:'关联记录',x:28,y:538,w:808,h:124,fill:SKETCH_BG,radius:10,font:14,ink:SKETCH_INK,
-   props:{options:['原型稿 v0.6 · 已提交评审','交互走查清单 · 3 项待确认']}})
+   props:{options:['原型稿 v0.0.8 · 已提交评审','交互走查清单 · 3 项待确认']}})
  ])
  const side=group('右侧信息栏',424,688,{x:952,y:128,radius:16,note:'状态属性、负责人信息与最近动态；窄屏堆叠至主内容下方。'},p=>[
   layer('text',{parent:p,name:'属性标题',x:24,y:24,w:160,h:28,text:'基本信息',font:16,weight:700,ink:SKETCH_INK}),
