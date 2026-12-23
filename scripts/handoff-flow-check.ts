@@ -1,14 +1,16 @@
 import assert from 'node:assert/strict'
 import {once} from 'node:events'
+import {pathToFileURL} from 'node:url'
 import fs from 'node:fs'
 import {chromium} from 'playwright'
 import {strFromU8,unzipSync} from 'fflate'
 import {serve,urlFor} from '../examples/vanilla/server.ts'
 
-const server=serve('apps/gallery/dist',0)
-await once(server,'listening')
+const offline=process.argv.includes('--offline')
+const server=offline?null:serve('apps/gallery/dist',0)
+if(server)await once(server,'listening')
 const browser=await chromium.launch()
-const page=await browser.newPage({viewport:{width:1280,height:860}})
+const page=await browser.newPage({offline,viewport:{width:1280,height:860}})
 const errors:string[]=[]
 page.on('pageerror',e=>errors.push(e.message))
 page.setDefaultTimeout(8000)
@@ -16,7 +18,7 @@ page.setDefaultTimeout(8000)
 const click=(name:string)=>page.getByRole('button',{name,exact:true}).click()
 
 try{
- await page.goto(urlFor(server)+'/#studio')
+ await page.goto(server?urlFor(server)+'/#studio':pathToFileURL('output/Arche.html').href)
 
  // 1. New templates available in both sidebar and page '+' menu
  for(const label of ['列表工作台','详情分栏','分步表单']){
@@ -75,6 +77,12 @@ try{
  assert((await page.locator('.af-global-wire path[data-hot=true]').count())>0,'expected highlighted paths on hover')
  assert((await page.locator('.af-global-wire path[data-dim=true]').count())>0,'expected dimmed unrelated paths on hover')
  await page.screenshot({path:'output/playwright/handoff-flow-global.png'})
+ for(const width of [320,390]){
+  await page.setViewportSize({width,height:820})
+  await page.screenshot({path:'output/playwright/global-'+width+'.png'})
+  assert(await page.locator('.af-dialog').evaluate(n=>n.scrollWidth<=n.clientWidth),'flow overflow '+width)
+ }
+ await page.setViewportSize({width:1280,height:860})
  await click('退出流程')
 
  // v0.0.9: Duplicate desktop page as mobile (390x844) + check page count in local drafts
@@ -105,9 +113,24 @@ try{
  assert(task.includes('核对桌面与窄屏排版'),'TASK.md should include Gemini scenario checklist')
  assert(strFromU8(files['interactions.json']).includes(noteText),'interactions.json should include Link.note')
 
+ const preview='output/playwright/handoff-preview.html'
+ fs.writeFileSync(preview,files['preview.html'])
+ const viewer=await browser.newPage({offline:true,viewport:{width:390,height:844}})
+ viewer.on('pageerror',e=>errors.push(e.message))
+ viewer.setDefaultTimeout(5000)
+ await viewer.goto(pathToFileURL(preview).href)
+ await viewer.getByLabel('预览页面').selectOption({index:0})
+ await viewer.getByRole('button',{name:'标注',exact:true}).click()
+ const details=viewer.locator('.lv-readout')
+ await details.locator('button.lv-callout').filter({hasText:noteText}).click()
+ await details.locator('.lv-crumbs').waitFor()
+ assert((await details.innerText()).includes(noteText))
+ await viewer.screenshot({path:'output/playwright/handoff-note.png'})
+ await viewer.close()
+
  assert.deepEqual(errors,[],'unexpected page errors')
  console.log('PASS v0.0.9 templates, layer filters, fit-to-board, note marks, export hints, global flow hover focus, duplicate-as-mobile, preview hotspot hint and shared-region TASK.md')
 }finally{
  await browser.close()
- server.close()
+ server?.close()
 }

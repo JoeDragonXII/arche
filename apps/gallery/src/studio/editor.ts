@@ -30,6 +30,16 @@ export function wrapWidget(doc:Board,n:Layer,id=uid()){
   fill:'transparent',border:0,radius:0,layout:'wrap',flow:'auto'})
  return {doc:{...doc,layers:doc.layers.flatMap(l=>l===n?[frame,{...n,parent:id,x:0,y:0}]:[l])},frame}
 }
+// Only remap local targets inside the copied subtree. cleanLinks checks page destinations.
+function copiedLinks(links:Link[],page:string,keys:Map<string,string>){
+ return links.flatMap(l=>{
+  const layer=keys.get(l.layer)
+  if(!layer)return []
+  if(!local(l.action))return [{...l,page,layer}]
+  const target=l.target&&keys.get(l.target)
+  return target?[{...l,page,layer,target}]:[]
+ })
+}
 function fitBoard(board:Board){
  const tops=board.layers.filter(n=>!n.parent&&!n.hidden&&!n.locked)
  if(!tops.length)return board
@@ -70,7 +80,7 @@ export function useEditor(initial:{doc:DesignDocument;id:string;warning?:string}
  const [snap,setSnap]=useState(()=>prefs.snap)
  const [scaleChildren,setScaleChildren]=useState(()=>prefs.scaleChildren)
  const [showMarks,setShowMarks]=useState(false)
- const clipboard=useRef<{sourcePageId:string;layers:Layer[];roots:string[];offset:number;assets:Board["assets"]}|null>(null)
+ const clipboard=useRef<{project:string;links:Link[];sourcePageId:string;layers:Layer[];roots:string[];offset:number;assets:Board["assets"]}|null>(null)
  const pause=(next:boolean)=>{setPaused(next);setPrefs(p=>({...p,paused:next}));writePref('paused',next)}
  const toggleSketch=(next:boolean)=>{setSketch(next);setPrefs(p=>({...p,sketch:next}));writePref('sketch',next)}
  const toggleGrid=(next:boolean)=>{setGrid(next);setPrefs(p=>({...p,grid:next}));writePref('grid',next)}
@@ -156,12 +166,12 @@ export function useEditor(initial:{doc:DesignDocument;id:string;warning?:string}
   }
   redo.current=[]
  }
- function commit(next:Board,ids=current.current.ids,merge?:string,from=current.current){
+ function commit(next:Board,ids=current.current.ids,merge?:string,from=current.current,added:Link[]=[]){
   if(next.layers.length>500){message('当前画布已达到 500 个图层，请另建页面');install(from);return}
   next=reflow(next)
   const before=from.design
   const title=before.pages.length===1&&before.title===from.doc.title?next.title:before.title
-  const design=cleanLinks({...before,title,pages:before.pages.map(p=>p.id===before.activePageId?{...p,board:next}:p)})
+  const design=cleanLinks({...before,title,...(added.length?{links:[...(before.links??[]),...added]}:{}),pages:before.pages.map(p=>p.id===before.activePageId?{...p,board:next}:p)})
   if(next!==from.doc)record(from,design,merge)
   install({design,doc:next,ids})
  }
@@ -234,8 +244,7 @@ export function useEditor(initial:{doc:DesignDocument;id:string;warning?:string}
   const copy={id:uid(),board:base}
   pages.splice(i+1,0,copy)
   const links=design.links??[]
-  const outgoing=links.filter(l=>l.page===id).map(l=>({...l,page:copy.id,layer:keys.get(l.layer)!,
-   target:l.target&&local(l.action)?keys.get(l.target):l.target}))
+  const outgoing=copiedLinks(links.filter(l=>l.page===id),copy.id,keys)
   editProject({pages,activePageId:copy.id,links:[...links,...outgoing]})
   if(mobile)message('已生成手机版页面（390 × 844）')
  }
@@ -334,13 +343,18 @@ export function useEditor(initial:{doc:DesignDocument;id:string;warning?:string}
  function copy(){
   if(!unlocked.length)return
   const topIds=unlocked.map(n=>n.id)
-  clipboard.current={sourcePageId:pageId,layers:structuredClone(subtree(doc,topIds)),roots:topIds,offset:0,assets:compact({...doc,layers:subtree(doc,topIds)}).assets}
+  const layers=subtree(doc,topIds)
+  const included=new Set(layers.map(n=>n.id))
+  const links=(design.links??[]).filter(l=>l.page===pageId&&included.has(l.layer))
+  // Roots may come from different parents. Keep their board coordinates on the clipboard.
+  const roots=layers.map(n=>topIds.includes(n.id)?{...n,...absolute(doc,n)}:n)
+  clipboard.current={project,links,sourcePageId:pageId,layers:structuredClone(roots),roots:topIds,offset:0,assets:compact({...doc,layers}).assets}
   message('已复制 '+topIds.length+' 项')
  }
  function paste(at?:XY){
   const clip=clipboard.current
   if(!clip||!clip.layers.length)return
-  const samePage=clip.sourcePageId===pageId
+  const samePage=clip.project===project&&clip.sourcePageId===pageId
   const offset=at?0:samePage?(clip.offset+=24):0
   const keys=new Map(clip.layers.map(n=>[n.id,uid()]))
   const topSet=new Set(clip.roots)
@@ -350,8 +364,8 @@ export function useEditor(initial:{doc:DesignDocument;id:string;warning?:string}
   const minX=Math.min(...topNodes.map(n=>n.x)),minY=Math.min(...topNodes.map(n=>n.y))
   const maxX=Math.max(...topNodes.map(n=>n.x+n.w)),maxY=Math.max(...topNodes.map(n=>n.y+n.h))
   const groupW=maxX-minX,groupH=maxY-minY
-  const baseX=at?at.x-origin.x:samePage?minX+offset:clamp(minX,0,Math.max(0,origin.w-groupW))
-  const baseY=at?at.y-origin.y:samePage?minY+offset:clamp(minY,0,Math.max(0,origin.h-groupH))
+  const baseX=at?at.x-origin.x:samePage?minX-origin.x+offset:clamp(minX-origin.x,0,Math.max(0,origin.w-groupW))
+  const baseY=at?at.y-origin.y:samePage?minY-origin.y+offset:clamp(minY-origin.y,0,Math.max(0,origin.h-groupH))
   const copies=clip.layers.map(n=>{
    const isTop=topSet.has(n.id)
    const id=keys.get(n.id)!
@@ -363,7 +377,8 @@ export function useEditor(initial:{doc:DesignDocument;id:string;warning?:string}
   })
   const nextIds=clip.roots.map(id=>keys.get(id)!)
   const nextDoc={...doc,assets:{...clip.assets,...doc.assets},layers:[...doc.layers,...copies]}
-  commit(targetParent?.flow?reflow(nextDoc):nextDoc,nextIds)
+  const links=clip.project===project?copiedLinks(clip.links,pageId,keys):[]
+  commit(nextDoc,nextIds,undefined,current.current,links)
   if(!samePage)message('已跨页粘贴 '+nextIds.length+' 项')
  }
  function discard(){if(unlocked.length)commit(remove(doc,view.ids),[])}
