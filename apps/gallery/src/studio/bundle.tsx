@@ -1,6 +1,7 @@
 import {flushSync} from 'react-dom'
 import {createRoot} from 'react-dom/client'
 import {toBlob} from 'html-to-image'
+import sketchCSS from './scene.css?inline'
 import {strToU8,zipSync} from 'fflate'
 import type {DesignDocument} from './document'
 import type {Board} from './schema'
@@ -22,6 +23,35 @@ const extraChecks:Record<Recipient,string[]>={
  已有项目:['- [ ] 确认未破坏既有路由、接口契约与样式作用域。']
 }
 
+// Sketch elements share one stylesheet. Serialize the subtree once instead
+// of copying every computed style on every node. Keep the previous encoder
+// for browsers with restricted SVG canvas support.
+async function sketchBlob(node:HTMLElement,board:Board,ratio:number){
+ const {width,height}=board
+ const svg=document.createElementNS('http://www.w3.org/2000/svg','svg')
+ svg.setAttribute('width',String(width))
+ svg.setAttribute('height',String(height))
+ const foreign=document.createElementNS(svg.namespaceURI,'foreignObject')
+ foreign.setAttribute('width','100%')
+ foreign.setAttribute('height','100%')
+ const wrapper=document.createElement('div')
+ const style=document.createElement('style')
+ style.textContent=sketchCSS
+ wrapper.append(style,node.cloneNode(true))
+ foreign.append(wrapper)
+ svg.append(foreign)
+ const image=new Image()
+ image.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(svg))
+ await image.decode()
+ const canvas=document.createElement('canvas')
+ canvas.width=Math.round(width*ratio)
+ canvas.height=Math.round(height*ratio)
+ const ctx=canvas.getContext('2d')
+ if(!ctx)throw Error('无法创建预览画布')
+ ctx.drawImage(image,0,0,canvas.width,canvas.height)
+ return new Promise<Blob>((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(Error('PNG 编码失败'))))
+}
+
 // Render a clean, unscaled wireframe. Live widgets, WebGL and editor handles
 // belong to the interactive preview, never to the static layout reference.
 async function wireframe(board:Board){
@@ -34,7 +64,7 @@ async function wireframe(board:Board){
   flushSync(()=>root.render(<Scene doc={board} sketch paused editing/>))
   const node=host.querySelector<HTMLElement>('.ls-page')!
   const ratio=Math.min(1,2560/Math.max(board.width,board.height))
-  const png=await toBlob(node,{pixelRatio:ratio,skipFonts:true})
+  const png=await sketchBlob(node,board,ratio).catch(()=>toBlob(node,{pixelRatio:ratio,skipFonts:true}))
   if(!png)throw Error('无法生成布局预览图')
   return new Uint8Array(await png.arrayBuffer())
  }finally{

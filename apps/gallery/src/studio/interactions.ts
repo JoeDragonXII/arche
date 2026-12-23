@@ -1,6 +1,6 @@
 import type {DesignDocument} from './document'
 import type {Board,Layer} from './schema'
-import {lineage} from './tree'
+import {layerIndex} from './tree'
 
 export const actions={
  jump:'跳转页面',back:'返回',modal:'打开弹窗',drawer:'打开抽屉',close:'关闭浮层',
@@ -12,8 +12,8 @@ export const destination=(a:Action)=>a==='jump'||a==='modal'||a==='drawer'
 export const local=(a:Action)=>!destination(a)&&a!=='back'&&a!=='close'
 export const label=(n:Layer)=>n.kind==='button'&&n.text?n.text:n.name||n.kind
 export function validLinks(design:DesignDocument,visibleOnly=false){
- const pages=new Map(design.pages.map(({id,board})=>[id,new Map(board.layers
-  .filter(n=>!visibleOnly||!lineage(board,n).some(p=>p.hidden)).map(n=>[n.id,n]))]))
+ if(!design.links?.length)return []
+ const pages=new Map(design.pages.map(({id,board})=>[id,layerIndex(board)[visibleOnly?'visible':'all']]))
  const used=new Set<string>()
  return (design.links??[]).filter(l=>{
   const source=pages.get(l.page)

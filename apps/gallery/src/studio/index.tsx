@@ -1,7 +1,7 @@
 import {GitBranch} from 'lucide-react'
 import {FlowView} from './prototype'
 import {logo} from '../previews'
-import {useEffect,useState} from 'react'
+import {Component,useEffect,useState,type ReactNode} from 'react'
 import {SquareDashedMousePointer,ChevronDown,CloudOff,Check,LoaderCircle,Frame,Type,SquareMousePointer,MousePointer2,Hand,Play,Pause,Undo2,Redo2,CircleHelp,Upload,Plus,Blocks,SlidersHorizontal,Copy,Trash2,Group,Ungroup,Lock,Unlock,Eye,EyeOff,ArrowUp,ArrowDown,MessageSquare,Sparkles,Settings} from 'lucide-react'
 import {initialDraft} from './storage'
 import {useEditor,type Editor,type Tool} from './editor'
@@ -229,6 +229,25 @@ function Operations({ed}:{ed:Editor}){
   </div>
  </>
 }
+// Restrict a failed canvas to its page. Preserve the editor, history and
+// in-memory design so the user can undo, switch pages, retry or export.
+class CanvasBoundary extends Component<{ed:Editor;children:ReactNode},{failed:boolean}>{
+ state={failed:false}
+ static getDerivedStateFromError(){return {failed:true}}
+ componentDidUpdate(previous:Readonly<{ed:Editor}>){
+  if(this.state.failed&&previous.ed.doc!==this.props.ed.doc)this.setState({failed:false})
+ }
+ render(){
+  if(!this.state.failed)return this.props.children
+  const {ed}=this.props
+  return <div className="st-bed st-recovery" role="alert">
+   <div>画布加载失败，设计仍可导出。
+    <button onClick={()=>this.setState({failed:false})}>重试</button>
+    <button onClick={()=>void saveJson(ed.design).catch(ed.issue)}>导出备份</button>
+   </div>
+  </div>
+ }
+}
 function Workbench({initial,...props}:Props&{initial:Draft}){
  const ed=useEditor(initial)
  const [carrying,carry]=useState<Asset|null>(null)
@@ -248,7 +267,7 @@ function Workbench({initial,...props}:Props&{initial:Draft}){
    <div className="st-work" data-carrying={!!carrying}>
     {ed.side&&<button className="st-backdrop" aria-label="收起侧栏" onClick={()=>ed.openSide(null)}/>}
     <Library {...props} ed={ed} carry={carry}><Pages ed={ed}/></Library>
-    <Canvas key={ed.project+":"+ed.pageId} ed={ed} carrying={carrying}/>
+    <CanvasBoundary key={ed.project+":"+ed.pageId} ed={ed}><Canvas ed={ed} carrying={carrying}/></CanvasBoundary>
     <Inspector {...props} ed={ed} carry={carry}/>
     <Operations ed={ed}/>
    </div>

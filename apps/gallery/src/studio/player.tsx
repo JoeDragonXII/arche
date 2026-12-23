@@ -45,12 +45,12 @@ export function Player({board,page,links,paused,run}:Playback){
   }
  },[active,state])
  function locate(el:EventTarget|null,trigger:Link['trigger']){
-  let node=el instanceof Element?el.closest<HTMLElement>('[data-layer]'):null
-  while(node){
-   const id=node.dataset.layer
+  let id=el instanceof Element?el.closest<HTMLElement>('[data-layer]')?.dataset.layer:undefined
+  // Deep scenes can be flattened in the DOM. Bubble along logical parents.
+  while(id){
    const link=active.find(l=>l.layer===id&&l.trigger===trigger)
    if(link)return link
-   node=node.parentElement?.closest<HTMLElement>('[data-layer]')??null
+   id=board.layers.find(n=>n.id===id)?.parent??undefined
   }
  }
  function click(e:MouseEvent){

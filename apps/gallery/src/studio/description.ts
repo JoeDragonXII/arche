@@ -2,7 +2,7 @@ import {describeLinks} from './interactions'
 import type {DesignDocument} from './document'
 import {iconNames,iconLabels} from './names'
 import {titleOf} from './catalog'
-import {children,absolute,round} from './tree'
+import {children,absolute,round,layerIndex} from './tree'
 import {vertical} from './flow'
 import type {Layer,Board,Rect} from './schema'
 import {effectNames,states,badgeStates} from './names'
@@ -19,10 +19,7 @@ function flowText(n:Layer,doc?:Board){
  return (n.layout?'容器':'工具栏')+(n.flow==='auto'?'随宽高自动切换横竖，当前':'固定')+direction+'，按顺序排列，交叉轴居中，保持控件原尺寸'
 }
 export function visible(doc:Board){
- const nodes:Layer[]=[]
- const walk=(parent:string|null)=>{for(const n of children(doc,parent))if(!n.hidden){nodes.push(n);walk(n.id)}}
- walk(null)
- return nodes
+ return Array.from(layerIndex(doc).visible.values())
 }
 const buttonInfo=(n:Layer)=>[n.icon&&n.icon!=='none'?iconLabels[iconNames.indexOf(n.icon)]+'图标':'',n.toggle?'点击切换选中状态':''].filter(Boolean).join('，')
 export function look(n:Layer){

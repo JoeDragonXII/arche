@@ -123,7 +123,7 @@ const Content=memo(Widget)
 
 const opaque=new Set(['MapCard','PhotoMap','PhotoCompare','MetricCard','ActivityHeatmap','QuantumProgress'])
 const primitive=new Set(['frame','text','button','input','media','list'])
-function Surface({n,children,paused,editing,sketch,assets,covered,mark}:RenderOptions&{n:Layer;children:ReactNode;covered:boolean;mark?:number}){
+function Surface({n,children,paused,editing,sketch,assets,covered,mark,clipPath}:RenderOptions&{n:Layer;children:ReactNode;covered:boolean;mark?:number;clipPath?:string}){
  const {ParticleGlow:glow,BeamCard:beam,AuroraBackground:sky}=n.effects
  const [hover,setHover]=useState(false)
  const widget=!primitive.has(n.kind)
@@ -142,7 +142,7 @@ function Surface({n,children,paused,editing,sketch,assets,covered,mark}:RenderOp
  </div>
  const middle=!sketch&&beam?.enabled?<BeamCard className="ls-beam" mode={n.mode} radius={beam.radius} color={beam.color}>{inside}</BeamCard>:inside
  const content=!sketch&&glow?.enabled?<ParticleGlow className="ls-glow" {...glow} trigger={glow.trigger==='hover'&&hover?'always':glow.trigger} mode={n.mode} paused={paused}>{middle}</ParticleGlow>:middle
- const style={left:n.x,top:n.y,width:n.w,height:n.h,opacity:n.opacity,borderRadius:n.radius,
+ const style={clipPath,left:n.x,top:n.y,width:n.w,height:n.h,opacity:n.opacity,borderRadius:n.radius,
  '--ls-orb':Math.min(n.w,n.h)+'px','--ls-r':n.radius+'px','--ls-bg':n.fill,'--ls-ink':n.ink,'--ls-font':n.font+'px','--ls-weight':n.weight,'--ls-align':n.align} as CSSProperties
  const hoverAction=!editing&&(sky?.enabled&&sky.trigger==='hover'||glow?.enabled&&glow.trigger==='hover'||beam?.enabled)
  const ghost=n.fill==='transparent'||n.fill===''
@@ -171,8 +171,32 @@ export function Scene({doc,paused,editing,sketch,showMarks}:{doc:Board;paused?:b
   }
   walk(null)
  }
- function children(parent:string|null):ReactNode{
-  return byParent.get(parent)?.map(n=><Surface key={n.id} n={n} mark={marks.get(n.id)} covered={!!n.effects.AuroraBackground?.enabled&&!!byParent.get(n.id)?.some(c=>c.x<=0&&c.y<=0&&c.x+c.w>=n.w&&c.y+c.h>=n.h&&(opaque.has(c.kind)||c.fill!=='transparent'))} paused={paused} assets={doc.assets} editing={editing} sketch={sketch}>{children(n.id)}</Surface>)
+ function surface(n:Layer,content:ReactNode,clipPath?:string){
+  return <Surface key={n.id} clipPath={clipPath} n={n} mark={marks.get(n.id)} covered={!!n.effects.AuroraBackground?.enabled&&!!byParent.get(n.id)?.some(c=>c.x<=0&&c.y<=0&&c.x+c.w>=n.w&&c.y+c.h>=n.h&&(opaque.has(c.kind)||c.fill!=='transparent'))} paused={paused} assets={doc.assets} editing={editing} sketch={sketch}>{content}</Surface>
+ }
+ // Bound DOM depth even when an imported chain uses all 500 layers.
+ // Keep the document untouched and paint deeper descendants in tree order.
+ function flattened(parent:string){
+  const result:ReactNode[]=[]
+  type Crop={left:number;right:number;top:number;bottom:number}
+  function visit(id:string,ox:number,oy:number,alpha:number,crop?:Crop){
+   for(const node of byParent.get(id)??[]){
+    const x=ox+node.x,y=oy+node.y,opacity=alpha*node.opacity
+    const left=Math.max(crop?.left??-Infinity,x)
+    const top=Math.max(crop?.top??-Infinity,y)
+    const right=Math.min(crop?.right??Infinity,x+node.w)
+    const bottom=Math.min(crop?.bottom??Infinity,y+node.h)
+    const inset=crop?'inset('+[top-y,x+node.w-right,y+node.h-bottom,left-x].join('px ')+'px)':undefined
+    result.push(surface({...node,x,y,opacity},null,inset))
+    visit(node.id,x,y,opacity,node.clip?{left,top,right,bottom}:crop)
+   }
+  }
+  visit(parent,0,0,1)
+  return result
+ }
+ function children(parent:string|null,depth=0):ReactNode{
+  if(depth===24&&parent)return flattened(parent)
+  return byParent.get(parent)?.map(n=>surface(n,children(n.id,depth+1)))
  }
  return <div className="ls-page" data-editing={!!editing} data-sketch={!!sketch} data-paused={!!paused} style={{width:doc.width,height:doc.height,backgroundColor:doc.background}}>{children(null)}</div>
 }

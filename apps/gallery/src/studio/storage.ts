@@ -66,16 +66,15 @@ export function compact(doc:Board){
  return {...doc,assets:Object.fromEntries(Object.entries(doc.assets).filter(([id])=>keys.has(id)))}
 }
 let pending=Promise.resolve()
-const lastSaved=new Map<string,string>()
+let lastSaved:DesignDocument|undefined
 export function saveDraft(id:string,doc:DesignDocument){
  const next=pending.then(async()=>{
   try{
-   const cleaned={...doc,pages:doc.pages.map(p=>({...p,board:compact(p.board)}))}
-   const fingerprint=JSON.stringify(cleaned)
-   if(lastSaved.get(id)===fingerprint)return
+   if(lastSaved===doc&&doc.id===id)return
+   const cleaned={...doc,pages:doc.pages.map(p=>Object.keys(p.board.assets).length?{...p,board:compact(p.board)}:p)}
    const data:Draft={id,doc:cleaned,updated:Date.now()}
    await request(s=>s.put(data),true)
-   lastSaved.set(id,fingerprint)
+   lastSaved=doc
   }catch{throw Error(changed)}
  })
  pending=next.catch(()=>{})
@@ -84,7 +83,7 @@ export function saveDraft(id:string,doc:DesignDocument){
 export function deleteDraft(id:string){
  const next=pending.then(async()=>{
   await request(s=>s.delete(id),true)
-  lastSaved.delete(id)
+  if(lastSaved?.id===id)lastSaved=undefined
  })
  pending=next.catch(()=>{})
  return next

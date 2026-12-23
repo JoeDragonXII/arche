@@ -14,6 +14,7 @@
     "use-ui": "node scripts/use-ui.ts",
     "setup:examples": "node scripts/setup-examples.ts",
     "test": "pnpm build && node scripts/check.ts && pnpm test:studio",
+    "test:stress": "node scripts/stress.mjs web deep 1 500 && node scripts/stress.mjs web recovery 1 10 && node scripts/stress.mjs web limits 1 500 && node scripts/stress.mjs web normal 20 500 20 && node scripts/stress.mjs web zip 5 500",
     "test:studio": "node scripts/geometry-check.ts && node scripts/studio-check.ts && pnpm test:toolbar && pnpm test:blocks && node scripts/project-check.ts && node scripts/reuse-check.ts && node scripts/interaction-check.ts && node scripts/bundle-check.ts && node scripts/handoff-flow-check.ts && node scripts/layout-regression.ts",
     "test:blocks": "node scripts/blocks-check.ts",
     "test:toolbar": "node scripts/toolbar-check.ts",
