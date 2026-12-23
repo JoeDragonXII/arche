@@ -237,7 +237,7 @@ export function Canvas({ed,carrying}:{ed:Editor;carrying:Asset|null}){
    const box=absolute(placed,layout)
    const item=absolute(placed,find(placed,n.id)!)
    // The placed item already fills the slot. Mark its leading edge.
-   const line=vertical(layout)?{x:item.x,y:item.y-4,w:item.w,h:2}:{x:item.x-4,y:item.y,w:2,h:item.h}
+   const line=vertical(layout,placed)?{x:item.x,y:item.y-4,w:item.w,h:2}:{x:item.x-4,y:item.y,w:2,h:item.h}
    highlight({box,id:parent.id,label:parent.name,line})
    ed.change(placed)
    return
@@ -279,7 +279,7 @@ export function Canvas({ed,carrying}:{ed:Editor;carrying:Asset|null}){
    const child=preview?.layers.find(node=>node.parent===n.id&&!ids.has(node.id))
    if(preview&&layout&&child){
     const item=absolute(preview,child)
-    line=vertical(layout)?{x:item.x,y:item.y-4,w:item.w,h:2}:{x:item.x-4,y:item.y,w:2,h:item.h}
+    line=vertical(layout,preview)?{x:item.x,y:item.y-4,w:item.w,h:2}:{x:item.x-4,y:item.y,w:2,h:item.h}
    }else line=insertionLine(doc,n,pos)
   }
   highlight({box,id:n?.id,label:(n?n.name:'画板')+' · '+assetName(carrying),preview,line})
@@ -331,7 +331,7 @@ export function Canvas({ed,carrying}:{ed:Editor;carrying:Asset|null}){
       <div key={n.id} className="st-empty-flow" style={scaled(absolute(doc,n),scale)}><Plus/></div>)}
     {unlocked.length>1&&unlocked.map(n=><div key={n.id} className="st-outline" style={scaled(absolute(doc,n),scale)}/>)}
     {handles&&<>
-      <div ref={proxy} className="st-proxy" data-selection={unlocked.map(n=>n.id).join(' ')} data-flow={selected?.flow?(vertical(selected)?'column':'row'):undefined} style={scaled(sel,scale)}>
+      <div ref={proxy} className="st-proxy" data-selection={unlocked.map(n=>n.id).join(' ')} data-flow={selected?.flow?(vertical(selected,doc)?'column':'row'):undefined} style={scaled(sel,scale)}>
         <span>{px(sel.w)} × {px(sel.h)}</span>
       </div>
       <Moveable target={proxy} ref={mover} draggable resizable origin={false} useResizeObserver flushSync={flushSync}
@@ -398,7 +398,9 @@ export function Canvas({ed,carrying}:{ed:Editor;carrying:Asset|null}){
     <button role="menuitem" disabled={!ed.hasClipboard()} onClick={()=>runCtx(()=>ed.paste(ctx.board))}><ClipboardPaste/><span>粘贴</span><kbd>Ctrl+V</kbd></button>
     <button role="menuitem" onClick={()=>runCtx(ed.clone)}><Layers/><span>创建副本</span><kbd>Ctrl+D</kbd></button>
     <hr/>
-    <button role="menuitem" onClick={()=>runCtx(ed.centerOnBoard)}><AlignCenter/><span>居中到画板</span></button>
+    {ed.unlocked[0]?.parent&&ed.unlocked.every(n=>n.parent===ed.unlocked[0].parent)&&
+     <button role="menuitem" onClick={()=>runCtx(()=>ed.center(false))}><AlignCenter/><span>居中到父容器</span></button>}
+    <button role="menuitem" onClick={()=>runCtx(()=>ed.center(true))}><AlignCenter/><span>{ed.unlocked.some(n=>n.parent)?'移至画板中心':'居中到画板'}</span></button>
     {selected&&<>
      <button role="menuitem" disabled={siblings.at(-1)===selected} onClick={()=>runCtx(()=>ed.reorder(selected,1))}><ArrowUp/><span>上移一层</span></button>
      <button role="menuitem" disabled={siblings[0]===selected} onClick={()=>runCtx(()=>ed.reorder(selected,-1))}><ArrowDown/><span>下移一层</span></button>

@@ -34,7 +34,7 @@ function Annotations({doc,node,select,goal,links,pageId,pages}:{doc:Board;goal?:
    <b>{titleOf(node.kind)} · {node.kind}</b>
    {node.text&&<p>{node.text}</p>}
    {look(node)&&<p>{look(node)}</p>}
-   {parameters(node)&&<p>{parameters(node)}</p>}
+   {parameters(node,doc)&&<p>{parameters(node,doc)}</p>}
    {nodeLinks.length>0&&<><b>交互</b>{nodeLinks.map(l=><p key={l.trigger}>{formatLink(l)}</p>)}</>}
    {fx.length>0&&<><b>生效的动效</b>{fx.map(({label,motion},i)=><p key={i}>{label} · {motion}</p>)}</>}
    </>:<>

@@ -8,7 +8,14 @@ type Size = Pick<Rect, "w" | "h">;
 type Arrangement = Size & { boxes: Map<string, Box> };
 
 // Decide from the user's rectangle, never from the height that content added.
-export function vertical(n: Layer) {
+function stackCards(parent: Layer, items: Layer[]) {
+  return !parent.layout && parent.flow === "auto" && items.length > 1 &&
+    items.every(n => n.kind === "frame" && !n.divider) &&
+    items.reduce((sum,n)=>sum+(n.basis?.w ?? n.w),16)+(items.length-1)*(parent.gap??6)>(parent.flowSize?.w ?? parent.w);
+}
+
+export function vertical(n: Layer, doc?: Board) {
+  if (doc && n.flow === "auto" && !n.layout && stackCards(n,children(doc,n.id).filter(c=>!c.hidden))) return true;
   const box = n.flowSize ?? n;
   return n.flow === "column" || (n.flow === "auto" && box.h > box.w);
 }
@@ -175,6 +182,10 @@ export function reflow(doc: Board): Board {
   }
   const changed = new Map<string, Layer>();
   function arrange(p: Layer, items: Layer[]): Arrangement {
+    // Auto card groups can stack when the horizontal track runs out of room.
+    // Keep ordinary toolbars and explicitly directed rows on their own track.
+    if (stackCards(p,items))
+      return rail({...p,flow:"column"},items.map(n=>n.flow?measure(n,n):n));
     if (!p.layout)
       return rail(
         p,
@@ -276,7 +287,7 @@ function slot(doc: Board, parent: Layer, point?: XY, excludeId?: string) {
   const box = absolute(doc, parent);
   const custom =
     parent.flow === "auto" && parent.layout && parent.layout !== "wrap";
-  const column = custom ? false : vertical(parent);
+  const column = custom ? false : vertical(parent,doc);
   const axis = column ? "y" : "x",
     side = column ? "h" : "w";
   const all = children(doc, parent.id).filter(
