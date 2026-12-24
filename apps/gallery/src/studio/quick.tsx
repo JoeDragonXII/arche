@@ -1,6 +1,6 @@
 import {variantNames,variantPatch,variants,type Variant} from './variants'
 import {useState,type PointerEvent} from 'react'
-import {LayoutGrid,Plus,Copy,Lock,MessageSquare,MoreHorizontal,Group,Settings2,AlignHorizontalSpaceAround,AlignVerticalSpaceAround,MoveHorizontal,MoveVertical,Ratio,ChevronRight} from 'lucide-react'
+import {LayoutGrid,Plus,Copy,Lock,MessageSquare,MoreHorizontal,Group,Settings2,AlignHorizontalSpaceAround,AlignVerticalSpaceAround,MoveHorizontal,MoveVertical,Ratio,ChevronRight,Trash2} from 'lucide-react'
 import type {Editor} from './editor'
 import type {Rect,XY,Layer} from './schema'
 import {absolute,children,clamp,patch,lineage} from './tree'
@@ -65,7 +65,7 @@ export function QuickTools({ed,rect,size,point,more}:{ed:Editor;rect:Rect;size:{
   </select>
  </label>
  const below=rect.y<48
- const margin=multiple?117:101
+ const margin=multiple?148:116
  const left=clamp(rect.x+rect.w/2,margin,Math.max(margin,size.w-margin))
  const top=clamp(below?rect.y+rect.h+12:rect.y-46,5,Math.max(5,size.h-42))
  if(size.w<210||rect.x+rect.w<0||rect.y+rect.h<0||rect.y>size.h||rect.x>size.w)return null
@@ -87,6 +87,9 @@ export function QuickTools({ed,rect,size,point,more}:{ed:Editor;rect:Rect;size:{
    <i className="sw-sep"/>
    {(canPack||!!options.length)&&layout}
    <button title="编组" aria-label="选区编组" onClick={ed.bundle}><Group/></button>
+   <i className="sw-sep"/>
+   <button className="is-danger" title="删除 (Delete)" aria-label="删除选区" disabled={!ed.unlocked.length} onClick={ed.discard}><Trash2/></button>
+   <button title="更多" aria-label="更多选区操作" onClick={e=>more(e.clientX,e.clientY)}><MoreHorizontal/></button>
   </>:<>
    {!!options.length&&layout}
 
@@ -95,6 +98,7 @@ export function QuickTools({ed,rect,size,point,more}:{ed:Editor;rect:Rect;size:{
    <button className="sw-note-btn" data-marked={!!(n?.note.trim()||n?.required)||undefined} title="标注" aria-label="选区标注" onClick={()=>inspect(true)}><MessageSquare/></button>
    {n&&<button title="锁定" aria-label="锁定选区" onClick={()=>ed.update(n.id,{locked:true})}><Lock/></button>}
    <i className="sw-sep"/>
+   <button className="is-danger" title="删除 (Delete)" aria-label="删除选区" disabled={!ed.unlocked.length} onClick={ed.discard}><Trash2/></button>
    <button title="更多" aria-label="更多选区操作" onClick={e=>more(e.clientX,e.clientY)}><MoreHorizontal/></button>
   </>}
  </div>
