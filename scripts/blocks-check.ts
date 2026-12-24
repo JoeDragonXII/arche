@@ -154,9 +154,7 @@ async function container() {
   const [left, , right] = await line(frame, "x", names);
 
   const middle = named(names[1]);
-  await page.keyboard.down("Control");
   await mouse.click(...(await point(middle)));
-  await page.keyboard.up("Control");
   assert.equal(
     await paper.locator(".st-proxy").getAttribute("data-selection"),
     await middle.getAttribute("data-layer"),
@@ -289,10 +287,175 @@ async function card() {
   console.log("PASS modal nested drop");
 }
 
+async function ctrlSelectAndContextDelete() {
+  await blank();
+  await drop(tile("button"), paper, 0.17, 0.23);
+  await drop(tile("text"), paper, 0.4, 0.69);
+  await drop(tile("like"), paper, 0.83, 0.44);
+  const original = await layout(scene);
+  const names = ["按钮", "文字", "收藏按钮"];
+  assert.deepEqual(
+    original.map((n) => n.name),
+    names,
+  );
+  const layerId = async (name: string) => {
+    const id = await named(name).getAttribute("data-layer");
+    assert(id);
+    return id;
+  };
+  const [btnId, txtId, likeId] = await Promise.all(names.map(layerId));
+  const pick = async (name: string) =>
+    mouse.click(...(await point(named(name))));
+  const ctrlPick = async (name: string) => {
+    await page.keyboard.down("Control");
+    await pick(name);
+    await page.keyboard.up("Control");
+  };
+  const rightClick = async (name: string) =>
+    mouse.click(...(await point(named(name))), { button: "right" });
+  const selection = async () =>
+    (await paper.locator(".st-proxy").count())
+      ? (await paper.locator(".st-proxy").getAttribute("data-selection")) ?? ""
+      : "";
+  const ctxMenu = page.locator(".st-context");
+  const ctxDelete = ctxMenu.getByRole("menuitem", { name: /^删除/ });
+
+  // Normal single select, Ctrl add, Ctrl toggle deselect
+  await mouse.click(...(await point(paper, 0.05, 0.05)));
+  await pick(names[0]);
+  assert.equal(await selection(), btnId);
+  assert.equal(await paper.locator(".st-outline").count(), 0);
+
+  await ctrlPick(names[1]);
+  await selected(names[0], names[1]);
+  await ctrlPick(names[2]);
+  await selected(...names);
+
+  await ctrlPick(names[1]);
+  await selected(names[0], names[2]);
+  await ctrlPick(names[2]);
+  assert.equal(await selection(), btnId);
+  assert.equal(await paper.locator(".st-outline").count(), 0);
+  await ctrlPick(names[0]);
+  assert.equal(await selection(), "");
+  await ctrlPick(names[0]);
+  assert.equal(await selection(), btnId);
+
+  // Multi-drag preserves multi-select; plain click on selected item collapses to single select
+  await ctrlPick(names[1]);
+  await selected(names[0], names[1]);
+  const [bx, by] = await point(named(names[0]));
+  await mouse.move(bx, by);
+  await mouse.down();
+  await mouse.move(bx + 42, by + 24, { steps: 8 });
+  await mouse.up();
+  const moved = await layout(scene);
+  assert(moved[0].x > original[0].x + 15 && moved[1].x > original[1].x + 15, "多选拖拽应同时移动所有选中项");
+  await page.keyboard.press("Control+z");
+  assert.deepEqual(await layout(scene), original);
+  await pick(names[0]);
+  assert.equal(await selection(), btnId);
+  assert.equal(await paper.locator(".st-outline").count(), 0);
+
+  // Right-click on already-selected component keeps multi-select and deletes batch, with undo
+  await ctrlPick(names[1]);
+  await selected(names[0], names[1]);
+  await rightClick(names[0]);
+  await ctxMenu.waitFor();
+  await selected(names[0], names[1]);
+  await ctxDelete.click();
+  assert.deepEqual(
+    (await layout(scene)).map((n) => n.name),
+    [names[2]],
+  );
+  await page.keyboard.press("Control+z");
+  assert.deepEqual(await layout(scene), original);
+  await selected(names[0], names[1]);
+
+  // Right-click on unselected component targets only that component, with undo
+  await rightClick(names[2]);
+  await ctxMenu.waitFor();
+  assert.equal(await selection(), likeId);
+  assert.equal(await paper.locator(".st-outline").count(), 0);
+  await ctxDelete.click();
+  assert.deepEqual(
+    (await layout(scene)).map((n) => n.name),
+    [names[0], names[1]],
+  );
+  await page.keyboard.press("Control+z");
+  assert.deepEqual(await layout(scene), original);
+
+  // QuickTools floating bar delete works for single and multi-select, with undo
+  await pick(names[0]);
+  await click("删除选区");
+  assert.deepEqual(
+    (await layout(scene)).map((n) => n.name),
+    [names[1], names[2]],
+  );
+  await page.keyboard.press("Control+z");
+  assert.deepEqual(await layout(scene), original);
+
+  await pick(names[0]);
+  await ctrlPick(names[1]);
+  await selected(names[0], names[1]);
+  await click("删除选区");
+  assert.deepEqual(
+    (await layout(scene)).map((n) => n.name),
+    [names[2]],
+  );
+  await page.keyboard.press("Control+z");
+  assert.deepEqual(await layout(scene), original);
+
+  // Locked component restrictions: right-click locked target disables delete, mixed selection only deletes unlocked
+  await pick(names[2]);
+  await click("锁定选区");
+  await pick(names[0]);
+  await ctrlPick(names[1]);
+  await selected(names[0], names[1]);
+  await rightClick(names[2]);
+  await ctxMenu.waitFor();
+  assert.equal(await selection(), "");
+  assert.equal(await ctxDelete.isDisabled(), true);
+  assert.equal(await ctxMenu.getByRole("menuitem", { name: "解锁" }).count(), 1);
+  assert.equal((await layout(scene)).length, 3);
+  await page.keyboard.press("Escape");
+
+  await click("图层");
+  const layersPanel = page.locator(".st-layers");
+  await layersPanel.getByRole("button", { name: names[2], exact: true }).click();
+  await page.keyboard.down("Control");
+  await layersPanel.getByRole("button", { name: names[0], exact: true }).click();
+  await page.keyboard.up("Control");
+  await rightClick(names[0]);
+  await ctxMenu.waitFor();
+  assert.equal(await ctxDelete.isDisabled(), false);
+  await ctxDelete.click();
+  assert.deepEqual(
+    (await layout(scene)).map((n) => n.name),
+    [names[1], names[2]],
+  );
+  await page.keyboard.press("Control+z");
+  assert.deepEqual(await layout(scene), original);
+
+  await pick(names[1]);
+  await rightClick(names[2]);
+  await ctxMenu.waitFor();
+  assert.equal(await ctxDelete.isDisabled(), true);
+  await ctxMenu.getByRole("menuitem", { name: "解锁" }).click();
+  await pick(names[2]);
+  assert.equal(await selection(), likeId);
+  await click("组件");
+  assert.equal(txtId.length > 0, true);
+  console.log(
+    "PASS Ctrl multi-select, toggle, single-click collapse, right-click & quick-bar delete, undo and lock constraints",
+  );
+}
+
 try {
   await page.goto(urlFor(server) + "/#studio");
   await container();
   await multiSelect();
+  await ctrlSelectAndContextDelete();
   await card();
   assert.deepEqual(errors, []);
 } catch (error) {

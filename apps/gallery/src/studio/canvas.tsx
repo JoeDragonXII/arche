@@ -47,6 +47,7 @@ export function Canvas({ed,carrying}:{ed:Editor;carrying:Asset|null}){
  const pointer=useRef<Pan|Box|null>(null)
  const transform=useRef<Gesture|null>(null)
  const dragMouse=useRef(false)
+ const pendingSelect=useRef<{id:string;x:number;y:number}|null>(null)
  const fit=Math.max(.035,Math.min((size.w-40)/doc.width,(size.h-88)/doc.height,1))
  const scale=zoom??fit
  const x=Math.round((size.w-doc.width*scale)/2+pan.x)
@@ -106,6 +107,7 @@ export function Canvas({ed,carrying}:{ed:Editor;carrying:Asset|null}){
    if(e.type!=='keydown')return
    if(e.key==='Escape'){
     setCtx(null)
+    pendingSelect.current=null
     if(transform.current){mover.current?.stopDrag();transform.current=null;highlight(null);ed.end(true)}
     pointer.current=null;mark(null);guide({})
    }
@@ -118,8 +120,24 @@ export function Canvas({ed,carrying}:{ed:Editor;carrying:Asset|null}){
   return ()=>{el.removeEventListener('wheel',wheel);window.removeEventListener('keydown',key);window.removeEventListener('keyup',key);window.removeEventListener('blur',blur)}
  })
 
+ function pickTarget(target:Layer,append:boolean){
+  const path=lineage(doc,target)
+  const chosen=path.find(n=>ed.ids.includes(n.id))
+  const parent=ed.nodes[0]?.parent
+  const scope=parent&&ed.nodes.every(n=>n.parent===parent)?find(doc,parent):undefined
+  const active=entered??(!append&&selected?.kind==='frame'?selected:scope)
+  const index=active?path.indexOf(active):-1
+  const child=index>=0?path[index+1]:undefined
+  const direct=child&&!child.divider?child:undefined
+  // Skip invisible wrapper frames (transparent + no border) on first click
+  // so users can directly pick cards/widgets inside a layout group.
+  const firstSolid=path.find(n=>!(n.kind==='frame'&&n.fill==='transparent'&&!n.border&&!n.flow))??path[0]
+  return {path,chosen,next:direct??chosen??(index>=0?active:firstSolid)}
+ }
+
  function pointerDown(e:PointEvent<HTMLDivElement>){
   dragMouse.current=false
+  pendingSelect.current=null
   if(ctx&&!(e.target as Element).closest('.st-context'))setCtx(null)
   if(!e.isPrimary||(e.target as Element).closest('button,input,textarea,.moveable-control-box,.st-zoom,.st-caption,.st-context')||e.button===2)return
   if(ed.editText){ed.writeText('');return}
@@ -133,27 +151,20 @@ export function Canvas({ed,carrying}:{ed:Editor;carrying:Asset|null}){
   }
   const target=hit(doc,start)
   if(entered&&picking&&(!target||!lineage(doc,target).includes(entered))){enter(entered.parent??'');return}
-  if(picking&&(target||tool==='select'&&handles&&inside(sel,start)&&!e.shiftKey)){
-   const path=target?lineage(doc,target):[]
-   const chosen=path.find(n=>ed.ids.includes(n.id))
+  const additive=e.ctrlKey||e.metaKey||e.shiftKey
+  if(picking&&(target||tool==='select'&&handles&&inside(sel,start)&&!additive)){
    // Select a block first, then work with its direct contents. Multi-select
-   // stays at the current depth unless Ctrl selects a deeper element.
-   const append=tool==='multi'||e.shiftKey
-   const parent=ed.nodes[0]?.parent
-   const scope=parent&&ed.nodes.every(n=>n.parent===parent)?find(doc,parent):undefined
-   const active=entered??(!append&&selected?.kind==='frame'?selected:scope)
-   const index=active?path.indexOf(active):-1
-   const child=index>=0?path[index+1]:undefined
-   const direct=child&&!child.divider?child:undefined
-   // Skip invisible wrapper frames (transparent + no border) on first click
-   // so users can directly pick cards/widgets inside a layout group.
-   const firstSolid=path.find(n=>!(n.kind==='frame'&&n.fill==='transparent'&&!n.border&&!n.flow))??path[0]
-   const next=e.ctrlKey||e.metaKey?target:direct??chosen??(index>=0?active:firstSolid)
+   // (Ctrl/Cmd, Shift, or Multi tool) toggles components at the current depth.
+   const append=tool==='multi'||additive
+   const {next}=target?pickTarget(target,append):{next:undefined}
    if(append&&next){
     ed.toggleSelection(next)
     return
    }
-   if(next&&!ed.ids.includes(next.id))flushSync(()=>ed.select([next.id]))
+   if(next){
+    if(!ed.ids.includes(next.id))flushSync(()=>ed.select([next.id]))
+    else if(ed.ids.length>1)pendingSelect.current={id:next.id,x:e.clientX,y:e.clientY}
+   }
    dragMouse.current=true
    return
   }
@@ -163,9 +174,9 @@ export function Canvas({ed,carrying}:{ed:Editor;carrying:Asset|null}){
   const guides=!picking&&ed.snap?stops(doc,parent,[],scale):undefined
   const anchor=snapPoint(start,guides)
   guide(anchor.lines)
-  pointer.current={mode:'box',start:anchor,raw:start,origin:{x:e.clientX,y:e.clientY},tool,guides,rootOnly:e.altKey,append:e.shiftKey}
+  pointer.current={mode:'box',start:anchor,raw:start,origin:{x:e.clientX,y:e.clientY},tool,guides,rootOnly:e.altKey,append:additive}
   bed.current!.setPointerCapture(e.pointerId)
-  if(picking&&!e.shiftKey)ed.select([])
+  if(picking&&!additive)ed.select([])
   mark({x:start.x,y:start.y,w:0,h:0})
  }
  function move(e:PointEvent){
@@ -179,6 +190,9 @@ export function Canvas({ed,carrying}:{ed:Editor;carrying:Asset|null}){
   }
  }
  function finishPointer(e:PointEvent){
+  const pending=pendingSelect.current
+  pendingSelect.current=null
+  if(pending&&e.type==='pointerup'&&Math.hypot(e.clientX-pending.x,e.clientY-pending.y)<4)ed.select([pending.id])
   const g=pointer.current
   pointer.current=null;mark(null);guide({})
   if(!g||g.mode==='pan'||e.type==='pointercancel')return
@@ -294,16 +308,16 @@ export function Canvas({ed,carrying}:{ed:Editor;carrying:Asset|null}){
   highlight({box,id:n?.id,label:(n?n.name:'画板')+' · '+assetName(carrying),preview,line})
  }
  function handleContextMenu(e:ReactMouseEvent<HTMLElement>){
-  if((e.target as Element).closest('textarea,.st-zoom,.st-caption'))return
+  if((e.target as Element).closest('textarea,.st-zoom,.st-caption,.sw-float,.sw-path'))return
   e.preventDefault()
+  pendingSelect.current=null
   const pos=point(e)
-  const target=hit(doc,pos)
+  const target=hit(doc,pos,null,true)
   if(target){
-   const path=lineage(doc,target)
-   if(!path.some(n=>ed.ids.includes(n.id))){
-    const firstSolid=path.find(n=>!(n.kind==='frame'&&n.fill==='transparent'&&!n.border&&!n.flow))??path[0]
-    ed.select([firstSolid.id])
-   }
+   const {chosen,next}=pickTarget(target,true)
+   if(!chosen&&next)ed.select([next.id])
+  }else if(!(handles&&inside(sel,pos))){
+   if(ed.ids.length)ed.select([])
   }
   const left=Math.min(e.clientX,innerWidth-216)
   const top=Math.min(e.clientY,innerHeight-458)
@@ -313,6 +327,7 @@ export function Canvas({ed,carrying}:{ed:Editor;carrying:Asset|null}){
  const changeText=(value:string)=>{if(editing)ed.update(editing.id,{text:value},'text')}
  const selGroup=selected?.kind==='frame'&&doc.layers.some(n=>n.parent===selected.id)
  const siblings=selected?children(doc,selected.parent):[]
+ const lockedByAncestor=selected?lineage(doc,selected).slice(0,-1).some(n=>n.locked||n.hidden):false
  const runCtx=(fn:()=>void)=>{setCtx(null);fn()}
  return <><section className="st-bed" tabIndex={-1} ref={bed} data-tool={panMode?'pan':tool} aria-label="设计画布"
  onContextMenu={handleContextMenu}
@@ -346,6 +361,7 @@ export function Canvas({ed,carrying}:{ed:Editor;carrying:Asset|null}){
       <Moveable target={proxy} ref={mover} draggable resizable origin={false} useResizeObserver flushSync={flushSync}
        hideDefaultLines={false} throttleDrag={0} throttleResize={0}
        onDragStart={begin} onDrag={e=>{
+        pendingSelect.current=null
         const g=transform.current
         if(!g)return
         moveLayer(g,point(e),e.beforeDist[0],e.beforeDist[1],!!e.inputEvent?.altKey)
@@ -408,31 +424,36 @@ export function Canvas({ed,carrying}:{ed:Editor;carrying:Asset|null}){
    <i/><button title="交互预览" aria-label="交互预览" onClick={()=>ed.show('preview')}><Maximize2/></button>
   </div>
   {ctx&&<div className="st-context" role="menu" aria-label="画布快捷菜单" style={{left:ctx.x,top:ctx.y}}>
-   {ed.unlocked.length>0?<>
-    <button role="menuitem" onClick={()=>runCtx(ed.copy)}><Copy/><span>复制</span><kbd>Ctrl+C</kbd></button>
-    <button role="menuitem" disabled={!ed.hasClipboard()} onClick={()=>runCtx(()=>ed.paste(ctx.board))}><ClipboardPaste/><span>粘贴</span><kbd>Ctrl+V</kbd></button>
-    <button role="menuitem" onClick={()=>runCtx(ed.clone)}><Layers/><span>创建副本</span><kbd>Ctrl+D</kbd></button>
-    {selected&&['text','button','input'].includes(selected.kind)&&<label className="sw-replace">替换组件
-     <select aria-label="替换组件" value={selected.kind} onChange={e=>runCtx(()=>ed.replaceBasic(selected,e.target.value as 'text'|'button'|'input'))}>
-      <option value="text">文字</option><option value="button">按钮</option><option value="input">输入框</option>
-     </select>
-    </label>}
-    <hr/>
-    {ed.unlocked[0]?.parent&&ed.unlocked.every(n=>n.parent===ed.unlocked[0].parent)&&
-     <button role="menuitem" onClick={()=>runCtx(()=>ed.center(false))}><AlignCenter/><span>居中到父容器</span></button>}
-    <button role="menuitem" onClick={()=>runCtx(()=>ed.center(true))}><AlignCenter/><span>{ed.unlocked.some(n=>n.parent)?'移至画板中心':'居中到画板'}</span></button>
-    {selected&&<>
-     <button role="menuitem" disabled={siblings.at(-1)===selected} onClick={()=>runCtx(()=>ed.reorder(selected,1))}><ArrowUp/><span>上移一层</span></button>
-     <button role="menuitem" disabled={siblings[0]===selected} onClick={()=>runCtx(()=>ed.reorder(selected,-1))}><ArrowDown/><span>下移一层</span></button>
-    </>}
-    {ed.canSaveBlock&&<button role="menuitem" onClick={()=>runCtx(ed.saveBlock)}><Group/><span>保存为组合</span></button>}
-    {(selGroup||ed.unlocked.length>=2)&&<button role="menuitem" onClick={()=>runCtx(selGroup?ed.split:ed.bundle)}>{selGroup?<Ungroup/>:<Group/>}<span>{selGroup?'解除编组':'编组'}</span><kbd>{selGroup?'Ctrl+Shift+G':'Ctrl+G'}</kbd></button>}
-    {selected&&<>
-     <button role="menuitem" onClick={()=>runCtx(()=>ed.update(selected.id,{locked:!selected.locked}))}>{selected.locked?<Unlock/>:<Lock/>}<span>{selected.locked?'解锁':'锁定'}</span></button>
-     <button role="menuitem" onClick={()=>runCtx(()=>ed.update(selected.id,{hidden:true}))}><EyeOff/><span>隐藏</span></button>
-    </>}
-    <hr/>
-    <button role="menuitem" className="is-danger" onClick={()=>runCtx(ed.discard)}><Trash2/><span>删除</span><kbd>Del</kbd></button>
+   {ed.nodes.length>0?<>
+    {ed.unlocked.length>0?<>
+     <button role="menuitem" onClick={()=>runCtx(ed.copy)}><Copy/><span>复制</span><kbd>Ctrl+C</kbd></button>
+     <button role="menuitem" disabled={!ed.hasClipboard()} onClick={()=>runCtx(()=>ed.paste(ctx.board))}><ClipboardPaste/><span>粘贴</span><kbd>Ctrl+V</kbd></button>
+     <button role="menuitem" onClick={()=>runCtx(ed.clone)}><Layers/><span>创建副本</span><kbd>Ctrl+D</kbd></button>
+     {selected&&['text','button','input'].includes(selected.kind)&&<label className="sw-replace">替换组件
+      <select aria-label="替换组件" value={selected.kind} onChange={e=>runCtx(()=>ed.replaceBasic(selected,e.target.value as 'text'|'button'|'input'))}>
+       <option value="text">文字</option><option value="button">按钮</option><option value="input">输入框</option>
+      </select>
+     </label>}
+     <hr/>
+     {ed.unlocked[0]?.parent&&ed.unlocked.every(n=>n.parent===ed.unlocked[0].parent)&&
+      <button role="menuitem" onClick={()=>runCtx(()=>ed.center(false))}><AlignCenter/><span>居中到父容器</span></button>}
+     <button role="menuitem" onClick={()=>runCtx(()=>ed.center(true))}><AlignCenter/><span>{ed.unlocked.some(n=>n.parent)?'移至画板中心':'居中到画板'}</span></button>
+     {selected&&<>
+      <button role="menuitem" disabled={siblings.at(-1)===selected} onClick={()=>runCtx(()=>ed.reorder(selected,1))}><ArrowUp/><span>上移一层</span></button>
+      <button role="menuitem" disabled={siblings[0]===selected} onClick={()=>runCtx(()=>ed.reorder(selected,-1))}><ArrowDown/><span>下移一层</span></button>
+     </>}
+     {ed.canSaveBlock&&<button role="menuitem" onClick={()=>runCtx(ed.saveBlock)}><Group/><span>保存为组合</span></button>}
+     {(selGroup||ed.unlocked.length>=2)&&<button role="menuitem" onClick={()=>runCtx(selGroup?ed.split:ed.bundle)}>{selGroup?<Ungroup/>:<Group/>}<span>{selGroup?'解除编组':'编组'}</span><kbd>{selGroup?'Ctrl+Shift+G':'Ctrl+G'}</kbd></button>}
+     {selected&&<>
+      <button role="menuitem" onClick={()=>runCtx(()=>ed.update(selected.id,{locked:!selected.locked}))}>{selected.locked?<Unlock/>:<Lock/>}<span>{selected.locked?'解锁':'锁定'}</span></button>
+      <button role="menuitem" onClick={()=>runCtx(()=>ed.update(selected.id,{hidden:true}))}><EyeOff/><span>隐藏</span></button>
+     </>}
+     <hr/>
+    </>:selected&&!lockedByAncestor?<>
+     <button role="menuitem" onClick={()=>runCtx(()=>ed.update(selected.id,{locked:false}))}><Unlock/><span>解锁</span></button>
+     <hr/>
+    </>:null}
+    <button role="menuitem" className="is-danger" disabled={!ed.unlocked.length} title={ed.unlocked.length>1?`删除已选 ${ed.unlocked.length} 项`:'删除'} onClick={()=>runCtx(ed.discard)}><Trash2/><span>删除</span><kbd>Del</kbd></button>
    </>:<>
     <button role="menuitem" disabled={!ed.hasClipboard()} onClick={()=>runCtx(()=>ed.paste(ctx.board))}><ClipboardPaste/><span>粘贴到此位置</span><kbd>Ctrl+V</kbd></button>
     <hr/>

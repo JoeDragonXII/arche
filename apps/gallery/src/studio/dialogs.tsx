@@ -151,7 +151,7 @@ function Handoff({ed,wait,busy}:{ed:Editor;wait:(b:boolean)=>void;busy:boolean})
 const keys=[
  ['快速插入组件','/'],
  ['选择 / 容器 / 文字 / 按钮','V / F / T / B'],
- ['多选 / 框选','M / Shift + 单击'],
+ ['多选 / 框选','M / Ctrl 或 Shift + 单击'],
  ['编组 / 解组','Ctrl + G / Shift + G'],
  ['复制 / 粘贴','Ctrl + C / V'],
  ['副本 / 删除','Ctrl + D / Delete'],

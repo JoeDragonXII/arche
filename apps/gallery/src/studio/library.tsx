@@ -1040,8 +1040,10 @@ function Tree({ ed }: { ed: Editor }) {
               <button
                 className="st-tree-name"
                 title={n.note || n.name}
-                onClick={() => {
-                  ed.select([n.id]);
+                onClick={(e) => {
+                  if (e.shiftKey || e.ctrlKey || e.metaKey || ed.tool === "multi")
+                    ed.toggleSelection(n);
+                  else ed.select([n.id]);
                   if (innerWidth <= 830) ed.openSide(null);
                 }}
               >

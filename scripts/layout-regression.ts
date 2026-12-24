@@ -49,10 +49,12 @@ try{
  await click('设计文件')
  await page.locator('.st-start input[type=file]').setInputFiles({name:'clip.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(board))})
  async function center(label:string){
+  const frame=(await page.locator('.st-paper [data-layer=box]').boundingBox())!
   const b=(await page.locator('.st-paper [data-layer=btn]').boundingBox())!
-  await page.keyboard.down('Control')
-  await page.mouse.click(b.x+10,b.y+10)
-  await page.keyboard.up('Control')
+  if((await page.locator('.st-proxy').getAttribute('data-selection').catch(()=>null))!=='btn'){
+   await page.mouse.click(frame.x+8,frame.y+8)
+   await page.mouse.click(b.x+10,b.y+10)
+  }
   await page.mouse.click(b.x+10,b.y+10,{button:'right'})
   await page.getByText(label,{exact:true}).click()
   return (await snapshot()).layers.find(l=>l.id==='btn')!
