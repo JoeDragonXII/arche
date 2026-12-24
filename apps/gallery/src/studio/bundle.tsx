@@ -1,3 +1,4 @@
+import {requirements} from './requirements'
 import {flushSync} from 'react-dom'
 import {createRoot} from 'react-dom/client'
 import {toBlob} from 'html-to-image'
@@ -91,7 +92,7 @@ export function buildTask(doc:Board|DesignDocument,body:string,recipient:Recipie
   '# '+(doc.title||'未命名设计')+' · 开发任务',
   '交付对象 · '+recipient+'\n\n'+recipients[recipient],
   '## 参考文件',
-  '以 layout.json 核对尺寸、层级和标注。打开 preview.html 查看交互和动效。interactions.json 列出可演示的连线。PNG 为简笔布局参考。',
+  '以 requirements.json 查看标注、布局规则与交互目标。用 layout.json 核对尺寸、层级和标注。打开 preview.html 查看交互和动效。interactions.json 列出可演示的连线。PNG 为简笔布局参考。',
   lines.map(p=>'- '+p.title+' · ['+p.file+']('+p.file+')').join('\n'),
   '## 需求说明',body,
   '## 验收清单',
@@ -114,6 +115,7 @@ export async function bundle(doc:Board|DesignDocument,body:string,recipient:Reci
  const files:Record<string,Uint8Array>={
   'TASK.md':strToU8(task),
   'layout.json':strToU8(layout),
+  'requirements.json':strToU8(JSON.stringify(requirements(doc))),
   'interactions.json':strToU8(JSON.stringify({activePageId:active,pages:pages.map(({id,board},i)=>({id,title:board.title,preview:lines[i].file})),links},null,2)),
   'preview.html':strToU8(await html(doc))
  }

@@ -1,3 +1,4 @@
+import {Snapshots,saveSnapshot,dropHistory} from './snapshots'
 import {buildTask,bundle,recipients,type Recipient} from './bundle'
 import {summarizeHandoff} from './handoff-audit'
 import {AlertCircle,PackageOpen} from 'lucide-react'
@@ -29,6 +30,7 @@ function Projects({ed}:{ed:Editor}){
    <label>项目名称<input maxLength={100} value={ed.design.title} placeholder="未命名项目" onChange={e=>ed.metadata({title:e.target.value})}/></label>
    <label>项目目标<textarea rows={2} maxLength={4000} placeholder="给 AI 的整体说明…" value={ed.design.brief} onChange={e=>ed.metadata({brief:e.target.value})}/></label>
   </div>
+  <Snapshots ed={ed}/>
   <h3>本机设计</h3>
   <div className="st-recent">
    {recent.map(entry=><div className="st-recent-row" key={entry.id}>
@@ -37,7 +39,7 @@ function Projects({ed}:{ed:Editor}){
      <span>{((entry.id===ed.project?ed.design.pages.length:entry.pages)>1?(entry.id===ed.project?ed.design.pages.length:entry.pages)+' 页 · ':'')}{entry.width} × {entry.height}</span>
      <time>{new Date(entry.updated).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}</time>
     </button>
-    {entry.id!==ed.project&&<button className="st-recent-del" title="删除草稿" aria-label="删除草稿" onClick={()=>{void deleteDraft(entry.id).then(()=>list(items=>items.filter(x=>x.id!==entry.id)),ed.issue)}}><Trash2/></button>}
+    {entry.id!==ed.project&&<button className="st-recent-del" title="删除草稿" aria-label="删除草稿" onClick={()=>{void deleteDraft(entry.id).then(()=>{list(items=>items.filter(x=>x.id!==entry.id));return dropHistory(entry.id)}).catch(ed.issue)}}><Trash2/></button>}
    </div>)}
   </div>
  </>
@@ -47,6 +49,7 @@ function Handoff({ed,wait,busy}:{ed:Editor;wait:(b:boolean)=>void;busy:boolean})
  const {design,sketch}=ed
  const [whole,setWhole]=useState(design.pages.length>1||!!design.links?.length||!!design.brief||design.title!==ed.doc.title)
  const doc=whole?design:ed.doc
+ const [more,setMore]=useState(false)
  const [detail,expand]=useState(false)
  const [edits,setEdits]=useState<Record<string,string>>({})
  const key=(whole?'project':'page')+(detail?'Long':'Short')
@@ -62,9 +65,13 @@ function Handoff({ed,wait,busy}:{ed:Editor;wait:(b:boolean)=>void;busy:boolean})
  const body=edits[key]??generated
  const taskText=useMemo(()=>showTask?buildTask(doc,body,recipient).task:'',[showTask,doc,body,recipient])
  const resolveBody=()=>edits[key]??(generated||computePrompt())
+ const [snapshot,setSnapshot]=useState(false)
+ async function backup(){
+  if(snapshot)try{await saveSnapshot(design,design.title,true)}catch{ed.message('快照未保存，将继续导出')}
+ }
  async function pack(){
   wait(true);report('准备中…')
-  try{await bundle(doc,resolveBody(),recipient,report)}
+  try{await backup();await bundle(doc,resolveBody(),recipient,report)}
   catch(e){ed.issue(e)}
   finally{wait(false);report('')}
  }
@@ -76,10 +83,12 @@ function Handoff({ed,wait,busy}:{ed:Editor;wait:(b:boolean)=>void;busy:boolean})
   try{await navigator.clipboard.writeText(text);check(true)}
   catch{setShowPrompt(true);requestAnimationFrame(()=>ref.current?.select());ed.message('已选中指令，按 Ctrl+C 复制')}
  }
- async function output(format:'html'|'json'){
+ async function output(format:'html'|'json'|'md'){
   wait(true)
   try{
-   if(format==='html')download(doc.title,'html',await html(doc))
+   await backup()
+   if(format==='md')download(doc.title,'md',showTask?buildTask(doc,resolveBody(),recipient).task:resolveBody())
+   else if(format==='html')download(doc.title,'html',await html(doc))
    else await saveJson(doc)
   }catch(e){ed.issue(e)}
   finally{wait(false)}
@@ -93,9 +102,11 @@ function Handoff({ed,wait,busy}:{ed:Editor;wait:(b:boolean)=>void;busy:boolean})
    <select aria-label="交付对象" disabled={busy} value={recipient} onChange={e=>setRecipient(e.target.value as Recipient)}>
     {Object.keys(recipients).map(name=><option key={name}>{name}</option>)}
    </select>
+   <button className="st-primary" onClick={copy} aria-label="复制 AI 指令">{copied?<Check/>:<Copy/>}{copied?'已复制':'复制指令'}</button>
    <button className="st-primary" aria-label="下载 AI 任务包" disabled={busy} onClick={pack} title="任务说明、布局、交互、离线 HTML 和简笔预览图">
     <PackageOpen/><span aria-live="polite">{progress||'下载 AI 任务包'}</span><small>ZIP</small>
    </button>
+   <button aria-expanded={more} onClick={()=>setMore(!more)}>更多</button>
   </div>
   <div className="st-handoff-meta" aria-label="任务包摘要">
    <div className="st-handoff-stats">
@@ -121,15 +132,15 @@ function Handoff({ed,wait,busy}:{ed:Editor;wait:(b:boolean)=>void;busy:boolean})
     }}>去填写</button>}
    </div>)}
   </div>}
-  <div className="st-deliver">
+  {more&&<div className="st-deliver">
    <button disabled={busy} onClick={()=>output('html')} aria-label="下载动态 HTML"><SquareCode/><span>动态 HTML<small>离线预览</small></span><Download/></button>
    <button disabled={busy} onClick={()=>output('json')} aria-label="下载设计文件"><FileJson/><span>设计 JSON<small>可再编辑</small></span><Download/></button>
-  </div>
+   <button title="下载 Markdown" aria-label="下载 Markdown" disabled={busy} onClick={()=>output('md')}><FileText/><span>Markdown</span><Download/></button>
+   <label style={{gridColumn:"1 / -1"}}><input type="checkbox" disabled={busy} checked={snapshot} onChange={e=>setSnapshot(e.target.checked)}/> 导出前保存项目快照</label>
+  </div>}
   <div className="st-copy-title"><h3>{showTask?'TASK.md 预览':'AI 指令'}</h3>
    <button className="st-detail-switch" disabled={busy} aria-label="完整 TASK.md" aria-pressed={showTask} onClick={()=>{setShowTask(!showTask);check(false)}}>TASK.md</button>
    <button className="st-detail-switch" disabled={busy} aria-label="详细参数" aria-pressed={detail} onClick={()=>{expand(!detail);check(false)}}>详细参数</button>
-   <button title="下载 Markdown" aria-label="下载 Markdown" onClick={()=>download(doc.title,'md',showTask?buildTask(doc,resolveBody(),recipient).task:resolveBody())}><FileText/>.md</button>
-   <button className="st-primary" onClick={copy} aria-label="复制 AI 指令">{copied?<Check/>:<Copy/>}{copied?'已复制':'复制指令'}</button>
   </div>
   {!renderPrompt?<div className="st-prompt st-prompt-deferred" aria-label="AI 指令">
    <span>项目含 {summary.layerCount.toLocaleString()} 个图层，已延迟渲染大文本预览以保持流畅。可直接导出文件、复制指令，或按需展开预览。</span>

@@ -79,7 +79,7 @@ export function duplicate(doc:Board,ids:string[],offset=24){
   return {...n,id:keys.get(n.id)!,parent:n.parent?keys.get(n.parent)??n.parent:null,
    ...(child?{}:{slot:undefined,name:(n.name+' 副本').slice(0,120),x:n.x+offset,y:n.y+offset})}
  })
- return {doc:{...doc,layers:[...doc.layers,...copies]},ids:original.map(n=>keys.get(n.id)!)}
+ return {keys,doc:{...doc,layers:[...doc.layers,...copies]},ids:original.map(n=>keys.get(n.id)!)}
 }
 export function moveLayer(doc:Board,n:Layer,direction:-1|1){
  const siblings=children(doc,n.parent)
@@ -127,6 +127,8 @@ export function resize(doc:Board,nodes:Layer[],target:Rect,scaleContents:boolean
    const y=top?n.y+target.y-origin.y+(box.y-origin.y)*(sy-1):n.y*sy
    const next={...n,x:round(x),y:round(y),w:clamp(round(n.w*sx),min.w,16000),h:clamp(round(n.h*sy),min.h,16000),
      ...(scaleContents&&(!top||Math.abs(sx-sy)<.001)&&['text','button'].includes(n.kind)?{font:clamp(round(n.font*Math.min(sx,sy)),6,512)}:{})}
+   if(top&&sx!==1&&n.widthMode)next.widthMode="fixed"
+   if(top&&sy!==1&&n.heightMode)next.heightMode="fixed"
    delete next.flowSize
    delete next.basis
    return next

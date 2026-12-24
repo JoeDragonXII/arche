@@ -17,6 +17,7 @@ const click=(name:string)=>page.getByRole('button',{name,exact:true}).click()
 const open=(name:string)=>page.getByLabel('打开页面 '+name,{exact:true})
 async function snapshot():Promise<Board>{
  await click('导出')
+ if(await page.locator('.st-bundle [aria-expanded=false]').count())await page.locator('.st-bundle [aria-expanded=false]').click()
  const [d]=await Promise.all([page.waitForEvent('download'),click('下载设计文件')])
  await click('关闭')
  const data:Board|DesignDocument=JSON.parse(fs.readFileSync(await d.path(),'utf8'))

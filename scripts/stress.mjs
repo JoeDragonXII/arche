@@ -201,6 +201,7 @@ const stats = (a) =>
   );
 const check = async (delta = 0) => {
   await click("导出");
+ if(await page.locator('.st-bundle [aria-expanded=false]').count())await page.locator('.st-bundle [aria-expanded=false]').click()
   phase = "download-json";
   const result = JSON.parse(await download("下载设计文件"));
   await click("关闭");

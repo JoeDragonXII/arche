@@ -291,3 +291,10 @@
 
 .st-bed.st-recovery{display:grid;place-items:center;text-align:center}
 .st-recovery button{margin:6px;padding:6px 10px;border-radius:8px;background:var(--soft);cursor:pointer}
+
+.sw-size select{min-width:0;flex:1;width:100%;padding:5px 6px;border-radius:7px;background:var(--soft);color:inherit;border:1px solid var(--rule);font-size:12px}
+
+.sw-recent>div{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin-bottom:12px}
+.st-studio .sw-recent button{padding:0;border-radius:6px;overflow:hidden;cursor:grab}
+.sw-recent .st-basic-wire{aspect-ratio:1.2;background:#f4f5fa;border:1px solid var(--rule);border-radius:6px}
+.sw-recent button:hover .st-basic-wire{border-color:var(--accent)}

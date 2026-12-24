@@ -37,7 +37,8 @@ const layer=z.strictObject({
  layout:z.enum(['wrap','hero','features','feature','cta','profile','confirm','status']).optional(),
  slot:z.string().max(80).optional(),
  basis:z.strictObject({w:size,h:size,font:number(6,512)}).optional(),
- gap:number(0,160).optional(),
+ widthMode:z.enum(['fixed','fill','hug']).optional(),heightMode:z.enum(['fixed','fill','hug']).optional(),
+ padding:number(0,160).optional(),gap:number(0,160).optional(),
  divider:z.boolean().optional(),spacerBefore:z.boolean().optional(),
  text:z.string().max(4000),font:number(6,512),weight:number(100,900),align:z.enum(['left','center','right']),
  note:z.string().max(4000),required:z.boolean(),effects,props

@@ -18,6 +18,7 @@ fs.mkdirSync(out,{recursive:true})
 const click=(name:string)=>page.getByRole('button',{name,exact:true}).click()
 const field=(name:string)=>page.getByLabel(name,{exact:true})
 async function download(name:string,file:string){
+ if(await page.locator('.st-bundle [aria-expanded=false]').count())await page.locator('.st-bundle [aria-expanded=false]').click()
  const [d]=await Promise.all([page.waitForEvent('download'),click(name)])
  await d.saveAs(out+file)
  return fs.readFileSync(out+file,'utf8')

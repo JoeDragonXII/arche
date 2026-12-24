@@ -31,7 +31,7 @@ export function summarizeHandoff(doc:Board|DesignDocument):HandoffSummary{
  }
  const packageFiles=[
   'TASK.md',
-  'layout.json',
+  'layout.json','requirements.json',
   'interactions.json',
   'preview.html',
   'preview.png',

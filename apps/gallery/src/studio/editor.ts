@@ -268,13 +268,13 @@ export function useEditor(initial:{doc:DesignDocument;id:string;warning?:string}
   return current.current
  }
  function change(next:Board){if(transaction.current)install({...current.current,doc:reflow(next)})}
- function end(cancel=false){
+ function end(cancel=false,ids=current.current.ids,links:Link[]=[]){
    const prev=transaction.current
    transaction.current=null
    setDragging(false)
    if(!prev)return
    if(cancel)install(prev)
-   else commit(current.current.doc,current.current.ids,undefined,prev)
+   else commit(current.current.doc,ids,undefined,prev,links)
  }
  function update(id:string,part:Partial<Layer>,merge?:string){
   const d=current.current.doc
@@ -314,9 +314,42 @@ export function useEditor(initial:{doc:DesignDocument;id:string;warning?:string}
   if(selected&&find(doc,selected.parent)?.flow){reorder(selected,dx+dy<0?-1:1);return}
   if(unlocked.length)commit(translate(doc,unlocked,dx,dy),view.ids,view.ids.join('/')+'move')
  }
+ const repeat=useRef<{ids:string[];step:XY}>({ids:[],step:{x:24,y:24}})
+ function duplicateSelection(){
+  const result=duplicate(doc,view.ids,0)
+  const links=copiedLinks((design.links??[]).filter(l=>l.page===pageId),pageId,result.keys)
+  return {...result,links}
+ }
  function clone(){
-  const result=duplicate(doc,view.ids)
-  if(result.ids.length)commit(result.doc,result.ids)
+  const result=duplicateSelection()
+  if(!result.ids.length)return
+  const step=repeat.current.ids.join(',')===view.ids.join(',')?repeat.current.step:{x:24,y:24}
+  const nodes=roots(result.doc,result.ids)
+  const next=translate(result.doc,nodes,step.x,step.y)
+  commit(next,result.ids,undefined,current.current,result.links)
+  repeat.current={ids:result.ids,step}
+ }
+ function startCopy(){
+  const result=duplicateSelection()
+  if(!result.ids.length||result.doc.layers.length>500){message('画板最多容纳 500 个图层');return}
+  const nodes=roots(result.doc,result.ids)
+  const box=bounds(result.doc,nodes)
+  let step={x:24,y:24}
+  start()
+  return {
+   move(pos:XY){
+    step={x:round(pos.x-box.x-box.w/2),y:round(pos.y-box.y-box.h/2)}
+    let next=translate(result.doc,nodes,step.x,step.y)
+    const parent=frameAt(doc,pos)
+    for(const n of nodes)if((parent?.id??null)!==n.parent)next=reparent(next,find(next,n.id)!,parent)
+    if(parent?.flow)next=insertAt(next,parent,find(next,result.ids[0])!,pos,result.ids.slice(1))
+    change(next)
+   },
+   finish(cancel:boolean){
+    end(cancel,result.ids,result.links)
+    if(!cancel)repeat.current={ids:result.ids,step}
+   }
+  }
  }
  function fitToBoard(){
   const next=fitBoard(doc)
@@ -488,6 +521,13 @@ export function useEditor(initial:{doc:DesignDocument;id:string;warning?:string}
    const placed=parent?.flow?insertAt(next,parent,child,point):next
    if(preview){preview(reflow(placed));return id}
    commit(placed,[id])
+   if(!isSaved(item)&&!isEffect(item)&&next.layers.length<=500){
+    try{
+     const recent:string[]=JSON.parse(localStorage.getItem('arche.recent')??'[]')
+     localStorage.setItem('arche.recent',JSON.stringify([item,...recent.filter(k=>k!==item)].slice(0,5)))
+     window.dispatchEvent(new Event('arche-recent'))
+    }catch{/* storage unavailable */}
+   }
    selectTool('select')
    openSide(null)
    return id
@@ -553,7 +593,7 @@ export function useEditor(initial:{doc:DesignDocument;id:string;warning?:string}
   }
   return place(n.id,[n])
  }
- async function openProject(which:'workflow'|'example'|'blank'|'file'|'saved'|'template',input?:File|string){
+ async function openProject(which:'workflow'|'example'|'blank'|'file'|'saved'|'template',input?:File|string,suffix?:string){
   try{
    const prev=current.current.design
    const loaded=which==='saved'&&typeof input==='string'?await loadDraft(input):null
@@ -566,7 +606,7 @@ export function useEditor(initial:{doc:DesignDocument;id:string;warning?:string}
    if(prev!==current.current.design)throw Error('画板已变化，请重新打开')
    if(key!==project){
     undo.current=[];redo.current=[];views.clear();selections.clear();setProject(key);active(key)
-    install(initialize({...value,id:key},which==='example'))
+    install(initialize({...value,id:key,title:suffix?value.title.slice(0,96)+' '+suffix:value.title},which==='example'))
    }
    remount(k=>k+1);fit(v=>v+1)
    writeText('');show(null);selectTool('select');openSide(null)
@@ -576,7 +616,7 @@ export function useEditor(initial:{doc:DesignDocument;id:string;warning?:string}
  }
  return {doc,project,design,pageId,views,link,metadata,switchPage,newPage,renamePage,duplicatePage,movePage,deletePage,blocks,canSaveBlock,saveBlock,renameBlock,deleteBlock,previewAdd,ids:view.ids,nodes,unlocked,selected,current,undo:()=>history(true),redo:()=>history(false),canUndo:!!undo.current.length,canRedo:!!redo.current.length,
   commit,start,change,end,select,toggleSelection,dragging,tool,selectTool,dialog,show,toast,message,issue,status,paused,pause,sketch,toggleSketch,grid,toggleGrid,prefs,updatePref,restorePrefs,panel,setPanel,inspector,inspect,editText,writeText,epoch,fitRequest,fit:()=>fit(x=>x+1),side,openSide,snap,toggleSnap,scaleChildren,toggleScale,showMarks,setShowMarks,
-  update,page,setBox,arrange,center,fitToBoard,nudge,clone,copy,paste,hasClipboard:()=>!!clipboard.current?.layers.length,discard,bundle,pack,split,reorder,nest,attachment,add,openProject}
+  update,page,setBox,arrange,center,fitToBoard,nudge,clone,startCopy,copy,paste,hasClipboard:()=>!!clipboard.current?.layers.length,discard,bundle,pack,split,reorder,nest,attachment,add,openProject}
 }
 export type Editor=ReturnType<typeof useEditor>
 

@@ -62,6 +62,26 @@ try {
   assert.deepEqual(widths(narrow), [180, 148, 148]);
   narrow.layers[0].w = 760;
   assert.deepEqual(widths(reflow(narrow)), [760, 320, 164]);
+  const flex=layer('frame',{flow:'row',padding:10,gap:10,w:600,h:80})
+  const fixed=layer('button',{parent:flex.id,widthMode:'fixed',w:100})
+  const fill=()=>layer('input',{parent:flex.id,widthMode:'fill',heightMode:'fill'})
+  const flexed=reflow({...doc,layers:[flex,fixed,fill(),fill()]})
+  assert.deepEqual(widths(flexed),[600,100,230,230])
+  assert.equal(flexed.layers[2].h,60)
+  const hugged=reflow({...doc,layers:[{...flex,widthMode:'hug'},fixed,layer('button',{parent:flex.id,widthMode:'fill',w:120})]})
+  assert.equal(hugged.layers[0].w,250)
+  assert.deepEqual(reflow(hugged),hugged)
+  const free=layer('frame',{widthMode:'hug',heightMode:'hug',padding:12})
+  const nested=layer('frame',{parent:free.id,widthMode:'fill',heightMode:'fill',x:8,y:8,w:80,h:80})
+  const stable=reflow({...doc,layers:[free,nested]})
+  assert.equal(stable.layers[0].w,100)
+  assert.deepEqual(reflow(stable),stable)
+  const grid=layer('frame',{flow:'auto',layout:'wrap',w:640,h:80,padding:10,gap:10})
+  const cards=[0,1,2].map(()=>layer('frame',{parent:grid.id,w:200,h:80}))
+  const rows=(w:number)=>reflow({...doc,layers:[{...grid,w},...cards]}).layers.slice(1).map((n:{y:number})=>n.y)
+  assert.deepEqual(rows(640),[10,10,10])
+  assert.deepEqual(rows(440),[10,10,100])
+  assert.deepEqual(rows(230),[10,100,190])
   console.log(
     "PASS equal distances, zoom, equal sizes, nesting margins and adaptive controls",
   );

@@ -74,6 +74,7 @@ async function capture(name:string,p=page){
  await p.screenshot({path:artifacts+name+'.png'})
 }
 async function download(action:string,path:string){
+ if(await page.locator('.st-bundle [aria-expanded=false]').count())await page.locator('.st-bundle [aria-expanded=false]').click()
  const [item]=await Promise.all([page.waitForEvent('download'),click(action)])
  assert(item.suggestedFilename().endsWith(path.slice(path.lastIndexOf('.'))))
  await item.saveAs(path)
@@ -128,7 +129,7 @@ async function demo(){
  await get('.st-paper [data-layer=pulse] [data-renderer]').waitFor()
  await get('.st-save[data-state=已保存]').waitFor()
  assert.equal(await get('input[accept*=image]').count(),0)
- assert.equal(await get('.st-item').count(),catalog.components.length+24)
+ assert.equal(await get('.st-item').count(),catalog.components.length+25)
  assert.deepEqual(await geometry(frames),[[126,170,560,560],[754,170,560,560]])
  assert.equal(await selection.getAttribute("data-selection"),"cover")
  await capture('studio')

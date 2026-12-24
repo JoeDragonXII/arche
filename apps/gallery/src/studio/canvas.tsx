@@ -1,3 +1,4 @@
+import {QuickTools,Spacing,Crumbs} from './quick'
 import {useEffect,useLayoutEffect,useMemo,useState,useRef,type CSSProperties,type MouseEvent as ReactMouseEvent,type PointerEvent as PointEvent,type DragEvent} from 'react'
 import {flushSync} from 'react-dom'
 import Moveable from 'react-moveable'
@@ -52,6 +53,9 @@ export function Canvas({ed,carrying}:{ed:Editor;carrying:Asset|null}){
  const y=Math.round((size.h-doc.height*scale)/2+pan.y+4)
  const region=bounds(doc,[])
  const sel=bounds(doc,unlocked)
+ const [scopeId,setScope]=useState('')
+ const entered=find(doc,scopeId)
+ const enter=(id:string)=>{setScope(id);ed.select(id?[id]:[])}
  const panMode=space||tool==='pan'
  const picking=tool==='select'||tool==='multi'
  const handles=unlocked.length>0&&picking&&!ed.editText&&!space
@@ -117,7 +121,7 @@ export function Canvas({ed,carrying}:{ed:Editor;carrying:Asset|null}){
  function pointerDown(e:PointEvent<HTMLDivElement>){
   dragMouse.current=false
   if(ctx&&!(e.target as Element).closest('.st-context'))setCtx(null)
-  if(!e.isPrimary||(e.target as Element).closest('button,textarea,.moveable-control-box,.st-zoom,.st-caption,.st-context')||e.button===2)return
+  if(!e.isPrimary||(e.target as Element).closest('button,input,textarea,.moveable-control-box,.st-zoom,.st-caption,.st-context')||e.button===2)return
   if(ed.editText){ed.writeText('');return}
   bed.current?.focus({preventScroll:true})
   const start=point(e)
@@ -128,6 +132,7 @@ export function Canvas({ed,carrying}:{ed:Editor;carrying:Asset|null}){
    return
   }
   const target=hit(doc,start)
+  if(entered&&picking&&(!target||!lineage(doc,target).includes(entered))){enter(entered.parent??'');return}
   if(picking&&(target||tool==='select'&&handles&&inside(sel,start)&&!e.shiftKey)){
    const path=target?lineage(doc,target):[]
    const chosen=path.find(n=>ed.ids.includes(n.id))
@@ -136,7 +141,7 @@ export function Canvas({ed,carrying}:{ed:Editor;carrying:Asset|null}){
    const append=tool==='multi'||e.shiftKey
    const parent=ed.nodes[0]?.parent
    const scope=parent&&ed.nodes.every(n=>n.parent===parent)?find(doc,parent):undefined
-   const active=!append&&selected?.kind==='frame'?selected:scope
+   const active=entered??(!append&&selected?.kind==='frame'?selected:scope)
    const index=active?path.indexOf(active):-1
    const child=index>=0?path[index+1]:undefined
    const direct=child&&!child.divider?child:undefined
@@ -181,7 +186,7 @@ export function Canvas({ed,carrying}:{ed:Editor;carrying:Asset|null}){
   const click=Math.hypot(e.clientX-g.origin.x,e.clientY-g.origin.y)<4
   if(g.tool==='select'||g.tool==='multi'){
    if(!click){
-    const ids=children(doc,null).filter(n=>!isLocked(doc,n)&&matches(box,n)).map(n=>n.id)
+    const ids=children(doc,entered?.id??null).filter(n=>!isLocked(doc,n)&&matches(box,absolute(doc,n))).map(n=>n.id)
     ed.select(g.append?[...ed.ids,...ids]:ids)
    }
   }else if(g.tool!=='pan'){
@@ -193,8 +198,12 @@ export function Canvas({ed,carrying}:{ed:Editor;carrying:Asset|null}){
   const n=hit(doc,pt)
   if(!n)return
   const path=lineage(doc,n)
-  const i=path.findIndex(n=>ed.ids.includes(n.id))
-  const child=path[i+1]??n
+  const parent=path[entered?path.indexOf(entered)+1:0]
+  if(parent?.kind==='frame'&&!parent.divider){
+   enter(parent.id)
+   return
+  }
+  const child=parent??n
   ed.select([child.id])
   if(child.kind==='button'&&!child.text){
    ed.inspect('properties')
@@ -374,6 +383,7 @@ export function Canvas({ed,carrying}:{ed:Editor;carrying:Asset|null}){
         ed.change(resize(g.doc,g.nodes,{x,y,w,h},ed.scaleChildren))
        }} onResizeEnd={finish}/>
     </>}
+    {handles&&selected?.flow&&!carrying&&!ctx&&<Spacing ed={ed} n={selected} scale={scale}/>}
     {lines.x!=null&&<i className="st-guide st-guide-x" style={{left:lines.x*scale}}/>}
     {lines.y!=null&&<i className="st-guide st-guide-y" style={{top:lines.y*scale}}/>}
     {lines.gaps?.map((gap,i)=><i key={i} className="st-guide st-distance" style={scaled(gap,scale)}><span>{px(gap.w||gap.h)}</span></i>)}
@@ -381,6 +391,10 @@ export function Canvas({ed,carrying}:{ed:Editor;carrying:Asset|null}){
     {drop?.line&&<i className="st-insertion" style={scaled(drop.line,scale)}/>}
     {drop&&<div className="st-mark st-drop" style={scaled(drop.box,scale)}><span>{drop.label}</span></div>}
   </div>
+  {entered&&<Crumbs ed={ed} scope={entered} enter={enter}/>}
+  {handles&&!marquee&&!carrying&&!ctx&&!ed.dragging&&!ed.dialog&&<QuickTools ed={ed} size={size} point={point}
+    rect={{x:x+sel.x*scale,y:y+sel.y*scale,w:sel.w*scale,h:sel.h*scale}}
+    more={(left,top)=>setCtx({x:clamp(left,8,innerWidth-216),y:clamp(top,8,innerHeight-395),board:{x:sel.x,y:sel.y}})}/>}
  </section>
   <div className="st-zoom" role="toolbar" aria-label="画布视图">
    <button aria-pressed={ed.snap} title="对齐吸附" aria-label="对齐吸附" onClick={()=>ed.toggleSnap(!ed.snap)}><Magnet/></button>

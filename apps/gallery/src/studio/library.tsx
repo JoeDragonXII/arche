@@ -109,9 +109,11 @@ const leftGroups: { name: string; items: Asset[] }[] = [
   { name: "导航", items: ["navbar", "toolbar", "sidebar", "tabs"] },
   {
     name: "内容",
-    items: ["benefits", "info", "list", "table", "stats", "form", "actions"],
+    items: ["benefits", "info", "list", "table", "stats"],
   },
-  { name: "浮层", items: ["confirm", "drawer", "toast"] },
+  { name: "操作", items: ["actions","formatting"] },
+  { name: "输入", items: ["form"] },
+  { name: "反馈", items: ["confirm", "drawer", "toast"] },
   {
     name: "交互控件",
     items: items.filter((n) => !isEffect(n) && !dynamicSet.has(n)),
@@ -528,6 +530,18 @@ const AssetListInner = memo(function AssetListInner({
 }) {
   const [q, query] = useState("");
   const [starred, limit] = useState(false);
+  const loadRecent=():Asset[]=>{
+    try{
+      const ids:unknown=JSON.parse(localStorage.getItem('arche.recent')??'[]')
+      return Array.isArray(ids)?ids.filter(k=>baseAssets.includes(k)||leftGroups.some(g=>g.items.includes(k))).slice(0,5):[]
+    }catch{return []}
+  }
+  const [recent,setRecent]=useState(loadRecent)
+  useEffect(()=>{
+    const update=()=>setRecent(loadRecent())
+    window.addEventListener('arche-recent',update)
+    return ()=>window.removeEventListener('arche-recent',update)
+  },[])
   const materials = useRef<HTMLDivElement>(null);
   const count = useRef(blocks.length);
   useEffect(() => {
@@ -639,6 +653,14 @@ const AssetListInner = memo(function AssetListInner({
             </div>
           </section>
         )}
+        {!starred&&!q&&recent.length>0&&<section className="sw-recent">
+          <h3>最近使用</h3>
+          <div>{recent.map(item=><button key={item} title={displayNames[item]??assetName(item)}
+           aria-label={'再次添加'+(displayNames[item]??assetName(item))} draggable
+           onDragStart={e=>startDrag(e,item,carry)} onDragEnd={()=>carry(null)} onClick={()=>onAdd(item)}>
+            <span className="st-basic-wire"><TileArt item={item}/></span>
+          </button>)}</div>
+        </section>}
         {base.length > 0 && (
           <section className="st-basic">
             <h3>基础</h3>

@@ -109,6 +109,7 @@ function Transform({ed}:{ed:Editor}){
     <Toggle label="自动排列" value={!!n.flow} set={v=>ed.update(n.id,{flow:v?'auto':undefined,layout:n.layout??'wrap',flowSize:undefined})}/>
     {n.flow&&<>
       <FlowDirection ed={ed} n={n}/>
+      <NumberField label="内边距" value={n.padding??(n.layout?16:8)} min={0} max={160} set={padding=>ed.update(n.id,{padding},"padding")}/>
       <div className="st-gap">
        <NumberField label="间距" value={n.gap??(n.layout?12:6)} min={0} max={160} set={gap=>ed.update(n.id,{gap},'gap')}/>
        <button disabled={n.gap==null} onClick={()=>ed.update(n.id,{gap:undefined})}>自动间距</button>
@@ -124,6 +125,11 @@ function Transform({ed}:{ed:Editor}){
     <NumberField label="宽" value={box.w} min={min.w} max={16000} set={w=>ed.setBox({...abs,w},'w')}/>
     <NumberField label="高" value={box.h} min={min.h} max={16000} set={h=>ed.setBox({...abs,h},'h')}/>
    </div>
+   {n&&!n.divider&&<div className="st-pair sw-size">
+    {(['widthMode','heightMode'] as const).map((axis,i)=><select key={axis} aria-label={i?'高度模式':'宽度模式'} value={n[axis]??''} onChange={e=>ed.update(n.id,{[axis]:e.target.value||undefined,flowSize:undefined,basis:undefined})}>
+     <option value="">默认</option><option value="fixed">固定</option><option value="fill">填满</option><option value="hug">适应内容</option>
+    </select>)}
+   </div>}
    {!n?.flow&&(many||!!sub)&&<Toggle label="缩放子图层" value={ed.scaleChildren} set={ed.toggleScale}/>}
  </Fieldset>
 }
