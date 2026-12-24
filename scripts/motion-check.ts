@@ -28,7 +28,7 @@ const presets=[
  ['AI 氛围',['AuroraBackground','BorderBeam','FadeRise']],
  ['柔和入场',['FadeRise','HoverLift']]
 ] as const
-type Layer={x:number;y:number;w:number;h:number;note?:string;hidden?:boolean;id:string;name:string;fill:string;effects:Record<string,Record<string,unknown>>}
+type Layer={x:number;y:number;w:number;h:number;parent?:string|null;note?:string;hidden?:boolean;id:string;name:string;fill:string;effects:Record<string,Record<string,unknown>>}
 type Board={schema:1;title:string;layers:Layer[];background:string}
 type Project={schema:2;pages:{id:string;board:Board}[]}
 const offline=process.argv.includes('--offline')
@@ -222,6 +222,7 @@ try{
  const layer=(id:string,x:number,intensity:number)=>({...seed,id,name:id,x,y:580,w:330,h:150,fill:'#ffffff',effects:{BeamCard:{...defaults.BeamCard,intensity}}})
  const board:Board={...base,title:'动效检查',background:'#ffffff',layers:[
   {...seed,id:'stack',name:'动效容器',x:320,y:96,w:800,h:400,fill:'#151625',effects:legacy},
+  {...seed,id:'nested',parent:'stack',name:'透明子层',x:40,y:40,w:240,h:120,fill:'transparent',note:'透明子层追光',effects:{BeamCard:defaults.BeamCard}},
   ...['FadeRise','ScaleReveal'].map((name,i)=>({...seed,id:name,name,x:30,y:96+i*200,w:230,h:160,fill:'#151625',effects:{[name]:defaults[name]}})),
   layer('off',320,0),{...layer('full',790,1),note:'悬停时高亮'},
   {...layer('hidden',0,0),hidden:true},{...layer('disabled',0,0),effects:{BeamCard:{...defaults.BeamCard,enabled:false,intensity:0}}}
@@ -233,6 +234,7 @@ try{
   assert.equal(saved.schema,schema)
   const layers=saved.schema===1?saved.layers:saved.pages[0].board.layers
   assert.deepEqual(layers[0].effects,legacy)
+  await theme(effect(paper,motions.find(m=>m.name==='BeamCard')!,'nested'),'dark')
   for(const [id,alpha] of [['stack','0.78'],['off','0'],['full','1']]){
    assert.equal(await effect(paper,motions.find(m=>m.name==='BeamCard')!,id).evaluate(n=>n.style.getPropertyValue('--lui-beam-alpha')),alpha)
   }
