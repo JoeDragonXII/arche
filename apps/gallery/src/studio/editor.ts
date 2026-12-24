@@ -593,7 +593,7 @@ export function useEditor(initial:{doc:DesignDocument;id:string;warning?:string}
   }
   return place(n.id,[n])
  }
- async function openProject(which:'workflow'|'example'|'blank'|'file'|'saved'|'template',input?:File|string){
+ async function openProject(which:'workflow'|'example'|'blank'|'file'|'saved'|'template',input?:File|string,suffix?:string){
   try{
    const prev=current.current.design
    const loaded=which==='saved'&&typeof input==='string'?await loadDraft(input):null
@@ -606,7 +606,7 @@ export function useEditor(initial:{doc:DesignDocument;id:string;warning?:string}
    if(prev!==current.current.design)throw Error('画板已变化，请重新打开')
    if(key!==project){
     undo.current=[];redo.current=[];views.clear();selections.clear();setProject(key);active(key)
-    install(initialize({...value,id:key},which==='example'))
+    install(initialize({...value,id:key,title:suffix?value.title.slice(0,96)+' '+suffix:value.title},which==='example'))
    }
    remount(k=>k+1);fit(v=>v+1)
    writeText('');show(null);selectTool('select');openSide(null)
