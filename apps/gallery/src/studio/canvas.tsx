@@ -16,7 +16,7 @@ import {insertAt,insertionLine,vertical} from './flow'
 export const dragType='application/x-long-ui'
 export function itemPayload(e:DragEvent){
  const item=e.dataTransfer.getData(dragType) as Asset
- return isSaved(item)||isPreset(item)||[...items,...basic].includes(item)?item:undefined
+ return isSaved(item)||isPreset(item)||isEffect(item)||[...items,...basic].includes(item)?item:undefined
 }
 type Pan={start:XY;from:XY;mode:'pan'}
 type Box={start:XY;mode:'box';raw:XY;tool:Editor['tool'];origin:XY;guides?:ReturnType<typeof stops>;rootOnly:boolean;append:boolean}

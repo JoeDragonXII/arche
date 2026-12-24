@@ -2,15 +2,37 @@ import catalog from '../../../../catalog.json'
 import {effectNames} from './names'
 import {type Item,type Kind,type EffectName,type Effects,type Layer,type Board,type Location} from './schema'
 export const basic=['frame','text','button','input','media','list'] as const
-const names:Record<string,string>={frame:'容器',text:'文字',button:'按钮',input:'输入框',media:'图片占位',list:'列表',...Object.fromEntries(catalog.components.map(c=>[c.name,c.title]))}
+const names:Record<string,string>={
+ frame:'容器',text:'文字',button:'按钮',input:'输入框',media:'图片占位',list:'列表',
+ HoverLift:'悬停上浮',PressBounce:'点击回弹',ShimmerSweep:'扫光微闪',
+ BorderBeam:'流光边框',GlowPulse:'呼吸光晕',
+ MeshGradient:'流体渐变',DotPulse:'微光点阵',
+ FadeRise:'渐显上浮',ScaleReveal:'轻盈缩放',SkeletonWave:'骨架微光',
+ ...Object.fromEntries(catalog.components.map(c=>[c.name,c.title]))
+}
 export const titleOf=(item:Item)=>names[item]??item
 export const items=catalog.components.map(c=>c.name as Item)
 export const isEffect=(name:string):name is EffectName=>effectNames.some(k=>k===name)
 export const effectDefaults:Required<Effects>={
  ParticleGlow:{enabled:true,color:'#7c63eb',density:90,reach:26,speed:.85,trigger:'always'},
  AuroraBackground:{enabled:true,palette:'iris',stars:false,speed:.8,intensity:.78,trigger:'always'},
- BeamCard:{enabled:true,color:'#7c63eb',radius:200,intensity:.78}
+ BeamCard:{enabled:true,color:'#7c63eb',radius:200,intensity:.78},
+ HoverLift:{enabled:true,distance:6,duration:.22,shadow:true},
+ PressBounce:{enabled:true,scale:.96,duration:.18},
+ ShimmerSweep:{enabled:true,color:'#ffffff',speed:1,trigger:'hover'},
+ BorderBeam:{enabled:true,color:'#7c63eb',speed:1,width:1.5,trigger:'always'},
+ GlowPulse:{enabled:true,color:'#7c63eb',intensity:.68,speed:.9,trigger:'always'},
+ MeshGradient:{enabled:true,palette:'iris',intensity:.78,speed:.85},
+ DotPulse:{enabled:true,color:'#7c63eb',density:18,intensity:.65,speed:.8},
+ FadeRise:{enabled:true,distance:20,duration:.55,delay:0},
+ ScaleReveal:{enabled:true,from:.94,duration:.48,delay:0},
+ SkeletonWave:{enabled:true,color:'#7c63eb',intensity:.6,speed:1}
 }
+export const motionPresets=[
+ {id:'interactiveCard',label:'交互卡片',effects:['HoverLift','BeamCard','PressBounce'] as EffectName[]},
+ {id:'aiHero',label:'AI 氛围',effects:['AuroraBackground','BorderBeam','FadeRise'] as EffectName[]},
+ {id:'softReveal',label:'柔和入场',effects:['FadeRise','HoverLift'] as EffectName[]}
+] as const
 export const uid=()=> 'n'+crypto.randomUUID().replaceAll('-','')
 const photos=['shanghai-dusk','train-window','hangzhou-canal','guangzhou-arcade','pearl-river-ferry','nanchang-river']
 const cities:Location[]=[

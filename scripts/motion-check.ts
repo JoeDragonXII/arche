@@ -6,13 +6,28 @@ import {chromium,type Locator} from 'playwright'
 import {strFromU8,unzipSync} from 'fflate'
 import {serve,urlFor} from '../examples/vanilla/server.ts'
 
-type Motion={name:string;selector:string;test:'pointer'|'canvas'|'css';trigger?:'hover'|'press'}
+type Motion={name:string;selector:string;test:'pointer'|'canvas'|'css';animations?:string[]}
 // CSS presets can use a child selector or a host attribute, e.g. [data-fx-lift=true].
 const motions:Motion[]=[
  {name:'BeamCard',selector:'.lui-beam',test:'pointer'},
  {name:'AuroraBackground',selector:'.lui-aurora',test:'canvas'},
- {name:'ParticleGlow',selector:'.lui-particles',test:'canvas'}
+ {name:'ParticleGlow',selector:'.lui-particles',test:'canvas'},
+ {name:'HoverLift',selector:'[data-fx-lift=true]',test:'css'},
+ {name:'PressBounce',selector:'[data-fx-press=true]',test:'css'},
+ {name:'ShimmerSweep',selector:'.ls-fx-shimmer',test:'css',animations:['ls-shimmer-once']},
+ {name:'BorderBeam',selector:'.ls-fx-border-beam',test:'css',animations:['ls-border-orbit']},
+ {name:'GlowPulse',selector:'.ls-fx-pulse',test:'css',animations:['ls-glow-breathe']},
+ {name:'MeshGradient',selector:'.ls-fx-mesh',test:'css',animations:['ls-mesh-a','ls-mesh-b']},
+ {name:'DotPulse',selector:'.ls-fx-dots',test:'css',animations:['ls-dot-breathe']},
+ {name:'FadeRise',selector:'[data-fx-enter=fade-rise]',test:'css',animations:['ls-fade-rise']},
+ {name:'ScaleReveal',selector:'[data-fx-enter=scale-reveal]',test:'css',animations:['ls-scale-reveal']},
+ {name:'SkeletonWave',selector:'.ls-fx-skeleton',test:'css',animations:['ls-skeleton-wave']}
 ]
+const presets=[
+ ['交互卡片',['HoverLift','BeamCard','PressBounce']],
+ ['AI 氛围',['AuroraBackground','BorderBeam','FadeRise']],
+ ['柔和入场',['FadeRise','HoverLift']]
+] as const
 type Layer={x:number;y:number;w:number;h:number;note?:string;hidden?:boolean;id:string;name:string;fill:string;effects:Record<string,Record<string,unknown>>}
 type Board={schema:1;title:string;layers:Layer[];background:string}
 type Project={schema:2;pages:{id:string;board:Board}[]}
@@ -28,6 +43,12 @@ async function open(url:string,reduced=false){
  p.on('pageerror',e=>errors.push(e.message))
  p.on('console',m=>{if(m.type()==='error')errors.push(m.text())})
  p.setDefaultTimeout(6000)
+ if(url.endsWith('preview.html'))await p.addInitScript(()=>{
+  document.addEventListener('animationstart',e=>{
+   const host=(e.target as Element).closest<HTMLElement>('[data-layer]')
+   if(host)host.dataset.started=(host.dataset.started||'')+' '+e.animationName
+  })
+ })
  await p.goto(url)
  return p
 }
@@ -87,7 +108,8 @@ async function playback(url:string,reduced:boolean){
  try{
   const root=p.locator('.lv-viewer')
   for(const m of motions){
-   const el=effect(root,m,'stack')
+   const entry=m.selector.startsWith('[data-fx-enter=')
+   const el=effect(root,m,entry?m.name:'stack')
    await theme(el,'dark')
    if(m.test==='pointer'){
     const point=()=>el.evaluate(n=>n.style.getPropertyValue('--lui-x'))
@@ -105,12 +127,35 @@ async function playback(url:string,reduced:boolean){
     assert.equal((await paint(el))===a,reduced,m.name+' reduced='+reduced)
    }else{
     const layer=root.locator('[data-layer="stack"]')
-    if(m.trigger)await layer.hover()
-    if(m.trigger==='press')await p.mouse.down()
-    const moving=await el.evaluate(n=>n.getAnimations({subtree:true}).some(a=>a.playState==='running'||a.pending))
-    if(m.trigger==='press')await p.mouse.up()
-    if(reduced)assert(!moving,m.name+' still animates')
+    if(m.name==='HoverLift'){
+     await layer.hover()
+     await p.waitForTimeout(350)
+     assert.equal(await layer.evaluate(n=>getComputedStyle(n).translate),reduced?'none':'0px -6px')
+    }else if(m.name==='PressBounce'){
+     await layer.hover()
+     await p.mouse.down()
+     await p.waitForTimeout(280)
+     assert.equal(await layer.evaluate(n=>getComputedStyle(n).scale),reduced?'none':'0.96')
+     await p.mouse.up()
+    }
+    const started=(await (entry?el:layer).getAttribute('data-started')||'').split(' ')
+    for(const name of m.animations??[])assert.equal(started.includes(name),!reduced,name+' reduced='+reduced)
    }
+  }
+  const stack=root.locator('[data-layer="stack"]')
+  assert.equal((await stack.getAttribute('data-started')||'').includes('ls-fade-scale-rise'),!reduced)
+  if(!reduced){
+   await p.getByRole('button',{name:'暂停动效'}).click()
+   await p.waitForTimeout(100)
+   const loops=()=>stack.evaluate(n=>n.getAnimations({subtree:true})
+    .filter((a):a is CSSAnimation=>a instanceof CSSAnimation&&a.effect?.getTiming().iterations===Infinity)
+    .map(a=>[a.animationName,a.playState]))
+   const paused=await loops()
+   assert(paused.length>=6)
+   assert(paused.every(([,state])=>state==='paused'),JSON.stringify(paused))
+   await p.getByRole('button',{name:'继续播放动效'}).click()
+   await p.waitForTimeout(100)
+   assert.equal((await loops()).filter(([,state])=>state==='running').length,paused.length)
   }
   await p.screenshot({path:dir+(reduced?'reduced':'playing')+'.png'})
  }finally{await p.close()}
@@ -141,11 +186,43 @@ try{
    await page.screenshot({path:dir+mode+'-'+i+'.png'})
   }
  }
+ for(const [name,keys] of presets){
+  for(const existing of [false,true]){
+   await upload({...base,layers:[]})
+   if(existing)await page.locator('.st-basic-item[data-item=frame]').click()
+   await click('动效')
+   await page.locator('.st-fx-presets').getByRole('button',{name,exact:true}).click()
+   const saved=await json()
+   assert(saved.schema===1)
+   assert.equal(saved.layers.length,1)
+   assert.deepEqual(Object.keys(saved.layers[0].effects).sort(),[...keys].sort(),name)
+   if(!existing&&name==='柔和入场'){
+    await click('预览')
+    const host=page.locator('.lv-viewer .ls-layer').first()
+    await host.waitFor()
+    await page.mouse.move(1,1)
+    await host.evaluate(n=>Promise.all(n.getAnimations().filter(a=>a instanceof CSSAnimation&&a.animationName==='ls-fade-rise').map(a=>a.finished)))
+    await host.hover()
+    await page.waitForTimeout(350)
+    assert.equal(await host.evaluate(n=>getComputedStyle(n).translate),'0px -6px')
+    await page.emulateMedia({reducedMotion:'reduce'})
+    assert.equal(await host.evaluate(n=>getComputedStyle(n).translate),'none')
+    await page.emulateMedia({reducedMotion:'no-preference'})
+    await click('退出预览')
+   }
+   await click('撤销')
+   const undone=await json()
+   assert(undone.schema===1)
+   assert.equal(undone.layers.length,Number(existing))
+   if(existing)assert.deepEqual(undone.layers[0].effects,{})
+  }
+ }
  const legacy=structuredClone(defaults)
  delete legacy.BeamCard.intensity
  const layer=(id:string,x:number,intensity:number)=>({...seed,id,name:id,x,y:580,w:330,h:150,fill:'#ffffff',effects:{BeamCard:{...defaults.BeamCard,intensity}}})
  const board:Board={...base,title:'动效检查',background:'#ffffff',layers:[
   {...seed,id:'stack',name:'动效容器',x:320,y:96,w:800,h:400,fill:'#151625',effects:legacy},
+  ...['FadeRise','ScaleReveal'].map((name,i)=>({...seed,id:name,name,x:30,y:96+i*200,w:230,h:160,fill:'#151625',effects:{[name]:defaults[name]}})),
   layer('off',320,0),{...layer('full',790,1),note:'悬停时高亮'},
   {...layer('hidden',0,0),hidden:true},{...layer('disabled',0,0),effects:{BeamCard:{...defaults.BeamCard,enabled:false,intensity:0}}}
  ]}
@@ -163,6 +240,7 @@ try{
   const hints=await page.locator('.st-handoff-hints').innerText()
   if(schema===1)assert.match(hints,/动效容器（悬停）/)
   else assert.doesNotMatch(hints,/动效容器（悬停）/,'valid hover link already explains the trigger')
+  assert.match(hints,/动效容器（点击）/)
   assert.match(hints,/off 有动效参数为零/)
   assert.doesNotMatch(hints,/hidden|disabled|full/)
   if(schema===2){
@@ -184,6 +262,6 @@ try{
  }
  for(const reduced of [false,true])await playback(pathToFileURL(dir+'preview.html').href,reduced)
  assert.deepEqual(errors,[])
- console.log('PASS motion matrix',motions.length,'light/dark, attach, legacy JSON, audit, ZIP, pointer and reduced motion')
+ console.log('PASS motion matrix',motions.length,'light/dark, attach, presets, undo, legacy JSON, audit, ZIP, pointer, pause and reduced motion')
 }catch(e){await page.screenshot({path:dir+'error.png'});console.error(errors);throw e}
 finally{await browser.close();server?.close()}

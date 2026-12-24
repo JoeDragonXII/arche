@@ -12,10 +12,22 @@ const size=number(1,16000)
 const speed=number(0,3)
 const trigger=z.enum(['always','hover'])
 const enabled=z.boolean()
+const duration=number(.08,2)
+const delay=number(0,3)
 const effects=z.strictObject({
  ParticleGlow:z.strictObject({enabled,color:hex,density:number(0,450),reach:number(8,72),speed,trigger}).optional(),
  AuroraBackground:z.strictObject({enabled,palette:z.enum(palettes),intensity:number(0,1),stars:z.boolean(),speed,trigger}).optional(),
- BeamCard:z.strictObject({enabled,color:hex,radius:number(50,600),intensity:number(0,1).optional()}).optional()
+ BeamCard:z.strictObject({enabled,color:hex,radius:number(50,600),intensity:number(0,1).optional()}).optional(),
+ HoverLift:z.strictObject({enabled,distance:number(2,20),duration,shadow:z.boolean()}).optional(),
+ PressBounce:z.strictObject({enabled,scale:number(.85,.99),duration}).optional(),
+ ShimmerSweep:z.strictObject({enabled,color:hex,speed,trigger}).optional(),
+ BorderBeam:z.strictObject({enabled,color:hex,speed,width:number(1,4),trigger}).optional(),
+ GlowPulse:z.strictObject({enabled,color:hex,intensity:number(0,1),speed,trigger}).optional(),
+ MeshGradient:z.strictObject({enabled,palette:z.enum(palettes),intensity:number(0,1),speed}).optional(),
+ DotPulse:z.strictObject({enabled,color:hex,density:number(12,32),intensity:number(0,1),speed}).optional(),
+ FadeRise:z.strictObject({enabled,distance:number(8,48),duration,delay}).optional(),
+ ScaleReveal:z.strictObject({enabled,from:number(.82,.99),duration,delay}).optional(),
+ SkeletonWave:z.strictObject({enabled,color:hex,intensity:number(0,1),speed}).optional()
 })
 const point=z.strictObject({id:key,label:z.string().max(100),latitude:number(-90,90),longitude:number(-180,180),count:number(1,1000000).int().optional(),image:key.optional(),note:z.string().max(160).optional()})
 const props=z.strictObject({

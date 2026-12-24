@@ -112,7 +112,7 @@
 }
 .ls-page[data-editing=true]{user-select:none}
 .ls-page[data-editing=true] .ls-leaf{pointer-events:none}
-.ls-page[data-paused=true] *:before,.ls-page[data-paused=true] *{animation-play-state:paused!important}
+.ls-page[data-paused=true] *::before,.ls-page[data-paused=true] *::after,.ls-page[data-paused=true] *{animation-play-state:paused!important}
 .ls-page[data-sketch=true]{background:radial-gradient(circle,#dde1ee 1px,transparent 1.15px) 0 0/24px 24px,#ffffff!important;color:#2b2f44}
 .ls-page[data-sketch=true] :is(.ls-sky,.ls-glow>canvas){opacity:0!important;pointer-events:none}
 .ls-page[data-sketch=true] .ls-beam::before,.ls-page[data-sketch=true] .ls-beam::after{opacity:0!important}
@@ -195,3 +195,206 @@
 .ls-layer[data-variant=illustrated] .ls-list span{flex:1}
 .ls-page[data-sketch=true] .ls-layer[data-variant=metric]>.ls-inside{background:#f5f3ff!important;box-shadow:inset 0 0 0 1.4px #d7ceff}
 .ls-page[data-sketch=true] .ls-layer[data-variant=outline] .ls-inside{box-shadow:inset 0 0 0 1.5px #9276eb}
+
+@property --ls-beam-angle{syntax:"<angle>";inherits:false;initial-value:0deg}
+
+.ls-fx-mesh,.ls-fx-dots,.ls-fx-shimmer,.ls-fx-skeleton,.ls-fx-border-beam,.ls-fx-pulse{
+ position:absolute;inset:0;border-radius:inherit;pointer-events:none
+}
+.ls-fx-mesh,.ls-fx-dots,.ls-fx-shimmer,.ls-fx-skeleton{overflow:hidden}
+.ls-fx-mesh,.ls-fx-dots{z-index:0}
+.ls-fx-shimmer,.ls-fx-skeleton{z-index:2}
+.ls-fx-border-beam{z-index:3}
+.ls-fx-pulse{z-index:0}
+.ls-page[data-sketch=true] :is(.ls-fx-mesh,.ls-fx-dots,.ls-fx-shimmer,.ls-fx-skeleton,.ls-fx-border-beam,.ls-fx-pulse){display:none!important}
+
+/* HoverLift & PressBounce */
+.ls-page:not([data-editing=true]) .ls-layer[data-fx-lift=true]{
+ transition:translate var(--ls-lift-dur,.22s) cubic-bezier(.22,1,.36,1)
+}
+.ls-page:not([data-editing=true]) .ls-layer[data-fx-lift-shadow=true]>.ls-inside,
+.ls-page:not([data-editing=true]) .ls-layer[data-fx-lift-shadow=true] .ls-inside{
+ transition:box-shadow var(--ls-lift-dur,.22s) cubic-bezier(.22,1,.36,1)
+}
+.ls-page:not([data-editing=true]) .ls-layer[data-fx-lift=true]:is(:hover,:focus-within){
+ translate:0 calc(-1 * var(--ls-lift,6px))
+}
+.ls-page:not([data-editing=true]) .ls-layer[data-fx-lift-shadow=true]:is(:hover,:focus-within) .ls-inside{
+ box-shadow:0 14px 30px -10px #1c204026,0 4px 10px -2px #6848df1c
+}
+.ls-page:not([data-editing=true]) .ls-layer[data-fx-mode=dark][data-fx-lift-shadow=true]:is(:hover,:focus-within) .ls-inside{
+ box-shadow:0 18px 36px -10px #03040ea6,0 0 0 1px #ffffff1a
+}
+.ls-page:not([data-editing=true]) .ls-layer[data-fx-press=true]{
+ transition:scale var(--ls-press-dur,.18s) cubic-bezier(.34,1.56,.64,1)
+}
+.ls-page:not([data-editing=true]) .ls-layer[data-fx-lift=true][data-fx-press=true]{
+ transition:translate var(--ls-lift-dur,.22s) cubic-bezier(.22,1,.36,1),scale var(--ls-press-dur,.18s) cubic-bezier(.34,1.56,.64,1)
+}
+.ls-page:not([data-editing=true]) .ls-layer[data-fx-press=true]:active{
+ scale:var(--ls-press,.96)
+}
+
+/* ShimmerSweep */
+.ls-fx-shimmer::after{
+ content:"";position:absolute;inset:-24% -65%;width:54%;
+ background:linear-gradient(108deg,transparent 0%,color-mix(in srgb,var(--ls-shimmer-c,#ffffff) 20%,#8f78ff 18%) 34%,color-mix(in srgb,var(--ls-shimmer-c,#ffffff) 82%,#d8ceff 18%) 50%,color-mix(in srgb,var(--ls-shimmer-c,#ffffff) 20%,#8f78ff 18%) 66%,transparent 100%);
+ transform:translateX(-140%) skewX(-20deg);opacity:0
+}
+.ls-fx-shimmer[data-mode=dark]::after{
+ background:linear-gradient(108deg,transparent 0%,color-mix(in srgb,var(--ls-shimmer-c,#ffffff) 12%,transparent) 34%,color-mix(in srgb,var(--ls-shimmer-c,#ffffff) 42%,transparent) 50%,color-mix(in srgb,var(--ls-shimmer-c,#ffffff) 12%,transparent) 66%,transparent 100%)
+}
+.ls-fx-shimmer[data-trigger=always]::after{
+ opacity:1;animation:ls-shimmer-sweep var(--ls-shimmer-dur,2.4s) cubic-bezier(.4,0,.2,1) infinite
+}
+.ls-page:not([data-editing=true]) .ls-layer:is(:hover,:focus-within) .ls-fx-shimmer[data-trigger=hover]::after{
+ opacity:1;animation:ls-shimmer-once var(--ls-shimmer-dur,1.1s) cubic-bezier(.22,1,.36,1) 1 forwards
+}
+@keyframes ls-shimmer-sweep{
+ 0%{transform:translateX(-140%) skewX(-20deg);opacity:0}
+ 14%{opacity:.95}
+ 58%{transform:translateX(360%) skewX(-20deg);opacity:.95}
+ 68%,100%{transform:translateX(360%) skewX(-20deg);opacity:0}
+}
+@keyframes ls-shimmer-once{
+ 0%{transform:translateX(-140%) skewX(-20deg);opacity:.95}
+ 100%{transform:translateX(360%) skewX(-20deg);opacity:0}
+}
+
+/* BorderBeam */
+.ls-fx-border-beam{
+ padding:var(--ls-bb-w,1.5px);
+ background:conic-gradient(from var(--ls-beam-angle),transparent 0deg,transparent 268deg,color-mix(in srgb,var(--ls-bb-c,#7c63eb) 32%,transparent) 304deg,var(--ls-bb-c,#7c63eb) 340deg,color-mix(in srgb,var(--ls-bb-c,#7c63eb) 65%,#ffffff 35%) 354deg,transparent 360deg);
+ -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+ -webkit-mask-composite:xor;
+ mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+ mask-composite:exclude;
+ animation:ls-border-orbit var(--ls-bb-dur,4.2s) linear infinite
+}
+.ls-fx-border-beam[data-trigger=hover]{opacity:0;transition:opacity .22s ease}
+.ls-layer:is(:hover,:focus-within) .ls-fx-border-beam[data-trigger=hover]{opacity:1}
+@keyframes ls-border-orbit{to{--ls-beam-angle:360deg}}
+
+/* GlowPulse */
+.ls-fx-pulse{
+ --ls-p-a:var(--ls-pulse-a,.68);
+ box-shadow:0 0 0 1px color-mix(in srgb,var(--ls-pulse-c,#7c63eb) 36%,transparent),0 0 22px color-mix(in srgb,var(--ls-pulse-c,#7c63eb) 28%,transparent);
+ opacity:calc(var(--ls-p-a) * .55);
+ animation:ls-glow-breathe var(--ls-pulse-dur,3s) ease-in-out infinite
+}
+.ls-fx-pulse[data-mode=dark]{
+ box-shadow:0 0 0 1px color-mix(in srgb,var(--ls-pulse-c,#7c63eb) 52%,transparent),0 0 26px color-mix(in srgb,var(--ls-pulse-c,#7c63eb) 42%,transparent),0 0 46px color-mix(in srgb,var(--ls-pulse-c,#7c63eb) 18%,transparent)
+}
+.ls-fx-pulse[data-trigger=hover]{opacity:0;animation:none;transition:opacity .24s ease}
+.ls-layer:is(:hover,:focus-within) .ls-fx-pulse[data-trigger=hover]{
+ opacity:var(--ls-p-a);animation:ls-glow-breathe var(--ls-pulse-dur,3s) ease-in-out infinite
+}
+@keyframes ls-glow-breathe{
+ 0%,100%{opacity:calc(var(--ls-p-a) * .38);transform:scale(1)}
+ 50%{opacity:var(--ls-p-a);transform:scale(1.012)}
+}
+
+/* MeshGradient */
+.ls-fx-mesh{
+ --m1:#8e78ff;--m2:#6baaff;--m3:#d29bff;--m4:#7ce4f8;--m-base:#f7f6ff;
+ background:var(--m-base)
+}
+.ls-fx-mesh[data-palette=polar]{--m1:#49c6d4;--m2:#62deb8;--m3:#8b7df2;--m4:#86deff;--m-base:#f2fbfd}
+.ls-fx-mesh[data-palette=dusk]{--m1:#f69e80;--m2:#f8c78c;--m3:#e386be;--m4:#a792f6;--m-base:#fff7f4}
+.ls-fx-mesh[data-palette=sage]{--m1:#6ecab6;--m2:#89bce6;--m3:#ebc88c;--m4:#9be0d2;--m-base:#f3faf8}
+.ls-fx-mesh[data-mode=dark]{--m1:#7c63eb;--m2:#498eff;--m3:#c268ff;--m4:#54deff;--m-base:#101228}
+.ls-fx-mesh[data-mode=dark][data-palette=polar]{--m1:#29c3d4;--m2:#4beab3;--m3:#7c63eb;--m4:#7be0ff;--m-base:#091526}
+.ls-fx-mesh[data-mode=dark][data-palette=dusk]{--m1:#f28365;--m2:#f4b678;--m3:#d85fa7;--m4:#8b72f5;--m-base:#1e132b}
+.ls-fx-mesh[data-mode=dark][data-palette=sage]{--m1:#5ec4ae;--m2:#7cb0e6;--m3:#e5c387;--m4:#97e3d2;--m-base:#0d1c22}
+.ls-fx-mesh::before,.ls-fx-mesh::after{
+ content:"";position:absolute;inset:-24%;border-radius:inherit;
+ opacity:calc(var(--ls-mesh-a,.78) * .68);
+ will-change:transform
+}
+.ls-fx-mesh::before{
+ background:radial-gradient(60% 56% at 24% 26%,var(--m1),transparent 72%),radial-gradient(58% 52% at 78% 72%,var(--m2),transparent 74%);
+ animation:ls-mesh-a var(--ls-mesh-dur,12s) ease-in-out infinite alternate
+}
+.ls-fx-mesh::after{
+ background:radial-gradient(54% 58% at 76% 24%,var(--m3),transparent 72%),radial-gradient(56% 50% at 28% 78%,var(--m4),transparent 74%);
+ animation:ls-mesh-b calc(var(--ls-mesh-dur,12s) * 1.25) ease-in-out infinite alternate
+}
+@keyframes ls-mesh-a{
+ 0%{transform:translate(-4%,-3%) scale(1)}
+ 100%{transform:translate(6%,5%) scale(1.1)}
+}
+@keyframes ls-mesh-b{
+ 0%{transform:translate(5%,4%) scale(1.06)}
+ 100%{transform:translate(-5%,-4%) scale(.96)}
+}
+
+/* DotPulse */
+.ls-fx-dots{
+ background-image:radial-gradient(circle,color-mix(in srgb,var(--ls-dot-c,#7c63eb) 34%,transparent) 1.35px,transparent 1.55px);
+ background-size:var(--ls-dot-gap,18px) var(--ls-dot-gap,18px);
+ background-position:center;
+ opacity:calc(var(--ls-dot-a,.65) * .9)
+}
+.ls-fx-dots[data-mode=dark]{
+ background-image:radial-gradient(circle,color-mix(in srgb,var(--ls-dot-c,#7c63eb) 48%,#ffffff 12%) 1.35px,transparent 1.55px)
+}
+.ls-fx-dots::after{
+ content:"";position:absolute;inset:0;
+ background-image:radial-gradient(circle,color-mix(in srgb,var(--ls-dot-c,#7c63eb) 85%,#ffffff 15%) 1.6px,transparent 1.8px);
+ background-size:var(--ls-dot-gap,18px) var(--ls-dot-gap,18px);
+ background-position:center;
+ -webkit-mask-image:radial-gradient(circle 48% at 50% 50%,#000 0%,transparent 75%);
+ mask-image:radial-gradient(circle 48% at 50% 50%,#000 0%,transparent 75%);
+ animation:ls-dot-breathe var(--ls-dot-dur,4.4s) ease-in-out infinite
+}
+@keyframes ls-dot-breathe{
+ 0%,100%{opacity:.15;transform:scale(.82)}
+ 50%{opacity:.95;transform:scale(1.18)}
+}
+
+/* FadeRise & ScaleReveal */
+.ls-page:not([data-editing=true]) .ls-layer[data-fx-enter=fade-rise]{
+ animation:ls-fade-rise var(--ls-enter-dur,.55s) cubic-bezier(.22,1,.36,1) var(--ls-enter-delay,0s) backwards
+}
+.ls-page:not([data-editing=true]) .ls-layer[data-fx-enter=scale-reveal]{
+ animation:ls-scale-reveal var(--ls-enter-dur,.48s) cubic-bezier(.2,1.15,.36,1) var(--ls-enter-delay,0s) backwards
+}
+.ls-page:not([data-editing=true]) .ls-layer[data-fx-enter=both]{
+ animation:ls-fade-scale-rise var(--ls-enter-dur,.55s) cubic-bezier(.22,1,.36,1) var(--ls-enter-delay,0s) backwards
+}
+@keyframes ls-fade-rise{
+ from{opacity:0;translate:0 var(--ls-enter-dist,20px)}
+}
+@keyframes ls-scale-reveal{
+ from{opacity:0;scale:var(--ls-enter-from,.94)}
+}
+@keyframes ls-fade-scale-rise{
+ from{opacity:0;translate:0 var(--ls-enter-dist,20px);scale:var(--ls-enter-from,.94)}
+}
+
+/* SkeletonWave */
+.ls-fx-skeleton::after{
+ content:"";position:absolute;inset:0;
+ background:linear-gradient(104deg,transparent 18%,color-mix(in srgb,var(--ls-skel-c,#7c63eb) 14%,#ffffff 26%) 42%,color-mix(in srgb,var(--ls-skel-c,#7c63eb) 24%,#ffffff 58%) 50%,color-mix(in srgb,var(--ls-skel-c,#7c63eb) 14%,#ffffff 26%) 58%,transparent 82%);
+ opacity:var(--ls-skel-a,.6);
+ transform:translateX(-100%);
+ animation:ls-skeleton-wave var(--ls-skel-dur,1.85s) cubic-bezier(.4,0,.2,1) infinite
+}
+.ls-fx-skeleton[data-mode=dark]::after{
+ background:linear-gradient(104deg,transparent 18%,color-mix(in srgb,var(--ls-skel-c,#7c63eb) 16%,#ffffff 8%) 42%,color-mix(in srgb,var(--ls-skel-c,#7c63eb) 28%,#ffffff 22%) 50%,color-mix(in srgb,var(--ls-skel-c,#7c63eb) 16%,#ffffff 8%) 58%,transparent 82%)
+}
+@keyframes ls-skeleton-wave{
+ 0%{transform:translateX(-100%)}
+ 100%{transform:translateX(100%)}
+}
+
+@media(prefers-reduced-motion:reduce){
+ .ls-page .ls-layer[data-fx-lift=true]{translate:none!important}
+ .ls-page .ls-layer[data-fx-press=true]{scale:none!important}
+ .ls-page .ls-layer[data-fx-lift=true],
+ .ls-page .ls-layer[data-fx-press=true],
+ .ls-page .ls-layer[data-fx-lift-shadow=true] .ls-inside,
+ .ls-fx-border-beam,.ls-fx-pulse{transition:none!important}
+ .ls-page .ls-layer[data-fx-enter],
+ .ls-fx-shimmer::after,.ls-fx-border-beam,.ls-fx-pulse,.ls-fx-mesh::before,.ls-fx-mesh::after,.ls-fx-dots::after,.ls-fx-skeleton::after{animation:none!important}
+}

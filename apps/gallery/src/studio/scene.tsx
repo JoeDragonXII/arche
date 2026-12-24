@@ -129,36 +129,68 @@ function isDarkHex(color:string){
  return parseInt(color.slice(1,3),16)*.299+parseInt(color.slice(3,5),16)*.587+parseInt(color.slice(5,7),16)*.114<148
 }
 function Surface({n,children,paused,editing,sketch,assets,covered,mark,clipPath,boardDark}:RenderOptions&{n:Layer;children:ReactNode;covered:boolean;mark?:number;clipPath?:string;boardDark:boolean}){
- const {ParticleGlow:glow,BeamCard:beam,AuroraBackground:sky}=n.effects
+ const {
+  ParticleGlow:glow,BeamCard:beam,AuroraBackground:sky,
+  HoverLift:lift,PressBounce:press,ShimmerSweep:shimmer,
+  BorderBeam:borderBeam,GlowPulse:pulse,
+  MeshGradient:mesh,DotPulse:dots,
+  FadeRise:fadeRise,ScaleReveal:scaleReveal,SkeletonWave:skeleton
+ }=n.effects
  const [hover,setHover]=useState(false)
  const widget=!primitive.has(n.kind)
  const fxMode:'light'|'dark'=widget?n.mode:n.fill==='transparent'||n.fill===''?(boardDark?'dark':'light'):isDarkHex(n.fill)?'dark':'light'
  const fxTags=sketch?effectNames.filter(k=>n.effects[k]?.enabled).map(k=>titleOf(k)):[]
+ const dur=(base:number,spd:number)=>spd<=0?'0s':(base/Math.max(spd,.05)).toFixed(2)+'s'
  const inside=<div className="ls-inside" style={{overflow:n.clip?'hidden':'visible'}}>
    {!sketch&&sky?.enabled&&<div aria-hidden="true" className="ls-sky" data-overlay={covered||opaque.has(n.kind)} data-trigger={sky.trigger}>
     <AuroraBackground {...sky} mode={fxMode} paused={paused||sky.trigger==='hover'&&!hover}/>
    </div>}
+   {!sketch&&mesh?.enabled&&<div aria-hidden="true" className="ls-fx-mesh" data-palette={mesh.palette} data-mode={fxMode}
+    style={{'--ls-mesh-a':String(mesh.intensity),'--ls-mesh-dur':dur(12,mesh.speed)} as CSSProperties}/>}
+   {!sketch&&dots?.enabled&&<div aria-hidden="true" className="ls-fx-dots" data-mode={fxMode}
+    style={{'--ls-dot-c':dots.color,'--ls-dot-gap':dots.density+'px','--ls-dot-a':String(dots.intensity),'--ls-dot-dur':dur(4.4,dots.speed)} as CSSProperties}/>}
    {n.kind!=='frame'&&(!sketch||!widget)&&<div className="ls-leaf" aria-hidden={editing||undefined} inert={editing||undefined}>
     <Content n={n} paused={paused} assets={assets} key={(n.props.active??'')+'-'+(n.props.privacy??'')}/>
    </div>}
    {sketch&&widget&&<SketchLayer kind={n.kind} name={n.name} options={n.props.options} active={n.props.active}/>}
    {children}
+   {!sketch&&shimmer?.enabled&&<div aria-hidden="true" className="ls-fx-shimmer" data-trigger={shimmer.trigger} data-mode={fxMode}
+    style={{'--ls-shimmer-c':shimmer.color,'--ls-shimmer-dur':dur(2.4,shimmer.speed)} as CSSProperties}/>}
+   {!sketch&&skeleton?.enabled&&<div aria-hidden="true" className="ls-fx-skeleton" data-mode={fxMode}
+    style={{'--ls-skel-c':skeleton.color,'--ls-skel-a':String(skeleton.intensity),'--ls-skel-dur':dur(1.85,skeleton.speed)} as CSSProperties}/>}
+   {!sketch&&borderBeam?.enabled&&<div aria-hidden="true" className="ls-fx-border-beam" data-trigger={borderBeam.trigger} data-mode={fxMode}
+    style={{'--ls-bb-c':borderBeam.color,'--ls-bb-w':borderBeam.width+'px','--ls-bb-dur':dur(4.2,borderBeam.speed)} as CSSProperties}/>}
    {fxTags.length>0&&<div className="ls-fx-badge" aria-hidden="true">✦ {fxTags.join(' · ')}</div>}
    {!sketch&&n.border>0&&<div className="ls-outline" style={{border:n.border+'px solid '+n.stroke}}/>}
  </div>
  const middle=!sketch&&beam?.enabled?<BeamCard className="ls-beam" mode={fxMode} radius={beam.radius} color={beam.color} intensity={beam.intensity}>{inside}</BeamCard>:inside
  const content=!sketch&&glow?.enabled?<ParticleGlow className="ls-glow" {...glow} trigger={glow.trigger==='hover'&&hover?'always':glow.trigger} mode={fxMode} paused={paused}>{middle}</ParticleGlow>:middle
+ const enterMode=!sketch?(fadeRise?.enabled&&scaleReveal?.enabled?'both':fadeRise?.enabled?'fade-rise':scaleReveal?.enabled?'scale-reveal':undefined):undefined
  const style={clipPath,left:n.x,top:n.y,width:n.w,height:n.h,opacity:n.opacity,borderRadius:n.radius,
- '--ls-orb':Math.min(n.w,n.h)+'px','--ls-r':n.radius+'px','--ls-bg':n.fill,'--ls-ink':n.ink,'--ls-font':n.font+'px','--ls-weight':n.weight,'--ls-align':n.align} as CSSProperties
- const hoverAction=!editing&&(sky?.enabled&&sky.trigger==='hover'||glow?.enabled&&glow.trigger==='hover'||beam?.enabled)
+  '--ls-orb':Math.min(n.w,n.h)+'px','--ls-r':n.radius+'px','--ls-bg':n.fill,'--ls-ink':n.ink,'--ls-font':n.font+'px','--ls-weight':n.weight,'--ls-align':n.align,
+  ...(lift?.enabled?{'--ls-lift':lift.distance+'px','--ls-lift-dur':lift.duration+'s'}:{}),
+  ...(press?.enabled?{'--ls-press':String(press.scale),'--ls-press-dur':press.duration+'s'}:{}),
+  ...(fadeRise?.enabled?{'--ls-enter-dist':fadeRise.distance+'px','--ls-enter-dur':fadeRise.duration+'s','--ls-enter-delay':fadeRise.delay+'s'}:{}),
+  ...(scaleReveal?.enabled?{'--ls-enter-from':String(scaleReveal.from),'--ls-enter-dur':(fadeRise?.enabled?fadeRise.duration:scaleReveal.duration)+'s','--ls-enter-delay':(fadeRise?.enabled?fadeRise.delay:scaleReveal.delay)+'s'}:{})
+ } as CSSProperties
+ const hoverAction=!editing&&(sky?.enabled&&sky.trigger==='hover'||glow?.enabled&&glow.trigger==='hover'||beam?.enabled||lift?.enabled||press?.enabled||shimmer?.enabled&&shimmer.trigger==='hover'||borderBeam?.enabled&&borderBeam.trigger==='hover'||pulse?.enabled&&pulse.trigger==='hover')
  const ghost=n.fill==='transparent'||n.fill===''
  const filledButton=n.kind==='button'&&!ghost&&n.fill!=='#ffffff'&&n.fill!=='white'
  const softFill=filledButton&&/^#[0-9a-f]{6}$/i.test(n.fill)&&(parseInt(n.fill.slice(1,3),16)*.299+parseInt(n.fill.slice(3,5),16)*.587+parseInt(n.fill.slice(5,7),16)*.114)>=210
  return <div className="ls-layer" tabIndex={hoverAction?0:undefined} aria-label={hoverAction?n.name:undefined} style={style} data-layer={n.id} data-variant={n.variant} data-kind={n.kind} data-name={n.name}
- data-divider={n.divider||undefined} data-ghost={ghost||undefined} data-solid={filledButton&&!softFill||undefined} data-tone={softFill?'soft':undefined}
- data-orientation={n.h>n.w?'vertical':'horizontal'} data-density={n.w<260?'narrow':'wide'}
- onPointerEnter={()=>sky?.trigger==='hover'&&setHover(true)}
- onPointerLeave={()=>setHover(false)} onFocus={()=>setHover(true)} onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))setHover(false)}}>{content}{mark!=null&&<i className="ls-note-mark" data-required={n.required||undefined} aria-hidden="true">{mark}</i>}</div>
+  data-divider={n.divider||undefined} data-ghost={ghost||undefined} data-solid={filledButton&&!softFill||undefined} data-tone={softFill?'soft':undefined}
+  data-orientation={n.h>n.w?'vertical':'horizontal'} data-density={n.w<260?'narrow':'wide'}
+  data-fx-mode={fxMode}
+  data-fx-lift={!sketch&&lift?.enabled?'true':undefined}
+  data-fx-lift-shadow={!sketch&&lift?.enabled&&lift.shadow?'true':undefined}
+  data-fx-press={!sketch&&press?.enabled?'true':undefined}
+  data-fx-enter={enterMode}
+  onPointerEnter={()=>sky?.trigger==='hover'&&setHover(true)}
+  onPointerLeave={()=>setHover(false)} onFocus={()=>setHover(true)} onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))setHover(false)}}>
+   {!sketch&&pulse?.enabled&&<div aria-hidden="true" className="ls-fx-pulse" data-trigger={pulse.trigger} data-mode={fxMode}
+    style={{'--ls-pulse-c':pulse.color,'--ls-pulse-a':String(pulse.intensity),'--ls-pulse-dur':dur(3,pulse.speed)} as CSSProperties}/>}
+   {content}{mark!=null&&<i className="ls-note-mark" data-required={n.required||undefined} aria-hidden="true">{mark}</i>}
+  </div>
 }
 export function Scene({doc,paused,editing,sketch,showMarks}:{doc:Board;paused?:boolean;editing?:boolean;sketch?:boolean;showMarks?:boolean}){
  const byParent=new Map<string|null,Layer[]>()
