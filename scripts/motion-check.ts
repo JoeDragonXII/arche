@@ -1,0 +1,189 @@
+import assert from 'node:assert/strict'
+import {once} from 'node:events'
+import fs from 'node:fs'
+import {pathToFileURL} from 'node:url'
+import {chromium,type Locator} from 'playwright'
+import {strFromU8,unzipSync} from 'fflate'
+import {serve,urlFor} from '../examples/vanilla/server.ts'
+
+type Motion={name:string;selector:string;test:'pointer'|'canvas'|'css';trigger?:'hover'|'press'}
+// CSS presets can use a child selector or a host attribute, e.g. [data-fx-lift=true].
+const motions:Motion[]=[
+ {name:'BeamCard',selector:'.lui-beam',test:'pointer'},
+ {name:'AuroraBackground',selector:'.lui-aurora',test:'canvas'},
+ {name:'ParticleGlow',selector:'.lui-particles',test:'canvas'}
+]
+type Layer={x:number;y:number;w:number;h:number;note?:string;hidden?:boolean;id:string;name:string;fill:string;effects:Record<string,Record<string,unknown>>}
+type Board={schema:1;title:string;layers:Layer[];background:string}
+type Project={schema:2;pages:{id:string;board:Board}[]}
+const offline=process.argv.includes('--offline')
+const server=offline?null:serve('apps/gallery/dist',0)
+if(server)await once(server,'listening')
+const browser=await chromium.launch()
+const dir='output/playwright/motion/'
+fs.mkdirSync(dir,{recursive:true})
+const errors:string[]=[]
+async function open(url:string,reduced=false){
+ const p=await browser.newPage({offline:offline||url.startsWith('file:'),viewport:{width:1280,height:860},reducedMotion:reduced?'reduce':'no-preference'})
+ p.on('pageerror',e=>errors.push(e.message))
+ p.on('console',m=>{if(m.type()==='error')errors.push(m.text())})
+ p.setDefaultTimeout(6000)
+ await p.goto(url)
+ return p
+}
+const page=await open(server?urlFor(server)+'/#studio':pathToFileURL('output/Arche.html').href)
+const click=(name:string)=>page.getByRole('button',{name,exact:true}).click()
+const paper=page.locator('.st-paper')
+const close=()=>page.locator('.st-dialog').getByLabel('关闭',{exact:true}).click()
+async function upload(doc:Board|Project){
+ await click('设计文件')
+ await page.locator('.st-start input[type=file]').setInputFiles({name:'motion.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(doc))})
+ await page.locator('.st-dialog').waitFor({state:'hidden'})
+}
+async function download(action:string){
+ const [file]=await Promise.all([page.waitForEvent('download',{timeout:20000}),click(action)])
+ return fs.readFileSync(await file.path())
+}
+async function json():Promise<Board|Project>{
+ await click('导出')
+ await click('更多')
+ const data=JSON.parse((await download('下载设计文件')).toString())
+ await close()
+ return data
+}
+async function drop(m:Motion,x:number,y:number){
+ const b=await paper.boundingBox()
+ assert(b)
+ await click('动效')
+ await page.locator('.st-effects-catalog [data-item="'+m.name+'"]').hover()
+ await page.mouse.down()
+ const px=b.x+b.width*x,py=b.y+b.height*y
+ await page.mouse.move(px,py,{steps:8})
+ await page.mouse.move(px,py)
+ await page.locator('.st-drop').waitFor()
+ await page.mouse.up()
+ await page.locator('.st-drop').waitFor({state:'detached'})
+}
+function surface(layer:Locator,m:Motion){
+ return m.selector.startsWith('[')?layer.and(layer.page().locator(m.selector)):layer.locator(m.selector).first()
+}
+function effect(root:Locator,m:Motion,id:string){
+ return surface(root.locator('[data-layer="'+id+'"]'),m)
+}
+async function theme(el:Locator,mode:string){
+ await el.waitFor({state:'attached'})
+ assert.equal(await el.evaluate(n=>n.getAttribute('data-mode')??n.closest('[data-fx-mode]')?.getAttribute('data-fx-mode')),mode)
+}
+async function paint(el:Locator){
+ return el.locator(':scope > .lui-view canvas').evaluate((c:HTMLCanvasElement)=>{
+  const pixels=c.getContext('2d')!.getImageData(0,0,c.width,c.height).data
+  let hash=0
+  for(let i=0;i<pixels.length;i+=7)hash=(Math.imul(hash,31)+pixels[i])|0
+  return hash
+ })
+}
+async function playback(url:string,reduced:boolean){
+ const p=await open(url,reduced)
+ try{
+  const root=p.locator('.lv-viewer')
+  for(const m of motions){
+   const el=effect(root,m,'stack')
+   await theme(el,'dark')
+   if(m.test==='pointer'){
+    const point=()=>el.evaluate(n=>n.style.getPropertyValue('--lui-x'))
+    await el.hover({position:{x:20,y:20}})
+    const before=await point()
+    await el.hover({position:{x:80,y:54}})
+    if(reduced)assert.equal(await point(),before)
+    else assert.notEqual(await point(),before)
+   }else if(m.test==='canvas'){
+    await el.locator(':scope > .lui-view canvas').waitFor()
+    await p.waitForTimeout(180)
+    const a=await paint(el)
+    assert.notEqual(a,0,m.name+' blank')
+    await p.waitForTimeout(240)
+    assert.equal((await paint(el))===a,reduced,m.name+' reduced='+reduced)
+   }else{
+    const layer=root.locator('[data-layer="stack"]')
+    if(m.trigger)await layer.hover()
+    if(m.trigger==='press')await p.mouse.down()
+    const moving=await el.evaluate(n=>n.getAnimations({subtree:true}).some(a=>a.playState==='running'||a.pending))
+    if(m.trigger==='press')await p.mouse.up()
+    if(reduced)assert(!moving,m.name+' still animates')
+   }
+  }
+  await p.screenshot({path:dir+(reduced?'reduced':'playing')+'.png'})
+ }finally{await p.close()}
+}
+try{
+ await click('新建空白画板')
+ await page.locator('.st-basic-item[data-item=frame]').click()
+ const raw=await json()
+ const base=raw.schema===2?raw.pages[0].board:raw
+ const seed=base.layers[0]
+ await click('精修')
+ const defaults:Layer['effects']={}
+ for(const mode of ['light','dark']){
+  const background=mode==='dark'?'#17192b':'#ffffff'
+  const opposite=mode==='dark'?'light':'dark'
+  const board={...base,background,layers:[{...seed,id:'target',x:400,y:480,w:620,h:340,fill:mode==='dark'?'#ffffff':'#17192b'}]}
+  for(const [i,m] of motions.entries()){
+   await upload(board)
+   await drop(m,.5,.26)
+   await theme(surface(paper.locator('.ls-layer').last(),m),mode)
+   await drop(m,.5,.70)
+   await theme(effect(paper,m,'target'),opposite)
+   const saved=await json()
+   const layers=saved.schema===1?saved.layers:saved.pages[0].board.layers
+   assert.equal(layers.length,2)
+   assert(layers.every(n=>n.effects[m.name]?.enabled===true))
+   defaults[m.name]=layers[0].effects[m.name]
+   await page.screenshot({path:dir+mode+'-'+i+'.png'})
+  }
+ }
+ const legacy=structuredClone(defaults)
+ delete legacy.BeamCard.intensity
+ const layer=(id:string,x:number,intensity:number)=>({...seed,id,name:id,x,y:580,w:330,h:150,fill:'#ffffff',effects:{BeamCard:{...defaults.BeamCard,intensity}}})
+ const board:Board={...base,title:'动效检查',background:'#ffffff',layers:[
+  {...seed,id:'stack',name:'动效容器',x:320,y:96,w:800,h:400,fill:'#151625',effects:legacy},
+  layer('off',320,0),{...layer('full',790,1),note:'悬停时高亮'},
+  {...layer('hidden',0,0),hidden:true},{...layer('disabled',0,0),effects:{BeamCard:{...defaults.BeamCard,enabled:false,intensity:0}}}
+ ]}
+ for(const schema of [1,2] as const){
+  const project={schema:2 as const,links:[{page:'home',layer:'stack',trigger:'hover',action:'toggle',target:'full'}],id:'original',title:'旧项目',brief:'检查动效',activePageId:'home',pages:[{id:'home',board},{id:'other',board:{...base,title:'详情',layers:[]}}]}
+  await upload(schema===1?board:project)
+  const saved=await json()
+  assert.equal(saved.schema,schema)
+  const layers=saved.schema===1?saved.layers:saved.pages[0].board.layers
+  assert.deepEqual(layers[0].effects,legacy)
+  for(const [id,alpha] of [['stack','0.78'],['off','0'],['full','1']]){
+   assert.equal(await effect(paper,motions.find(m=>m.name==='BeamCard')!,id).evaluate(n=>n.style.getPropertyValue('--lui-beam-alpha')),alpha)
+  }
+  await click('导出')
+  const hints=await page.locator('.st-handoff-hints').innerText()
+  if(schema===1)assert.match(hints,/动效容器（悬停）/)
+  else assert.doesNotMatch(hints,/动效容器（悬停）/,'valid hover link already explains the trigger')
+  assert.match(hints,/off 有动效参数为零/)
+  assert.doesNotMatch(hints,/hidden|disabled|full/)
+  if(schema===2){
+   const files=unzipSync(await download('下载 AI 任务包'))
+   const task=strFromU8(files['TASK.md'])
+   for(const m of motions)assert(task.includes(m.name),m.name+' missing from TASK')
+   fs.writeFileSync(dir+'preview.html',files['preview.html'])
+  }
+  await close()
+ }
+ await click('动效')
+ for(const width of [1280,390,320]){
+  await page.setViewportSize({width,height:860})
+  if(width<1050){await click('属性与标注');await click('动效')}
+  await page.locator('.st-effects-catalog [data-item=BeamCard]').waitFor()
+  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+  await page.screenshot({path:dir+width+'.png'})
+  if(width<1050)await click('收起属性栏')
+ }
+ for(const reduced of [false,true])await playback(pathToFileURL(dir+'preview.html').href,reduced)
+ assert.deepEqual(errors,[])
+ console.log('PASS motion matrix',motions.length,'light/dark, attach, legacy JSON, audit, ZIP, pointer and reduced motion')
+}catch(e){await page.screenshot({path:dir+'error.png'});console.error(errors);throw e}
+finally{await browser.close();server?.close()}
