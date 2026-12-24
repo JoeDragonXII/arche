@@ -388,7 +388,7 @@ export function Canvas({ed,carrying}:{ed:Editor;carrying:Asset|null}){
     {lines.y!=null&&<i className="st-guide st-guide-y" style={{top:lines.y*scale}}/>}
     {lines.gaps?.map((gap,i)=><i key={i} className="st-guide st-distance" style={scaled(gap,scale)}><span>{px(gap.w||gap.h)}</span></i>)}
     {marquee&&<div className="st-mark" style={scaled(marquee,scale)}><span>{Math.round(marquee.w)} × {Math.round(marquee.h)}</span></div>}
-    {drop?.line&&<i className="st-insertion" style={scaled(drop.line,scale)}/>}
+    {drop?.line&&<i className="st-insertion" data-axis={drop.line.h>drop.line.w?'y':'x'} style={scaled(drop.line,scale)}/>}
     {drop&&<div className="st-mark st-drop" style={scaled(drop.box,scale)}><span>{drop.label}</span></div>}
   </div>
   {entered&&<Crumbs ed={ed} scope={entered} enter={enter}/>}
