@@ -5,7 +5,7 @@ param(
 
 $worktree = (Get-Location).Path
 $commonGit = (& git -C $worktree rev-parse --path-format=absolute --git-common-dir 2>$null | Select-Object -First 1)
-if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($commonGit)) {
+if ([string]::IsNullOrWhiteSpace($commonGit)) {
     throw "无法从当前工作树解析 Git 公共目录：$worktree"
 }
 
