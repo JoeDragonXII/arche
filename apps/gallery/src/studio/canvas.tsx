@@ -391,11 +391,11 @@ export function Canvas({ed,carrying}:{ed:Editor;carrying:Asset|null}){
     {drop?.line&&<i className="st-insertion" style={scaled(drop.line,scale)}/>}
     {drop&&<div className="st-mark st-drop" style={scaled(drop.box,scale)}><span>{drop.label}</span></div>}
   </div>
- </section>
   {entered&&<Crumbs ed={ed} scope={entered} enter={enter}/>}
   {handles&&!marquee&&!carrying&&!ctx&&!ed.dragging&&!ed.dialog&&<QuickTools ed={ed} size={size} point={point}
     rect={{x:x+sel.x*scale,y:y+sel.y*scale,w:sel.w*scale,h:sel.h*scale}}
     more={(left,top)=>setCtx({x:clamp(left,8,innerWidth-216),y:clamp(top,8,innerHeight-395),board:{x:sel.x,y:sel.y}})}/>}
+ </section>
   <div className="st-zoom" role="toolbar" aria-label="画布视图">
    <button aria-pressed={ed.snap} title="对齐吸附" aria-label="对齐吸附" onClick={()=>ed.toggleSnap(!ed.snap)}><Magnet/></button>
    <button aria-pressed={ed.showMarks} title="显示标注与必留序号" aria-label="标注序号" onClick={()=>ed.setShowMarks(!ed.showMarks)}><MessageSquare/></button>

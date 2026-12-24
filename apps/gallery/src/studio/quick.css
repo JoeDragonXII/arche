@@ -7,8 +7,11 @@
 .sw-path{top:8px;left:8px;font-size:11px;max-width:70%;overflow:auto}
 .sw-path span{display:flex;align-items:center}
 .sw-path button{display:block;white-space:nowrap;max-width:94px;overflow:hidden;text-overflow:ellipsis;padding:0 6px;width:auto;height:23px}
-.sw-knob{position:absolute;z-index:12;transform:translate(-50%,-50%);border:none;background:transparent;padding:0;width:10px;height:24px;cursor:ew-resize;touch-action:none}
+.sw-knob{position:absolute;z-index:3002;transform:translate(-50%,-50%);border:none;background:transparent;padding:0;width:10px;height:24px;cursor:ew-resize;touch-action:none}
 .sw-knob[data-axis=y]{width:24px;height:10px;cursor:ns-resize}
 .sw-knob span{opacity:0;background:#6946e8;color:white;border-radius:5px;font:11px/18px system-ui;padding:0 4px;pointer-events:none;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%)}
 .sw-knob:is(:hover,:focus-visible,[data-active=true]) span{opacity:1}
 .sw-knob.sw-input{width:64px;height:28px;background:white;border:1px solid var(--accent);border-radius:6px;text-align:center;cursor:text}
+
+.sw-knob:not(input)::before{content:"";position:absolute;inset:4px 3px;border-radius:3px;background:#9276eb99}
+.sw-knob[data-axis=y]::before{inset:3px 4px}

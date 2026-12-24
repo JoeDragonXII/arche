@@ -225,14 +225,13 @@ export function reflow(doc: Board): Board {
     measured.set(n.id, { w: dim(box.w), h: dim(box.h), node });
     return node;
   }
-  function visit(n: Layer, box: Box, managed: boolean): Layer {
+  function visit(n: Layer, box: Box, managed: boolean,parent?:Layer): Layer {
     const prev = original.get(n.id)!;
     const target = { w: dim(box.w), h: dim(box.h) };
     if(!managed&&flexible(n)){
-      const parent=n.parent?original.get(n.parent):undefined
       const size=intrinsic(n)
-      if(n.widthMode==='fill')target.w=dim((parent?.w??doc.width)-n.x)
-      if(n.heightMode==='fill')target.h=dim((parent?.h??doc.height)-n.y)
+      if(n.widthMode==='fill')target.w=dim(parent?.widthMode==='hug'?size.w:(parent?.w??doc.width)-n.x)
+      if(n.heightMode==='fill')target.h=dim(parent?.heightMode==='hug'?size.h:(parent?.h??doc.height)-n.y)
       if(!n.flow&&n.widthMode==='hug')target.w=dim(size.w)
       if(!n.flow&&n.heightMode==='hug')target.h=dim(size.h)
     }
@@ -271,7 +270,7 @@ export function reflow(doc: Board): Board {
           visit(
             child,
             child.flowSize ? { ...child, ...child.flowSize } : child,
-            false,
+            false,next,
           );
       }
     }
