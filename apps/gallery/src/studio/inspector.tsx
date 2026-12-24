@@ -20,7 +20,13 @@ function EffectsPanel({ed,n}:{ed:Editor;n:Layer}){
    const effects={...n.effects};delete effects[key];ed.update(n.id,{effects})
  }
  const active=effectNames.filter(k=>n.effects[k])
- const {ParticleGlow:glow,AuroraBackground:sky,BeamCard:beam}=n.effects
+ const {
+  ParticleGlow:glow,AuroraBackground:sky,BeamCard:beam,
+  HoverLift:lift,PressBounce:press,ShimmerSweep:shimmer,
+  BorderBeam:borderBeam,GlowPulse:pulse,
+  MeshGradient:mesh,DotPulse:dots,
+  FadeRise:fadeRise,ScaleReveal:scaleReveal,SkeletonWave:skeleton
+ }=n.effects
  return <Fieldset title="已挂动效">
    {active.map(key=>{
     const value=n.effects[key]!
@@ -47,10 +53,51 @@ function EffectsPanel({ed,n}:{ed:Editor;n:Layer}){
        <Slider label="追光半径" value={beam.radius} min={50} max={600} set={radius=>edit(key,{radius})}/>
        <Slider label="光效强度" value={beam.intensity??.78} max={1} step={.05} set={intensity=>edit(key,{intensity})}/>
       </>}
-      {'speed' in value&&<>
-       <Slider label="速度倍率" value={value.speed} max={3} step={.05} set={speed=>edit(key,{speed})}/>
-       <Choice label="触发方式" items={['always','hover'] as const} value={value.trigger} titles={['持续播放','悬停或聚焦']} set={trigger=>edit(key,{trigger})}/>
+      {key==='HoverLift'&&lift&&<>
+       <Slider label="上浮距离" value={lift.distance} min={2} max={20} step={1} set={distance=>edit(key,{distance})}/>
+       <Slider label="过渡时长" value={lift.duration} min={.08} max={1} step={.02} set={duration=>edit(key,{duration})}/>
+       <Toggle label="悬浮阴影" value={lift.shadow} set={shadow=>edit(key,{shadow})}/>
       </>}
+      {key==='PressBounce'&&press&&<>
+       <Slider label="按压缩放" value={press.scale} min={.85} max={.99} step={.01} set={scale=>edit(key,{scale})}/>
+       <Slider label="回弹时长" value={press.duration} min={.08} max={.6} step={.02} set={duration=>edit(key,{duration})}/>
+      </>}
+      {key==='ShimmerSweep'&&shimmer&&<>
+       <ColorField label="扫光颜色" value={shimmer.color} set={color=>edit(key,{color})}/>
+      </>}
+      {key==='BorderBeam'&&borderBeam&&<>
+       <ColorField label="光带颜色" value={borderBeam.color} set={color=>edit(key,{color})}/>
+       <Slider label="边框粗细" value={borderBeam.width} min={1} max={4} step={.5} set={width=>edit(key,{width})}/>
+      </>}
+      {key==='GlowPulse'&&pulse&&<>
+       <ColorField label="光晕颜色" value={pulse.color} set={color=>edit(key,{color})}/>
+       <Slider label="光晕强度" value={pulse.intensity} max={1} step={.05} set={intensity=>edit(key,{intensity})}/>
+      </>}
+      {key==='MeshGradient'&&mesh&&<>
+       <Choice label="配色" items={palettes} value={mesh.palette} titles={['极光','蓝紫','晚霞','松石']} set={palette=>edit(key,{palette})}/>
+       <Slider label="渐变强度" value={mesh.intensity} max={1} step={.05} set={intensity=>edit(key,{intensity})}/>
+      </>}
+      {key==='DotPulse'&&dots&&<>
+       <ColorField label="点阵颜色" value={dots.color} set={color=>edit(key,{color})}/>
+       <Slider label="点阵间距" value={dots.density} min={12} max={32} step={2} set={density=>edit(key,{density})}/>
+       <Slider label="光效强度" value={dots.intensity} max={1} step={.05} set={intensity=>edit(key,{intensity})}/>
+      </>}
+      {key==='FadeRise'&&fadeRise&&<>
+       <Slider label="上浮距离" value={fadeRise.distance} min={8} max={48} step={2} set={distance=>edit(key,{distance})}/>
+       <Slider label="入场时长" value={fadeRise.duration} min={.15} max={1.5} step={.05} set={duration=>edit(key,{duration})}/>
+       <Slider label="延迟播放" value={fadeRise.delay} max={2} step={.05} set={delay=>edit(key,{delay})}/>
+      </>}
+      {key==='ScaleReveal'&&scaleReveal&&<>
+       <Slider label="起始缩放" value={scaleReveal.from} min={.82} max={.99} step={.01} set={from=>edit(key,{from})}/>
+       <Slider label="入场时长" value={scaleReveal.duration} min={.15} max={1.5} step={.05} set={duration=>edit(key,{duration})}/>
+       <Slider label="延迟播放" value={scaleReveal.delay} max={2} step={.05} set={delay=>edit(key,{delay})}/>
+      </>}
+      {key==='SkeletonWave'&&skeleton&&<>
+       <ColorField label="波光颜色" value={skeleton.color} set={color=>edit(key,{color})}/>
+       <Slider label="波光强度" value={skeleton.intensity} max={1} step={.05} set={intensity=>edit(key,{intensity})}/>
+      </>}
+      {'speed' in value&&<Slider label="速度倍率" value={value.speed} max={3} step={.05} set={speed=>edit(key,{speed})}/>}
+      {'trigger' in value&&<Choice label="触发方式" items={['always','hover'] as const} value={value.trigger} titles={['持续播放','悬停或聚焦']} set={trigger=>edit(key,{trigger})}/>}
      </div>}
     </div>
    })}

@@ -517,7 +517,31 @@ export function useEditor(initial:{doc:DesignDocument;id:string;warning?:string}
    if(!n||isLocked(doc,n))return
    commit(withEffect(doc,n,kind),[id])
    inspect('motion')
-
+ }
+ function applyMotionPreset(name:string,kinds:readonly EffectName[]){
+   const target=selected&&!isLocked(doc,selected)?selected:undefined
+   if(target){
+    let next=doc
+    for(const kind of kinds)next=withEffect(next,find(next,target.id)!,kind)
+    commit(next,[target.id])
+    inspect('motion')
+    message('已应用「'+name+'」动效组合')
+    return
+   }
+   const isDarkBoard=dark(doc.background)
+   const n=layer('frame')
+   n.name=name
+   n.mode=isDarkBoard?'dark':'light'
+   n.fill=isDarkBoard?'#17192b':'#ffffff'
+   n.border=kinds.some(k=>k==='AuroraBackground'||k==='MeshGradient')?0:1
+   n.stroke=isDarkBoard?'#2d3250':'#d7dcf0'
+   n.effects=Object.fromEntries(kinds.map(k=>[k,{...effectDefaults[k]}]))
+   const pos=vacant({x:0,y:0,w:doc.width,h:doc.height},n,children(doc,null))
+   if(pos)Object.assign(n,pos)
+   else{n.x=round((doc.width-n.w)/2);n.y=round((doc.height-n.h)/2)}
+   commit({...doc,layers:[...doc.layers,n]},[n.id])
+   inspect('motion')
+   message('已创建「'+name+'」示例卡片')
  }
  const [blocks,setBlocks]=useState<SavedBlock[]>([])
  useEffect(()=>{
@@ -655,7 +679,7 @@ export function useEditor(initial:{doc:DesignDocument;id:string;warning?:string}
    n.effects={[item]:{...effectDefaults[item]}}
    n.mode=isDarkBoard?'dark':'light'
    n.fill=isDarkBoard?'#17192b':'#ffffff'
-   n.border=item==='AuroraBackground'?0:1
+   n.border=item==='AuroraBackground'||item==='MeshGradient'?0:1
    n.stroke=isDarkBoard?'#2d3250':'#d7dcf0'
   }
   return place(n.id,[n])
@@ -683,7 +707,7 @@ export function useEditor(initial:{doc:DesignDocument;id:string;warning?:string}
  }
  return {doc,project,design,pageId,views,link,metadata,switchPage,newPage,renamePage,duplicatePage,movePage,deletePage,blocks,canSaveBlock,saveBlock,renameBlock,deleteBlock,previewAdd,ids:view.ids,nodes,unlocked,selected,current,undo:()=>history(true),redo:()=>history(false),canUndo:!!undo.current.length,canRedo:!!redo.current.length,
   commit,start,change,end,select,toggleSelection,dragging,tool,selectTool,dialog,show,toast,message,issue,status,paused,pause,sketch,toggleSketch,grid,toggleGrid,prefs,updatePref,restorePrefs,panel,setPanel,inspector,inspect,editText,writeText,epoch,fitRequest,fit:()=>fit(x=>x+1),side,openSide,snap,toggleSnap,scaleChildren,toggleScale,showMarks,setShowMarks,
-  update,page,setBox,arrange,center,fitToBoard,nudge,clone,replaceBasic,startSeries,startCopy,copy,paste,hasClipboard:()=>!!clipboard.current?.layers.length,discard,bundle,pack,split,reorder,nest,attachment,add,openProject}
+  update,page,setBox,arrange,center,fitToBoard,nudge,clone,replaceBasic,startSeries,startCopy,copy,paste,hasClipboard:()=>!!clipboard.current?.layers.length,discard,bundle,pack,split,reorder,nest,attachment,add,applyMotionPreset,openProject}
 }
 export type Editor=ReturnType<typeof useEditor>
 

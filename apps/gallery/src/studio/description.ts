@@ -45,15 +45,30 @@ export function look(n:Layer){
  }
  return result.join('，')
 }
+const uiEffectNames=new Set<string>(['ParticleGlow','AuroraBackground','BeamCard'])
 export function motions(n:Layer){
  const output:string[]=[]
  for(const key of effectNames){
   const data=n.effects[key]
   if(!data?.enabled)continue
-  const event='trigger' in data?(data.trigger==='hover'?'悬停或聚焦时播放':'持续播放')+'，速度 '+data.speed+'×':''
-  if('density' in data)output.push('ParticleGlow 边缘粒子，颜色 '+data.color+'，数量 '+data.density+'，扩散 '+data.reach+' px，'+event)
-  else if('palette' in data)output.push('AuroraBackground 极光背景，'+paletteLabels[data.palette]+'配色，强度 '+data.intensity+'，'+(data.stars?'显示':'隐藏')+'星点，'+event)
-  else output.push('BeamCard 指针追光，颜色 '+data.color+'，半径 '+data.radius+' px'+(data.intensity!=null?'，强度 '+data.intensity:'')+'，光晕跟随鼠标')
+  const triggerText='trigger' in data?(data.trigger==='hover'?'悬停或聚焦时播放':'持续播放'):''
+  const speedText='speed' in data?'速度 '+data.speed+'×':''
+  const timing=[triggerText,speedText].filter(Boolean).join('，')
+  switch(key){
+  case 'ParticleGlow':{const d=n.effects.ParticleGlow!;output.push('ParticleGlow 边缘粒子，颜色 '+d.color+'，数量 '+d.density+'，扩散 '+d.reach+' px，'+timing);break}
+  case 'AuroraBackground':{const d=n.effects.AuroraBackground!;output.push('AuroraBackground 极光背景，'+paletteLabels[d.palette]+'配色，强度 '+d.intensity+'，'+(d.stars?'显示':'隐藏')+'星点，'+timing);break}
+  case 'BeamCard':{const d=n.effects.BeamCard!;output.push('BeamCard 指针追光，颜色 '+d.color+'，半径 '+d.radius+' px'+(d.intensity!=null?'，强度 '+d.intensity:'')+'，光晕跟随鼠标');break}
+  case 'HoverLift':{const d=n.effects.HoverLift!;output.push('HoverLift 悬停上浮，位移 '+d.distance+' px，时长 '+d.duration+' s'+(d.shadow?'，附带悬浮阴影':''));break}
+  case 'PressBounce':{const d=n.effects.PressBounce!;output.push('PressBounce 点击回弹，按压缩放 '+d.scale+'，时长 '+d.duration+' s');break}
+  case 'ShimmerSweep':{const d=n.effects.ShimmerSweep!;output.push('ShimmerSweep 扫光微闪，颜色 '+d.color+'，'+timing);break}
+  case 'BorderBeam':{const d=n.effects.BorderBeam!;output.push('BorderBeam 流光边框，颜色 '+d.color+'，边宽 '+d.width+' px，'+timing);break}
+  case 'GlowPulse':{const d=n.effects.GlowPulse!;output.push('GlowPulse 呼吸光晕，颜色 '+d.color+'，强度 '+d.intensity+'，'+timing);break}
+  case 'MeshGradient':{const d=n.effects.MeshGradient!;output.push('MeshGradient 流体渐变，'+paletteLabels[d.palette]+'配色，强度 '+d.intensity+'，'+speedText);break}
+  case 'DotPulse':{const d=n.effects.DotPulse!;output.push('DotPulse 微光点阵，颜色 '+d.color+'，间距 '+d.density+' px，强度 '+d.intensity+'，'+speedText);break}
+  case 'FadeRise':{const d=n.effects.FadeRise!;output.push('FadeRise 渐显上浮入场，位移 '+d.distance+' px，时长 '+d.duration+' s'+(d.delay?'，延迟 '+d.delay+' s':''));break}
+  case 'ScaleReveal':{const d=n.effects.ScaleReveal!;output.push('ScaleReveal 轻盈缩放入场，起始缩放 '+d.from+'，时长 '+d.duration+' s'+(d.delay?'，延迟 '+d.delay+' s':''));break}
+  case 'SkeletonWave':{const d=n.effects.SkeletonWave!;output.push('SkeletonWave 骨架微光，颜色 '+d.color+'，强度 '+d.intensity+'，'+speedText);break}
+  }
  }
  return output
 }
@@ -150,7 +165,19 @@ export function concise(doc:Board,sketch=false){
    for(const key of effectNames){
     const fx=n.effects[key]
     if(!fx?.enabled)continue
-    details.push(key+('speed' in fx?' '+('palette' in fx?paletteLabels[fx.palette]:fx.color)+(fx.trigger==='hover'?' 悬停触发':' 常驻')+' '+fx.speed+'×':' 跟随指针'))
+    if(key==='BeamCard')details.push('BeamCard 跟随指针')
+    else if(key==='ParticleGlow'){const d=n.effects.ParticleGlow!;details.push('ParticleGlow '+d.color+(d.trigger==='hover'?' 悬停触发':' 常驻')+' '+d.speed+'×')}
+    else if(key==='AuroraBackground'){const d=n.effects.AuroraBackground!;details.push('AuroraBackground '+paletteLabels[d.palette]+(d.trigger==='hover'?' 悬停触发':' 常驻')+' '+d.speed+'×')}
+    else if(key==='HoverLift'){const d=n.effects.HoverLift!;details.push('HoverLift 悬停上浮 '+d.distance+'px')}
+    else if(key==='PressBounce'){const d=n.effects.PressBounce!;details.push('PressBounce 点击回弹 '+d.scale)}
+    else if(key==='ShimmerSweep'){const d=n.effects.ShimmerSweep!;details.push('ShimmerSweep 扫光'+(d.trigger==='hover'?' 悬停':' 常驻'))}
+    else if(key==='BorderBeam'){const d=n.effects.BorderBeam!;details.push('BorderBeam 流光边框 '+d.color)}
+    else if(key==='GlowPulse'){const d=n.effects.GlowPulse!;details.push('GlowPulse 呼吸光晕 '+d.color)}
+    else if(key==='MeshGradient'){const d=n.effects.MeshGradient!;details.push('MeshGradient '+paletteLabels[d.palette]+'流体渐变')}
+    else if(key==='DotPulse'){const d=n.effects.DotPulse!;details.push('DotPulse 微光点阵 '+d.density+'px')}
+    else if(key==='FadeRise'){const d=n.effects.FadeRise!;details.push('FadeRise 渐显上浮 '+d.distance+'px')}
+    else if(key==='ScaleReveal'){const d=n.effects.ScaleReveal!;details.push('ScaleReveal 轻盈缩放 '+d.from)}
+    else if(key==='SkeletonWave')details.push('SkeletonWave 骨架微光')
    }
    if(n.note&&!n.required)details.push(n.note)
    const name=label(n)
@@ -172,7 +199,7 @@ export function prompt(doc:Board,embedded=false){
  const components=new Set<string>()
  for(const n of nodes){
   if(!['frame','text','button','input','media','list'].includes(n.kind))components.add(n.kind)
-  for(const key of effectNames)if(n.effects[key]?.enabled)components.add(key)
+  for(const key of effectNames)if(n.effects[key]?.enabled&&uiEffectNames.has(key))components.add(key)
  }
  const lines=[
   ...embedded?[]:['# '+(doc.title||'页面设计')+' · 前端实现说明',''],

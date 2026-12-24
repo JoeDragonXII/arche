@@ -129,7 +129,7 @@ async function demo(){
  await get('.st-paper [data-layer=pulse] [data-renderer]').waitFor()
  await get('.st-save[data-state=已保存]').waitFor()
  assert.equal(await get('input[accept*=image]').count(),0)
- assert.equal(await get('.st-item').count(),catalog.components.length+27)
+ assert.equal(await get('.st-item').count(),catalog.components.length+37)
  assert.deepEqual(await geometry(frames),[[126,170,560,560],[754,170,560,560]])
  assert.equal(await selection.getAttribute("data-selection"),"cover")
  await capture('studio')
@@ -353,7 +353,7 @@ async function responsive(){
 async function presetProof(){
  const tile=(name:string)=>get('.st-item[data-item="'+name+'"]')
  await click('动效')
- assert.equal(await get('.st-effects-catalog .st-item').count(),3)
+ assert.equal(await get('.st-effects-catalog .st-item').count(),13)
  await tile('studio').click()
  await get('.st-title b').filter({hasText:'创作首页'}).waitFor()
  assert.deepEqual(await geometry(frames),[[48,46,984,76],[48,148,114,480],[188,148,844,480]])
