@@ -1,3 +1,4 @@
+import {variantNames} from './variants'
 import {describeLinks} from './interactions'
 import type {DesignDocument} from './document'
 import {iconNames,iconLabels} from './names'
@@ -15,9 +16,10 @@ export const dimensions=(n:Rect)=>round(n.w)+' × '+round(n.h)+' px'
 const pct=(n:number)=>round(n*100)+'%'
 function sizing(n:Layer){
  const name={fixed:'固定',hug:'适应内容',fill:'填满'}
- return [n.widthMode&&'宽度'+name[n.widthMode],n.heightMode&&'高度'+name[n.heightMode],n.padding!=null&&'内边距 '+n.padding+' px'].filter(Boolean).join('，')
+ return [n.variant&&variantNames[n.variant],n.widthMode&&'宽度'+name[n.widthMode],n.heightMode&&'高度'+name[n.heightMode],n.padding!=null&&'内边距 '+n.padding+' px'].filter(Boolean).join('，')
 }
 function flowText(n:Layer,doc?:Board){
+ if(n.flow==='grid')return '等宽网格，最多 '+(n.columns??3)+' 列，窄屏自动减列，间距 '+(n.gap??(n.layout?12:6))+' px'
  const direction=vertical(n,doc)?'竖排':'横排'
  if(n.layout&&n.flow==='auto')return (n.layout==='wrap'?'按可用宽度自动换行，窄高时单列':'随宽度和内容重排，窄屏改为纵向')+'，不足时撑高，间距 '+(n.gap??(n.layout==='wrap'?12:'自动'))+(n.gap!=null||n.layout==='wrap'?' px':'')
  return (n.layout?'容器':'工具栏')+(n.flow==='auto'?'随宽高自动切换横竖，当前':'固定')+direction+'，按顺序排列，交叉轴居中，保持控件原尺寸'

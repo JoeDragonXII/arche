@@ -109,9 +109,9 @@ const leftGroups: { name: string; items: Asset[] }[] = [
   { name: "导航", items: ["navbar", "toolbar", "sidebar", "tabs"] },
   {
     name: "内容",
-    items: ["benefits", "info", "list", "table", "stats"],
+    items: ["benefits", "info", "list", "table", "statCard", "stats"],
   },
-  { name: "操作", items: ["actions","formatting"] },
+  { name: "操作", items: ["actions","operations","formatting"] },
   { name: "输入", items: ["form"] },
   { name: "反馈", items: ["confirm", "drawer", "toast"] },
   {

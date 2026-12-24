@@ -73,3 +73,32 @@ export function tracks(parent:Layer,items:Layer[],column:boolean,measure:(n:Laye
  })
  return {w:maxW+2*pad,h:y-gap+pad,boxes}
 }
+
+// Use one column width for every row, including the incomplete final row.
+export function grid(parent:Layer,items:Layer[],measure:(n:Layer,r:Rect)=>Layer){
+ const pad=padOf(parent),gap=gapOf(parent)
+ const room=Math.max(1,parent.w-pad*2)
+ const min=Math.max(...items.map(n=>n.widthMode==='fixed'?n.w:Math.max(minimum(n.kind).w,Math.min(n.w,160))))
+ const cols=Math.max(1,Math.min(items.length,parent.columns??3,Math.floor((room+gap)/(min+gap))))
+ const width=round(Math.max(min,(room-gap*(cols-1))/cols))
+ const boxes=new Map<string,Rect>()
+ let y=pad,maxRight=0
+ for(let i=0;i<items.length;i+=cols){
+  const row=items.slice(i,i+cols).map(n=>{
+   const size=intrinsic(n)
+   const w=n.widthMode==='fixed'?n.w:n.widthMode==='hug'?Math.min(size.w,width):width
+   const h=n.heightMode==='hug'?size.h:n.h
+   const child=n.flow?measure(n,{x:0,y:0,w,h}):{w,h}
+   return {n,w:child.w,h:child.h}
+  })
+  const height=Math.max(...row.map(r=>r.h))
+  let x=pad
+  for(const {n,w,h} of row){
+   boxes.set(n.id,{x:round(x),y:round(y),w,h:n.heightMode==='fill'?height:h})
+   x+=Math.max(width,w)+gap
+  }
+  maxRight=Math.max(maxRight,x-gap)
+  y+=height+gap
+ }
+ return {w:maxRight+pad,h:y-gap+pad,boxes}
+}

@@ -623,6 +623,12 @@ export const presets = {
     ),
   ),
   table: preset("模块", "表格", "table 数据", table),
+  statCard: preset("模块", "统计卡片", "metric number 数据", () =>
+    block("统计卡片", 250, 140, [
+      label("访问人数", 0, 0, 210, 28, 16, {ink:muted,widthMode:"fill"}),
+      label("1,320", 0, 0, 210, 48, 32, {widthMode:"fill"}),
+    ], {...wrapStyle,flow:"column",variant:"metric",gap:4,padding:12}),
+  ),
   stats: preset("模块", "统计模块", "stats 数据 卡片", statistics),
   form: preset("模块", "表单", "form 输入", () => form()),
   info: preset("模块", "信息卡片", "card 图文", () =>

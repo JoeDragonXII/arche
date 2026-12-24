@@ -1,4 +1,4 @@
-import {QuickTools,Spacing,Crumbs} from './quick'
+import {RepeatHandles,QuickTools,Spacing,Crumbs} from './quick'
 import {useEffect,useLayoutEffect,useMemo,useState,useRef,type CSSProperties,type MouseEvent as ReactMouseEvent,type PointerEvent as PointEvent,type DragEvent} from 'react'
 import {flushSync} from 'react-dom'
 import Moveable from 'react-moveable'
@@ -252,7 +252,7 @@ export function Canvas({ed,carrying}:{ed:Editor;carrying:Asset|null}){
    return
   }
   const entering=g.nodes.some(node=>node.parent!==(parent?.id??null))
-  highlight(parent&&entering?{box:absolute(g.doc,parent),id:parent.id,label:parent.name}:null)
+  highlight(entering?(parent?{box:absolute(g.doc,parent),id:parent.id,label:parent.name}:{box:region,label:'移至画板'}):null)
   const guides=entering&&ed.snap?stops(g.under,parent,[],g.scale):g.guides
   const result=snapMove(g.initial,dx/g.scale,dy/g.scale,guides)
   guide(result.lines)
@@ -306,7 +306,7 @@ export function Canvas({ed,carrying}:{ed:Editor;carrying:Asset|null}){
    }
   }
   const left=Math.min(e.clientX,innerWidth-216)
-  const top=Math.min(e.clientY,innerHeight-395)
+  const top=Math.min(e.clientY,innerHeight-458)
   setCtx({x:Math.max(8,left),y:Math.max(8,top),board:pos})
  }
  const editing=find(doc,ed.editText)
@@ -383,6 +383,7 @@ export function Canvas({ed,carrying}:{ed:Editor;carrying:Asset|null}){
         ed.change(resize(g.doc,g.nodes,{x,y,w,h},ed.scaleChildren))
        }} onResizeEnd={finish}/>
     </>}
+    {handles&&!carrying&&!ctx&&!ed.dialog&&<RepeatHandles ed={ed} box={sel} scale={scale}/>}
     {handles&&selected?.flow&&!carrying&&!ctx&&<Spacing ed={ed} n={selected} scale={scale}/>}
     {lines.x!=null&&<i className="st-guide st-guide-x" style={{left:lines.x*scale}}/>}
     {lines.y!=null&&<i className="st-guide st-guide-y" style={{top:lines.y*scale}}/>}
@@ -411,6 +412,11 @@ export function Canvas({ed,carrying}:{ed:Editor;carrying:Asset|null}){
     <button role="menuitem" onClick={()=>runCtx(ed.copy)}><Copy/><span>复制</span><kbd>Ctrl+C</kbd></button>
     <button role="menuitem" disabled={!ed.hasClipboard()} onClick={()=>runCtx(()=>ed.paste(ctx.board))}><ClipboardPaste/><span>粘贴</span><kbd>Ctrl+V</kbd></button>
     <button role="menuitem" onClick={()=>runCtx(ed.clone)}><Layers/><span>创建副本</span><kbd>Ctrl+D</kbd></button>
+    {selected&&['text','button','input'].includes(selected.kind)&&<label className="sw-replace">替换组件
+     <select aria-label="替换组件" value={selected.kind} onChange={e=>runCtx(()=>ed.replaceBasic(selected,e.target.value as 'text'|'button'|'input'))}>
+      <option value="text">文字</option><option value="button">按钮</option><option value="input">输入框</option>
+     </select>
+    </label>}
     <hr/>
     {ed.unlocked[0]?.parent&&ed.unlocked.every(n=>n.parent===ed.unlocked[0].parent)&&
      <button role="menuitem" onClick={()=>runCtx(()=>ed.center(false))}><AlignCenter/><span>居中到父容器</span></button>}

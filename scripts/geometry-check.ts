@@ -76,12 +76,28 @@ try {
   const stable=reflow({...doc,layers:[free,nested]})
   assert.equal(stable.layers[0].w,100)
   assert.deepEqual(reflow(stable),stable)
+  const {vacant}=await load('placement')
+  const areaForClicks=make(0,0,240,130)
+  const first=make(0,0,100,50)
+  assert.deepEqual(vacant(areaForClicks,first,[first],first),{x:116,y:0})
+  const right=make(116,0,100,50)
+  assert.deepEqual(vacant(areaForClicks,right,[first,right],right),{x:116,y:66})
+  assert.equal(vacant(first,first,[first]),undefined)
   const grid=layer('frame',{flow:'auto',layout:'wrap',w:640,h:80,padding:10,gap:10})
   const cards=[0,1,2].map(()=>layer('frame',{parent:grid.id,w:200,h:80}))
   const rows=(w:number)=>reflow({...doc,layers:[{...grid,w},...cards]}).layers.slice(1).map((n:{y:number})=>n.y)
   assert.deepEqual(rows(640),[10,10,10])
   assert.deepEqual(rows(440),[10,10,100])
   assert.deepEqual(rows(230),[10,100,190])
+  const cells=[...cards,layer('frame',{parent:grid.id,w:200,h:80})]
+  const explicit=(w:number)=>reflow({...doc,layers:[{...grid,flow:'grid',columns:3,w},...cells]})
+  const wide=explicit(640)
+  assert.deepEqual(widths(wide),[640,200,200,200,200])
+  assert.equal(wide.layers[4].x,10)
+  assert.equal(wide.layers[4].y,100)
+  assert.deepEqual(reflow(wide),wide)
+  assert.deepEqual(widths(explicit(440)),[440,205,205,205,205])
+  assert.equal(explicit(230).layers[4].y,280)
   console.log(
     "PASS equal distances, zoom, equal sizes, nesting margins and adaptive controls",
   );

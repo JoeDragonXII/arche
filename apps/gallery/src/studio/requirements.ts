@@ -16,8 +16,8 @@ export function requirements(doc:Board|DesignDocument){
  return {title:doc.title,goal:doc.brief,pages:pages.map(({id,board})=>({
   id,title:board.title,goal:board.brief,width:board.width,height:board.height,
   components:visible(board).map(n=>({
-   id:n.id,component:n.name,type:n.kind,parentId:n.parent,parent:find(board,n.parent)?.name,
-   layout:{width:n.widthMode??'default',height:n.heightMode??'default',flow:n.flow??'free',gap:n.gap,padding:n.padding,x:n.x,y:n.y,w:n.w,h:n.h},
+   id:n.id,component:n.name,type:n.kind,variant:n.variant,text:n.text,parentId:n.parent,parent:find(board,n.parent)?.name,
+   layout:{width:n.widthMode??'default',height:n.heightMode??'default',flow:n.flow??'free',columns:n.flow==='grid'?n.columns??3:undefined,gap:n.gap,padding:n.padding,x:n.x,y:n.y,w:n.w,h:n.h},
    note:n.note,required:n.required,
    interactions:(interactions.get(id+':'+n.id)??[]).map(l=>({
     trigger:l.trigger,action:l.action,label:actions[l.action],targetId:l.target,

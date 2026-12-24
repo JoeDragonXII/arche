@@ -1,4 +1,4 @@
-import {Plus,ArrowRight,Download,Trash2,Heart,Search,ListFilter,Share2,Menu,Bell,Settings,Undo2,Redo2,Bold,Italic,Underline,House,User,LayoutGrid,Check,X,Play,Sparkles,ChevronLeft,ChevronRight,Image as ImageIcon} from 'lucide-react'
+import {Lock,Plus,ArrowRight,Download,Trash2,Heart,Search,ListFilter,Share2,Menu,Bell,Settings,Undo2,Redo2,Bold,Italic,Underline,House,User,LayoutGrid,Check,X,Play,Sparkles,ChevronLeft,ChevronRight,Image as ImageIcon} from 'lucide-react'
 import {memo,useState, type CSSProperties, type ReactNode} from 'react'
 import {AuroraBackground,BeamCard,ParticleGlow,MapCard,PhotoMap,PhotoCompare,PhotoStack,MetricCard,ActivityHeatmap,QuantumProgress,StatusOrb,ShortcutBar,UsageCapsule,StatusBadge,SegmentedControl,FloatingDock} from '@long/ui/react'
 import type {Board,Layer} from './schema'
@@ -14,19 +14,19 @@ export const source=(id:string,assets:Board['assets'])=>assets[id]??photoUrl(id)
 const buttonIcons={plus:Plus,arrow:ArrowRight,download:Download,trash:Trash2,heart:Heart,search:Search,filter:ListFilter,share:Share2,menu:Menu,bell:Bell,settings:Settings,undo:Undo2,redo:Redo2,bold:Bold,italic:Italic,underline:Underline,home:House,user:User,grid:LayoutGrid,check:Check,x:X,play:Play,sparkles:Sparkles,left:ChevronLeft,right:ChevronRight}
 function Button({n}:{n:Layer}){
  const [pressed,setPressed]=useState(false)
- const Icon=n.icon&&n.icon!=='none'?buttonIcons[n.icon]:undefined
- const column=!!Icon&&!!n.text&&n.h>n.w&&n.h>=n.font*3
+ const Icon=n.icon&&n.icon!=='none'?buttonIcons[n.icon]:n.variant==='icon'?Plus:undefined
+ const column=n.variant!=='icon'&&!!Icon&&!!n.text&&n.h>n.w&&n.h>=n.font*3
  const align=n.align==='left'?'flex-start':n.align==='right'?'flex-end':'center'
  // Leave room for the icon and wrap labels without distorting either one.
  const labelWidth=Array.from(n.text).reduce((units,c)=>units+(c.charCodeAt(0)>255?1:.62),0)
  const gap=Icon&&n.text?1.58:0
  const horizontal=column?0:gap,vertical=column?gap:0
  const fit=(lines:number)=>Math.min(n.w/(horizontal+labelWidth/lines),n.h/(vertical+lines*1.28))
- const font=n.text?Math.min(n.font,Math.max(11,fit(1),fit(2))):n.font
+ const font=n.text&&n.variant!=='icon'?Math.min(n.font,Math.max(11,fit(1),fit(2))):n.font
  return <button type="button" className="ls-btn" aria-label={n.text||n.name} title={n.text||n.name}
   style={{fontSize:font,...(column?{flexDirection:'column',alignItems:align}:{justifyContent:align})}}
   aria-pressed={n.toggle?pressed:undefined} onClick={n.toggle?()=>setPressed(!pressed):undefined}>
-  {Icon&&<Icon aria-hidden="true" size={Math.min(n.h*.58,n.w*.7,font*1.16)} strokeWidth={1.9}/>}{n.text&&<span>{n.text}</span>}
+  {Icon&&<Icon aria-hidden="true" size={Math.min(n.h*.58,n.w*.7,font*1.16)} strokeWidth={1.9}/>}{n.variant!=='icon'&&n.text&&<span>{n.text}</span>}
  </button>
 }
 const icons=['⌂','▤','◎','☆','⚙','◈','✉','◷']
@@ -98,9 +98,9 @@ function Widget({n,assets,paused}:RenderOptions&{n:Layer}){
  case 'frame':return null
  case 'text':return <span className="ls-copy">{n.text}</span>
  case 'button':return <Button n={n}/>
- case 'input':return <div className="ls-input"><Search aria-hidden="true"/><span>{n.text||'请输入内容…'}</span></div>
+ case 'input':return <div className="ls-input">{n.variant==='password'?<Lock aria-hidden="true"/>:(!n.variant||n.variant==='search')&&<Search aria-hidden="true"/>}<span>{n.text||'请输入内容…'}</span></div>
  case 'media':return <div className="ls-media" data-placeholder={!n.text}><ImageIcon aria-hidden="true"/><span>{n.text||'图片 / 媒体区域'}</span></div>
- case 'list':return <div className="ls-list">{(choices.length?choices:['列表项一','列表项二','列表项三']).map((label,i)=><div key={i}><span>{label}</span><ChevronRight aria-hidden="true"/></div>)}</div>
+ case 'list':return <div className="ls-list">{(choices.length?choices:['列表项一','列表项二','列表项三']).map((label,i)=><div key={i}>{n.variant==='illustrated'&&<ImageIcon aria-hidden="true"/>}<span>{label}</span><ChevronRight aria-hidden="true"/></div>)}</div>
  case 'StatusOrb':return <StatusOrb {...common} state={p.state} speed={p.speed} diameter={Math.min(n.w,n.h)} paused={paused}/>
  case 'QuantumProgress':return <QuantumProgress {...common} label={n.text||undefined} state={p.state} value={p.progress} effect={p.effect} speed={p.speed} paused={paused}/>
  case 'MapCard':
@@ -148,7 +148,7 @@ function Surface({n,children,paused,editing,sketch,assets,covered,mark,clipPath}
  const ghost=n.fill==='transparent'||n.fill===''
  const filledButton=n.kind==='button'&&!ghost&&n.fill!=='#ffffff'&&n.fill!=='white'
  const softFill=filledButton&&/^#[0-9a-f]{6}$/i.test(n.fill)&&(parseInt(n.fill.slice(1,3),16)*.299+parseInt(n.fill.slice(3,5),16)*.587+parseInt(n.fill.slice(5,7),16)*.114)>=210
- return <div className="ls-layer" tabIndex={hoverAction?0:undefined} aria-label={hoverAction?n.name:undefined} style={style} data-layer={n.id} data-kind={n.kind} data-name={n.name}
+ return <div className="ls-layer" tabIndex={hoverAction?0:undefined} aria-label={hoverAction?n.name:undefined} style={style} data-layer={n.id} data-variant={n.variant} data-kind={n.kind} data-name={n.name}
  data-divider={n.divider||undefined} data-ghost={ghost||undefined} data-solid={filledButton&&!softFill||undefined} data-tone={softFill?'soft':undefined}
  data-orientation={n.h>n.w?'vertical':'horizontal'} data-density={n.w<260?'narrow':'wide'}
  onPointerEnter={()=>sky?.trigger==='hover'&&setHover(true)}

@@ -1,3 +1,4 @@
+import {vacant} from './placement'
 import {fitBoard} from './fit'
 import {workflowExample} from './templates'
 import {cleanLinks,local,type Link} from './interactions'
@@ -5,7 +6,7 @@ import {useEffect,useRef,useState} from 'react'
 import {uid,layer,blank,example,minimum,isEffect,effectDefaults,titleOf} from './catalog'
 import {activeBoard,freshLayers,single,type DesignDocument,type SavedBlock} from './document'
 import {compact,listBlocks,putBlock,removeBlock,loadDraft,saveDraft,active,importDesign} from './storage'
-import {absolute,align,bounds,clamp,duplicate,find,frameAt,group,hit,inside,isLocked,lineage,moveLayer,patch,remove,reparent,resize,roots,round,subtree,translate,ungroup,type Alignment} from './tree'
+import {absolute,align,children,bounds,clamp,duplicate,find,frameAt,group,hit,inside,isLocked,lineage,moveLayer,patch,remove,reparent,resize,roots,round,subtree,translate,ungroup,type Alignment} from './tree'
 import {insertAt,reflow} from './flow'
 import {presets,isSaved,isPreset,insertPreset,type Asset} from './presets'
 import type {Board,Kind,Layer,XY,EffectName,Rect} from './schema'
@@ -329,6 +330,56 @@ export function useEditor(initial:{doc:DesignDocument;id:string;warning?:string}
   commit(next,result.ids,undefined,current.current,result.links)
   repeat.current={ids:result.ids,step}
  }
+ function replaceBasic(n:Layer,kind:'text'|'button'|'input'){
+  if(isLocked(doc,n)||!['text','button','input'].includes(n.kind)||kind===n.kind)return
+  const defaults=layer(kind)
+  update(n.id,{kind,name:n.name===titleOf(n.kind)?defaults.name:n.name,variant:undefined,
+   fill:defaults.fill,ink:defaults.ink,stroke:defaults.stroke,border:defaults.border,radius:defaults.radius,
+   align:defaults.align,font:defaults.font,weight:defaults.weight,basis:undefined})
+ }
+ function startSeries(axis:'x'|'y'){
+  const src=roots(doc,view.ids)
+  if(!src.length||src.some(n=>n.parent!==src[0].parent))return
+  const parent=find(doc,src[0].parent)
+  const room=parent?absolute(doc,parent):{x:0,y:0,w:doc.width,h:doc.height}
+  const box=bounds(doc,src),side=axis==='x'?'w':'h'
+  const gap=parent?.flow?parent.gap??(parent.layout?12:6):16
+  const step=box[side]+gap
+  const capacity=Math.floor((500-doc.layers.length)/subtree(doc,src.map(n=>n.id)).length)
+  const links=(design.links??[]).filter(l=>l.page===pageId)
+  let count=0,added:Link[]=[],ids:string[]=[]
+  if(!capacity){message('已达到图层上限');return}
+  start()
+  return {
+   move(distance:number){
+    const sign=distance<0&&!parent?.flow?-1:1
+    const space=sign===1?room[axis]+room[side]-box[axis]-box[side]:box[axis]-room[axis]
+    const limit=parent?.flow?capacity:Math.min(capacity,Math.max(0,Math.floor((space+.01)/step)))
+    const next=sign*Math.min(limit,Math.max(1,Math.round(Math.abs(distance)/step)))
+    if(next!==count){
+     count=next
+     added=[];ids=[]
+     const layers=doc.layers.slice()
+     for(let i=1;i<=Math.abs(count);i++){
+      const copy=duplicate(doc,view.ids,0)
+      const rootsSet=new Set(copy.ids)
+      for(const n of copy.doc.layers.slice(doc.layers.length)){
+       if(rootsSet.has(n.id))n[axis]=round(n[axis]+sign*i*step)
+       layers.push(n)
+      }
+      ids.push(...copy.ids)
+      added.push(...copiedLinks(links,pageId,copy.keys))
+     }
+     change({...doc,layers})
+    }
+    return {count:Math.abs(count),gap}
+   },
+   finish(cancel:boolean){
+    end(cancel||!count,[...src.map(n=>n.id),...ids],added)
+    if(!count&&!cancel)message('当前方向空间不足')
+   }
+  }
+ }
  function startCopy(){
   const result=duplicateSelection()
   if(!result.ids.length||result.doc.layers.length>500){message('画板最多容纳 500 个图层');return}
@@ -425,17 +476,17 @@ export function useEditor(initial:{doc:DesignDocument;id:string;warning?:string}
   if(result)commit(result.doc,result.ids)
   else message('编组需要同一个父容器下的多个可编辑图层')
  }
- function pack(){
+ function pack(mode:NonNullable<Layer['flow']>='auto'){
   const result=group(doc,view.ids)
   if(!result){message('请选择同一容器中的组件');return}
   const id=result.ids[0]
   const box=find(result.doc,id)!
-  const column=box.h>box.w
+  const column=mode==='column'||mode==='auto'&&box.h>box.w
   const order=result.doc.layers.filter(n=>n.parent===id)
-   .sort((a,b)=>column?a.y-b.y:a.x-b.x)
+   .sort((a,b)=>mode==='grid'?a.y-b.y||a.x-b.x:column?a.y-b.y:a.x-b.x)
   let index=0
   const layers=result.doc.layers.map(n=>n.parent===id?{...order[index++],slot:undefined}:n)
-  commit(patch({...result.doc,layers},id,{name:'自适应组合',layout:'wrap',flow:'auto',
+  commit(patch({...result.doc,layers},id,{name:'自适应组合',layout:'wrap',flow:mode,
    w:Math.min(16000,box.w+32),h:Math.min(16000,box.h+32),x:Math.max(0,box.x-16),y:Math.max(0,box.y-16)}),[id])
   selectTool('select')
  }
@@ -518,6 +569,13 @@ export function useEditor(initial:{doc:DesignDocument;id:string;warning?:string}
    const next={...d,assets:{...assets,...d.assets},layers:[...d.layers,...layers]}
    const child=find(next,id)!
    const parent=find(d,child.parent)
+   if(!point&&!area&&!parent?.flow){
+    const size=parent??{x:0,y:0,w:d.width,h:d.height}
+    const siblings=children(d,child.parent)
+    const pos=vacant(size,child,siblings,live)
+    if(pos)Object.assign(child,pos)
+    else if(siblings.some(n=>!n.hidden))message('空间不足，可拖动调整位置')
+   }
    const placed=parent?.flow?insertAt(next,parent,child,point):next
    if(preview){preview(reflow(placed));return id}
    commit(placed,[id])
@@ -616,7 +674,7 @@ export function useEditor(initial:{doc:DesignDocument;id:string;warning?:string}
  }
  return {doc,project,design,pageId,views,link,metadata,switchPage,newPage,renamePage,duplicatePage,movePage,deletePage,blocks,canSaveBlock,saveBlock,renameBlock,deleteBlock,previewAdd,ids:view.ids,nodes,unlocked,selected,current,undo:()=>history(true),redo:()=>history(false),canUndo:!!undo.current.length,canRedo:!!redo.current.length,
   commit,start,change,end,select,toggleSelection,dragging,tool,selectTool,dialog,show,toast,message,issue,status,paused,pause,sketch,toggleSketch,grid,toggleGrid,prefs,updatePref,restorePrefs,panel,setPanel,inspector,inspect,editText,writeText,epoch,fitRequest,fit:()=>fit(x=>x+1),side,openSide,snap,toggleSnap,scaleChildren,toggleScale,showMarks,setShowMarks,
-  update,page,setBox,arrange,center,fitToBoard,nudge,clone,startCopy,copy,paste,hasClipboard:()=>!!clipboard.current?.layers.length,discard,bundle,pack,split,reorder,nest,attachment,add,openProject}
+  update,page,setBox,arrange,center,fitToBoard,nudge,clone,replaceBasic,startSeries,startCopy,copy,paste,hasClipboard:()=>!!clipboard.current?.layers.length,discard,bundle,pack,split,reorder,nest,attachment,add,openProject}
 }
 export type Editor=ReturnType<typeof useEditor>
 
