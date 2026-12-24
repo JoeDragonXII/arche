@@ -99,6 +99,7 @@ async function verify(target: Locator, axis: "x" | "y", count: number) {
 }
 
 async function download(name: string, ext: string) {
+ if(await page.locator('.st-bundle [aria-expanded=false]').count())await page.locator('.st-bundle [aria-expanded=false]').click()
   const [file] = await Promise.all([
     page.waitForEvent("download"),
     click(name),

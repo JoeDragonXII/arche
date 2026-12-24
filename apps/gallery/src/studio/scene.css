@@ -174,3 +174,8 @@
 .ls-page[data-sketch=true] .ls-layer[data-kind=list][data-density=narrow] .ls-list>div{padding:0 10px;font-size:13px}
 .ls-page[data-sketch=true] .ls-layer[data-kind=input][data-density=narrow] .ls-input{padding:0 10px;gap:6px}
 @media(prefers-reduced-motion:reduce){.ls-page .ls-btn,.ls-page .ls-sky{transition:none}}
+
+.ls-page[data-sketch=true] .ls-layer:is([data-kind=input],[data-kind=media],[data-kind=list])>.ls-inside{border-radius:8px!important;box-shadow:inset 0 0 0 1px #cbd0df}
+.ls-page[data-sketch=true] .ls-media{gap:8px;padding:8px;background:transparent}
+.ls-page[data-sketch=true] .ls-media[data-placeholder=true] span{font-size:0;width:min(72px,60%);height:4px;border-radius:4px;background:#d6dae6}
+.ls-page[data-sketch=true] .ls-input{padding-inline:min(12px,8%);gap:8px}

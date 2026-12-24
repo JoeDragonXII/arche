@@ -47,6 +47,7 @@ function Handoff({ed,wait,busy}:{ed:Editor;wait:(b:boolean)=>void;busy:boolean})
  const {design,sketch}=ed
  const [whole,setWhole]=useState(design.pages.length>1||!!design.links?.length||!!design.brief||design.title!==ed.doc.title)
  const doc=whole?design:ed.doc
+ const [more,setMore]=useState(false)
  const [detail,expand]=useState(false)
  const [edits,setEdits]=useState<Record<string,string>>({})
  const key=(whole?'project':'page')+(detail?'Long':'Short')
@@ -93,9 +94,11 @@ function Handoff({ed,wait,busy}:{ed:Editor;wait:(b:boolean)=>void;busy:boolean})
    <select aria-label="交付对象" disabled={busy} value={recipient} onChange={e=>setRecipient(e.target.value as Recipient)}>
     {Object.keys(recipients).map(name=><option key={name}>{name}</option>)}
    </select>
+   <button className="st-primary" onClick={copy} aria-label="复制 AI 指令">{copied?<Check/>:<Copy/>}{copied?'已复制':'复制指令'}</button>
    <button className="st-primary" aria-label="下载 AI 任务包" disabled={busy} onClick={pack} title="任务说明、布局、交互、离线 HTML 和简笔预览图">
     <PackageOpen/><span aria-live="polite">{progress||'下载 AI 任务包'}</span><small>ZIP</small>
    </button>
+   <button aria-expanded={more} onClick={()=>setMore(!more)}>更多</button>
   </div>
   <div className="st-handoff-meta" aria-label="任务包摘要">
    <div className="st-handoff-stats">
@@ -121,15 +124,14 @@ function Handoff({ed,wait,busy}:{ed:Editor;wait:(b:boolean)=>void;busy:boolean})
     }}>去填写</button>}
    </div>)}
   </div>}
-  <div className="st-deliver">
+  {more&&<div className="st-deliver">
    <button disabled={busy} onClick={()=>output('html')} aria-label="下载动态 HTML"><SquareCode/><span>动态 HTML<small>离线预览</small></span><Download/></button>
    <button disabled={busy} onClick={()=>output('json')} aria-label="下载设计文件"><FileJson/><span>设计 JSON<small>可再编辑</small></span><Download/></button>
-  </div>
+   <button title="下载 Markdown" aria-label="下载 Markdown" onClick={()=>download(doc.title,'md',showTask?buildTask(doc,resolveBody(),recipient).task:resolveBody())}><FileText/><span>Markdown</span><Download/></button>
+  </div>}
   <div className="st-copy-title"><h3>{showTask?'TASK.md 预览':'AI 指令'}</h3>
    <button className="st-detail-switch" disabled={busy} aria-label="完整 TASK.md" aria-pressed={showTask} onClick={()=>{setShowTask(!showTask);check(false)}}>TASK.md</button>
    <button className="st-detail-switch" disabled={busy} aria-label="详细参数" aria-pressed={detail} onClick={()=>{expand(!detail);check(false)}}>详细参数</button>
-   <button title="下载 Markdown" aria-label="下载 Markdown" onClick={()=>download(doc.title,'md',showTask?buildTask(doc,resolveBody(),recipient).task:resolveBody())}><FileText/>.md</button>
-   <button className="st-primary" onClick={copy} aria-label="复制 AI 指令">{copied?<Check/>:<Copy/>}{copied?'已复制':'复制指令'}</button>
   </div>
   {!renderPrompt?<div className="st-prompt st-prompt-deferred" aria-label="AI 指令">
    <span>项目含 {summary.layerCount.toLocaleString()} 个图层，已延迟渲染大文本预览以保持流畅。可直接导出文件、复制指令，或按需展开预览。</span>

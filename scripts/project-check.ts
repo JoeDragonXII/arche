@@ -22,6 +22,7 @@ const upload=(data:unknown)=>page.locator('.st-start input[type=file]').setInput
  name:'project.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(data))
 })
 async function download(label:string,file:string){
+ if(await page.locator('.st-bundle [aria-expanded=false]').count())await page.locator('.st-bundle [aria-expanded=false]').click()
  const event=page.waitForEvent('download')
  await click(label)
  await (await event).saveAs(path+file)

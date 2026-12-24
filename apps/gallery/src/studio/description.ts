@@ -13,6 +13,10 @@ const label=(n:Layer)=>n.name||titleOf(n.kind)
 const place=(a:Rect)=>'X '+round(a.x)+' Y '+round(a.y)
 export const dimensions=(n:Rect)=>round(n.w)+' × '+round(n.h)+' px'
 const pct=(n:number)=>round(n*100)+'%'
+function sizing(n:Layer){
+ const name={fixed:'固定',hug:'适应内容',fill:'填满'}
+ return [n.widthMode&&'宽度'+name[n.widthMode],n.heightMode&&'高度'+name[n.heightMode],n.padding!=null&&'内边距 '+n.padding+' px'].filter(Boolean).join('，')
+}
 function flowText(n:Layer,doc?:Board){
  const direction=vertical(n,doc)?'竖排':'横排'
  if(n.layout&&n.flow==='auto')return (n.layout==='wrap'?'按可用宽度自动换行，窄高时单列':'随宽度和内容重排，窄屏改为纵向')+'，不足时撑高，间距 '+(n.gap??(n.layout==='wrap'?12:'自动'))+(n.gap!=null||n.layout==='wrap'?' px':'')
@@ -50,6 +54,7 @@ export function motions(n:Layer){
 export function parameters(n:Layer,doc?:Board){
  const p=n.props
  const info:string[]=[]
+ if(sizing(n))info.push(sizing(n))
  if(n.flow)info.push(flowText(n,doc))
  if(['FloatingDock','ShortcutBar','SegmentedControl'].includes(n.kind)&&n.props.vertical==null)info.push('随宽高自动切换横竖')
  if(n.divider)info.push('分隔线与排列方向垂直')
@@ -124,6 +129,7 @@ export function concise(doc:Board,sketch=false){
  function walk(parent:string|null,depth:number){
   for(const n of visibleChildren(doc,parent)){
    const details:string[]=[]
+   if(sizing(n))details.push(sizing(n))
    if(n.flow)details.push(flowText(n,doc))
    if(['FloatingDock','ShortcutBar','SegmentedControl'].includes(n.kind)&&n.props.vertical==null)details.push('随宽高自动切换横竖')
    if(n.divider)details.push('随工具栏换向')

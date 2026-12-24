@@ -74,6 +74,7 @@ async function capture(name:string,p=page){
  await p.screenshot({path:artifacts+name+'.png'})
 }
 async function download(action:string,path:string){
+ if(await page.locator('.st-bundle [aria-expanded=false]').count())await page.locator('.st-bundle [aria-expanded=false]').click()
  const [item]=await Promise.all([page.waitForEvent('download'),click(action)])
  assert(item.suggestedFilename().endsWith(path.slice(path.lastIndexOf('.'))))
  await item.saveAs(path)

@@ -521,6 +521,13 @@ export function useEditor(initial:{doc:DesignDocument;id:string;warning?:string}
    const placed=parent?.flow?insertAt(next,parent,child,point):next
    if(preview){preview(reflow(placed));return id}
    commit(placed,[id])
+   if(!isSaved(item)&&!isEffect(item)&&next.layers.length<=500){
+    try{
+     const recent:string[]=JSON.parse(localStorage.getItem('arche.recent')??'[]')
+     localStorage.setItem('arche.recent',JSON.stringify([item,...recent.filter(k=>k!==item)].slice(0,5)))
+     window.dispatchEvent(new Event('arche-recent'))
+    }catch{/* storage unavailable */}
+   }
    selectTool('select')
    openSide(null)
    return id

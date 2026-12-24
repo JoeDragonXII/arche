@@ -99,7 +99,7 @@ function Widget({n,assets,paused}:RenderOptions&{n:Layer}){
  case 'text':return <span className="ls-copy">{n.text}</span>
  case 'button':return <Button n={n}/>
  case 'input':return <div className="ls-input"><Search aria-hidden="true"/><span>{n.text||'请输入内容…'}</span></div>
- case 'media':return <div className="ls-media"><ImageIcon aria-hidden="true"/><span>{n.text||'图片 / 媒体区域'}</span></div>
+ case 'media':return <div className="ls-media" data-placeholder={!n.text}><ImageIcon aria-hidden="true"/><span>{n.text||'图片 / 媒体区域'}</span></div>
  case 'list':return <div className="ls-list">{(choices.length?choices:['列表项一','列表项二','列表项三']).map((label,i)=><div key={i}><span>{label}</span><ChevronRight aria-hidden="true"/></div>)}</div>
  case 'StatusOrb':return <StatusOrb {...common} state={p.state} speed={p.speed} diameter={Math.min(n.w,n.h)} paused={paused}/>
  case 'QuantumProgress':return <QuantumProgress {...common} label={n.text||undefined} state={p.state} value={p.progress} effect={p.effect} speed={p.speed} paused={paused}/>
