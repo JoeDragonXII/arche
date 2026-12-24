@@ -26,6 +26,10 @@
 .st-words :is(textarea,input){width:100%;font:inherit;line-height:1.65;resize:vertical;user-select:text}
 .st-words input::placeholder,.st-words textarea::placeholder{color:#888b9e}
 .st-opt select{width:56%;min-width:0;text-overflow:ellipsis;cursor:pointer}
+.st-text-align>div{display:flex;gap:3px;width:56%;padding:2px;border-radius:8px;background:var(--field)}
+.st-studio .st-text-align button{flex:1;min-height:26px;height:26px;padding:0;border-radius:6px;color:var(--muted)}
+.st-studio .st-text-align button[aria-pressed=true]{background:#fff;color:var(--accent);box-shadow:0 1px 2px #1c214014}
+.st-studio .st-text-align .lucide{width:14px;height:14px}
 .st-slider input{flex:1;min-width:42px;accent-color:var(--accent);height:4px;cursor:pointer}
 .st-slider output{font-size:12px;text-align:right;font-variant-numeric:tabular-nums;min-width:30px;color:#252844}
 .st-toggle{cursor:pointer}
