@@ -25,7 +25,8 @@ export function variantPatch(doc:Board,n:Layer,variant:Variant):Partial<Layer>{
   const strong=variant==='primary'||variant==='icon'
   const outline=variant==='outline'
   Object.assign(out,{fill:strong?'#6649e8':outline?'#ffffff':variant==='plain'?'transparent':'#efebff',
-   ink:strong?'#ffffff':'#5638c7',border:outline?1:0,stroke:'#7457e9'})
+   ink:strong?'#ffffff':'#5638c7',border:outline?1:0,stroke:'#7457e9',
+   ...(variant==='icon'&&(!n.icon||n.icon==='none')?{icon:'sparkles'}:{})})
  }else if(n.kind==='input'){
   if(variant==='multiline'&&base.h<96)out.h=112
   else if(n.variant==='multiline'&&variant!=='multiline'&&base.h===112)out.h=48

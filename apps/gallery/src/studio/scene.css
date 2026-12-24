@@ -117,10 +117,10 @@
 .ls-page[data-sketch=true] :is(.ls-sky,.ls-glow>canvas){opacity:0!important;pointer-events:none}
 .ls-page[data-sketch=true] .ls-beam::after{opacity:0!important}
 .ls-page[data-sketch=true] .ls-outline{display:none}
-.ls-page[data-sketch=true] .ls-layer[data-kind=frame]:not([data-divider=true]):not([data-ghost=true])>.ls-inside{
+.ls-page[data-sketch=true] .ls-layer[data-kind=frame]:not([data-divider=true]):not([data-ghost=true]):not([data-variant=metric])>.ls-inside{
  background:#ffffff!important;box-shadow:inset 0 0 0 1.5px #cfd4e6
 }
-.ls-page[data-sketch=true] .ls-layer[data-kind=frame] .ls-layer[data-kind=frame]:not([data-divider=true]):not([data-ghost=true])>.ls-inside{
+.ls-page[data-sketch=true] .ls-layer[data-kind=frame] .ls-layer[data-kind=frame]:not([data-divider=true]):not([data-ghost=true]):not([data-variant=metric])>.ls-inside{
  background:#f7f8fc!important;box-shadow:inset 0 0 0 1.25px #d7dce9
 }
 .ls-page[data-sketch=true] .ls-layer[data-kind=frame][data-ghost=true]:not([data-divider=true])>.ls-inside{
@@ -193,5 +193,5 @@
 .ls-layer[data-variant=tiles] .ls-list svg{display:none}
 .ls-layer[data-variant=illustrated] .ls-list svg:first-child{height:26px;width:26px;padding:4px;background:#e3e6f2;border-radius:6px}
 .ls-layer[data-variant=illustrated] .ls-list span{flex:1}
-.ls-page[data-sketch=true] .ls-layer[data-variant=metric]>.ls-inside{background:#f5f3ff!important}
+.ls-page[data-sketch=true] .ls-layer[data-variant=metric]>.ls-inside{background:#f5f3ff!important;box-shadow:inset 0 0 0 1.4px #d7ceff}
 .ls-page[data-sketch=true] .ls-layer[data-variant=outline] .ls-inside{box-shadow:inset 0 0 0 1.5px #9276eb}

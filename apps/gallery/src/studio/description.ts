@@ -27,7 +27,7 @@ function flowText(n:Layer,doc?:Board){
 export function visible(doc:Board){
  return Array.from(layerIndex(doc).visible.values())
 }
-const buttonInfo=(n:Layer)=>[n.icon&&n.icon!=='none'?iconLabels[iconNames.indexOf(n.icon)]+'图标':'',n.toggle?'点击切换选中状态':''].filter(Boolean).join('，')
+const buttonInfo=(n:Layer)=>n.kind!=='button'?'':[n.icon&&n.icon!=='none'?iconLabels[iconNames.indexOf(n.icon)]+'图标':'',n.toggle?'点击切换选中状态':''].filter(Boolean).join('，')
 export function look(n:Layer){
  const result=[]
  if(n.fill!=='transparent')result.push('填充 '+n.fill)
