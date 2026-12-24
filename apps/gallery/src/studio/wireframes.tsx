@@ -538,6 +538,12 @@ export function Wireframe({ item }: { item: Asset }) {
           <path d="M32 48h34M32 55h46" stroke={S} strokeWidth="1.8" />
         </Frame>
       );
+    case "statCard":
+      return <Frame>
+        <rect x="24" y="14" width="72" height="48" rx="7" fill={AL} stroke={L}/>
+        <path d="M34 28h24" stroke={S} strokeWidth="2.5"/>
+        <path d="M34 44h32" stroke={A} strokeWidth="7"/>
+      </Frame>;
     case "stats":
       return (
         <Frame>
