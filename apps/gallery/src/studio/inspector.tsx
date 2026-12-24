@@ -165,7 +165,7 @@ function Appearance({ed,n}:{ed:Editor;n:Layer}){
 function TextPanel({ed,n}:{ed:Editor;n:Layer}){
  return <Fieldset title={n.kind==='button'?'按钮':'文字'}>
   {n.kind==='button'&&<>
-    <Choice label="图标" items={iconNames} titles={iconLabels} value={n.icon??'none'} set={icon=>ed.update(n.id,{icon})}/>
+    <Choice label="图标" items={iconNames} titles={n.variant==='icon'?['默认（星光）',...iconLabels.slice(1)]:iconLabels} value={n.icon??'none'} set={icon=>ed.update(n.id,{icon})}/>
     <Toggle label="点击切换选中" value={!!n.toggle} set={toggle=>ed.update(n.id,{toggle})}/>
   </>}
   <Words label="内容" lines={2} value={n.text} set={text=>ed.update(n.id,{text},'text')}/>

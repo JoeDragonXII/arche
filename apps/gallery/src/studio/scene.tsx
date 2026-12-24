@@ -2,7 +2,7 @@ import {Lock,Plus,ArrowRight,Download,Trash2,Heart,Search,ListFilter,Share2,Menu
 import {memo,useState, type CSSProperties, type ReactNode} from 'react'
 import {AuroraBackground,BeamCard,ParticleGlow,MapCard,PhotoMap,PhotoCompare,PhotoStack,MetricCard,ActivityHeatmap,QuantumProgress,StatusOrb,ShortcutBar,UsageCapsule,StatusBadge,SegmentedControl,FloatingDock} from '@long/ui/react'
 import type {Board,Layer} from './schema'
-import {effectNames} from './names'
+import {buttonIcon,effectNames} from './names'
 import {titleOf} from './catalog'
 import './scene.css'
 import {photoUrl} from '../previews'
@@ -14,7 +14,8 @@ export const source=(id:string,assets:Board['assets'])=>assets[id]??photoUrl(id)
 const buttonIcons={plus:Plus,arrow:ArrowRight,download:Download,trash:Trash2,heart:Heart,search:Search,filter:ListFilter,share:Share2,menu:Menu,bell:Bell,settings:Settings,undo:Undo2,redo:Redo2,bold:Bold,italic:Italic,underline:Underline,home:House,user:User,grid:LayoutGrid,check:Check,x:X,play:Play,sparkles:Sparkles,left:ChevronLeft,right:ChevronRight}
 function Button({n}:{n:Layer}){
  const [pressed,setPressed]=useState(false)
- const Icon=n.icon&&n.icon!=='none'?buttonIcons[n.icon]:n.variant==='icon'?Plus:undefined
+ const icon=buttonIcon(n)
+ const Icon=icon?buttonIcons[icon]:undefined
  const column=n.variant!=='icon'&&!!Icon&&!!n.text&&n.h>n.w&&n.h>=n.font*3
  const align=n.align==='left'?'flex-start':n.align==='right'?'flex-end':'center'
  // Leave room for the icon and wrap labels without distorting either one.
