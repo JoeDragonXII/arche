@@ -1,5 +1,6 @@
+import {variantNames,variantPatch,variants,type Variant} from './variants'
 import {useState,type PointerEvent} from 'react'
-import {Copy,Lock,MessageSquare,MoreHorizontal,Group,Settings2,AlignHorizontalSpaceAround,AlignVerticalSpaceAround,MoveHorizontal,MoveVertical,Ratio,ChevronRight} from 'lucide-react'
+import {LayoutGrid,Plus,Copy,Lock,MessageSquare,MoreHorizontal,Group,Settings2,AlignHorizontalSpaceAround,AlignVerticalSpaceAround,MoveHorizontal,MoveVertical,Ratio,ChevronRight} from 'lucide-react'
 import type {Editor} from './editor'
 import type {Rect,XY,Layer} from './schema'
 import {absolute,children,clamp,patch,lineage} from './tree'
@@ -37,8 +38,35 @@ export function QuickTools({ed,rect,size,point,more}:{ed:Editor;rect:Rect;size:{
  const n=ed.selected
  const frame=n?.kind==='frame'&&!n.divider
  const multiple=ed.unlocked.length>1
+ const homogeneous=multiple&&ed.unlocked.every(node=>node.kind===ed.unlocked[0].kind)
+ const options=n?variants(n):homogeneous&&ed.unlocked[0].kind!=='frame'?variants(ed.unlocked[0]):[]
+ const canPack=multiple&&ed.unlocked.every(item=>item.parent===ed.unlocked[0].parent)
+ const layout=<label className="sw-variants" title={canPack?'组合排列':'布局与变体'}>
+  {frame&&n?.flow==='row'?<MoveHorizontal/>:frame&&n?.flow==='column'?<MoveVertical/>:frame&&n?.flow==='auto'?<Ratio/>:<LayoutGrid/>}
+  <select aria-label={canPack?'组合排列':'布局与变体'} value="" onChange={e=>{
+   const value=e.target.value
+   if(!value)return
+   ed.inspect('properties')
+   if(value==='free'||value==='auto'||value==='row'||value==='column'||value==='grid'){
+    if(canPack&&value!=='free')ed.pack(value)
+    else if(n)ed.update(n.id,{flow:value==='free'?undefined:value,flowSize:undefined,layout:n.layout??(!n.flow?'wrap':undefined),variant:undefined})
+   }else if(n)ed.update(n.id,variantPatch(ed.doc,n,value as Variant))
+   else if(homogeneous){
+    const selected=new Set(ed.unlocked)
+    ed.commit({...ed.doc,layers:ed.doc.layers.map(node=>selected.has(node)?{...node,...variantPatch(ed.doc,node,value as Variant)}:node)})
+   }
+  }}>
+   <option disabled value="">选择形态</option>
+   {(frame||canPack)&&<optgroup label="排列">
+    {frame&&<option value="free">自由</option>}
+    <option value="auto">自动</option><option value="row">横向</option><option value="column">竖向</option><option value="grid">网格</option>
+   </optgroup>}
+   {options.length>0&&<optgroup label="组件变体">{options.map(v=><option key={v} value={v}>{variantNames[v]}{n?.variant===v?' ✓':''}</option>)}</optgroup>}
+  </select>
+ </label>
  const below=rect.y<48
- const left=clamp(rect.x+rect.w/2,100,Math.max(100,size.w-100))
+ const margin=multiple?117:101
+ const left=clamp(rect.x+rect.w/2,margin,Math.max(margin,size.w-margin))
  const top=clamp(below?rect.y+rect.h+12:rect.y-46,5,Math.max(5,size.h-42))
  if(size.w<210||rect.x+rect.w<0||rect.y+rect.h<0||rect.y>size.h||rect.x>size.w)return null
  const inspect=(notes:boolean)=>{
@@ -57,9 +85,11 @@ export function QuickTools({ed,rect,size,point,more}:{ed:Editor;rect:Rect;size:{
   {multiple?<><i className="sw-sep"/>{([['space-x','水平等距',AlignHorizontalSpaceAround],['space-y','垂直等距',AlignVerticalSpaceAround],['width','等宽',MoveHorizontal],['height','等高',MoveVertical]] as const).map(([key,label,Icon])=>
    <button key={key} title={label} aria-label={'选区'+label} disabled={key.startsWith('space')&&ed.unlocked.length<3} onClick={()=>ed.arrange(key)}><Icon/></button>)}
    <i className="sw-sep"/>
+   {(canPack||!!options.length)&&layout}
    <button title="编组" aria-label="选区编组" onClick={ed.bundle}><Group/></button>
   </>:<>
-   {frame&&<button aria-pressed={!!n.flow} title={'排列：'+(!n.flow?'自由':n.flow==='auto'?'自动':n.flow==='row'?'横向':'竖向')+'（点击切换）'} aria-label="切换排列" onClick={()=>ed.update(n.id,{flow:!n.flow?'auto':n.flow==='auto'?'row':n.flow==='row'?'column':undefined,flowSize:undefined,layout:n.layout??(!n.flow?'wrap':undefined)})}>{n.flow==='row'?<MoveHorizontal/>:n.flow==='column'?<MoveVertical/>:<Ratio/>}</button>}
+   {!!options.length&&layout}
+
    <i className="sw-sep"/>
    <button title="属性" aria-label="选区属性" onClick={()=>inspect(false)}><Settings2/></button>
    <button className="sw-note-btn" data-marked={!!(n?.note.trim()||n?.required)||undefined} title="标注" aria-label="选区标注" onClick={()=>inspect(true)}><MessageSquare/></button>
@@ -112,4 +142,28 @@ export function Spacing({ed,n,scale}:{ed:Editor;n:Layer;scale:number}){
   return knob('gap',i,box.x+(v?b.x+b.w/2:a.x+a.w+gap/2),box.y+(v?a.y+a.h+gap/2:b.y+b.h/2),v,active==='gap'+i?n.gap??gapOf(n):gap)
  })}
  </div>
+}
+
+export function RepeatHandles({ed,box,scale}:{ed:Editor;box:Rect;scale:number}){
+ const [hint,setHint]=useState<{x:number;y:number;count:number;gap:number}>()
+ const first=ed.unlocked[0]
+ if(!first||ed.unlocked.some(n=>n.parent!==first.parent))return null
+ return <>
+ {(['x','y'] as const).map(axis=>{
+  const x=axis==='x'
+  const label=x?'横向重复':'纵向重复'
+  return <button key={axis} aria-label={label} title={label+' · 单击复制，拖动生成等距副本'} className="sw-repeat"
+   style={{left:(box.x+box.w*(x?1:.72))*scale+(x?15:0),top:(box.y+box.h*(x?.5:1))*scale+(x?0:16),cursor:x?'ew-resize':'ns-resize'}}
+   onPointerDown={e=>{
+    let session:ReturnType<Editor['startSeries']>
+    gesture(e,(cx,cy,dx,dy)=>{
+     session??=ed.startSeries(axis)
+     if(session)setHint({x:cx,y:cy,...session.move((x?dx:dy)/scale)})
+    },(cancel,moved)=>{if(!cancel&&!moved){session=ed.startSeries(axis);session?.move(1)}session?.finish(cancel);setHint(undefined)})
+   }} onClick={e=>{
+    if(!e.detail){const s=ed.startSeries(axis);s?.move(1);s?.finish(false)}
+   }}><Plus size={12}/></button>
+ })}
+ {hint&&<span className="sw-count" style={{left:hint.x+12,top:hint.y-34}}>+{hint.count} · {hint.gap}px</span>}
+ </>
 }

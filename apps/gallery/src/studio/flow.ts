@@ -1,4 +1,4 @@
-import {cardRow,flexible,intrinsic,tracks} from './sizing'
+import {grid,cardRow,flexible,intrinsic,tracks} from './sizing'
 import type { Board, Layer, Rect, XY } from "./schema";
 import { absolute, children, clamp, round } from "./tree";
 import { minimum } from "./catalog";
@@ -183,6 +183,7 @@ export function reflow(doc: Board): Board {
   }
   const changed = new Map<string, Layer>();
   function arrange(p: Layer, items: Layer[]): Arrangement {
+    if(p.flow==='grid')return grid(p,items,measure)
     if(flexible(p)||items.some(flexible)||p.layout==='wrap'&&p.flow==='auto'&&cardRow(items))
       return tracks(p,items,vertical(p),measure)
     // Auto card groups can stack when the horizontal track runs out of room.
@@ -311,15 +312,16 @@ function slot(doc: Board, parent: Layer, point?: XY, excludeId?: string) {
   let items = custom ? all.filter((n) => !n.slot) : all;
   let center = box[column ? "w" : "h"] / 2;
   if (custom && !items.length) center = box.h - 6;
-  if (parent.layout && !column && items.length && point) {
-    const mid = (n: Layer) => n.y + n.h / 2;
+  if ((parent.layout||parent.flow==='grid') && !column && items.length && point) {
+    const mid = (n: Layer) => parent.flow==='grid'?n.y:n.y + n.h / 2;
     const nearest = items.reduce((a, b) =>
-      Math.abs(mid(b) + box.y - point.y) < Math.abs(mid(a) + box.y - point.y)
+      Math.abs(b.y+b.h/2 + box.y - point.y) < Math.abs(a.y+a.h/2 + box.y - point.y)
         ? b
         : a,
     );
     center = mid(nearest);
     const row = items.filter((n) => Math.abs(mid(n) - center) < 1);
+    if(parent.flow==='grid')center+=Math.max(...row.map(n=>n.h))/2;
     const nextRow = items[items.indexOf(row.at(-1)!) + 1];
     if (nextRow && point.x >= box.x + row.at(-1)!.x + row.at(-1)!.w / 2)
       return {

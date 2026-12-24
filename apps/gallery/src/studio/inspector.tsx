@@ -77,7 +77,7 @@ export function SelectionActions({ed}:{ed:Editor}){
  return <div role="toolbar" aria-label="多选对齐" className="st-selection">
    <strong>{items.length}</strong>
    <AlignButtons ed={ed}/>
-   <button aria-label="拼成自适应容器" title="拼成自适应容器" onClick={ed.pack} disabled={!items.every(n=>n.parent===items[0].parent)}><LayoutGrid/></button>
+   <button aria-label="拼成自适应容器" title="拼成自适应容器" onClick={()=>ed.pack()} disabled={!items.every(n=>n.parent===items[0].parent)}><LayoutGrid/></button>
    <button aria-label="清除选择" title="清除选择" onClick={()=>ed.select([])}><X/></button>
  </div>
 }
@@ -86,11 +86,11 @@ function FlowDirection({ed,n}:{ed:Editor;n:Layer}){
  const column=vertical(n,ed.doc)
  function apply(flow:NonNullable<Layer['flow']>){
    const box=n.flowSize??n
-   const swap=!n.layout&&flow!=='auto'&&column!==(flow==='column')
-   ed.update(n.id,swap?{flow,w:box.h,h:box.w}:{flow})
+   const swap=!n.layout&&flow!=='auto'&&flow!=='grid'&&column!==(flow==='column')
+   ed.update(n.id,swap?{flow,w:box.h,h:box.w,variant:undefined}:{flow,variant:undefined})
  }
  return <div className="st-presets st-flow" role="group" aria-label={n.layout?'布局方向':'工具栏方向'}>
-  {([['auto','自动',Ratio],['row','横向',MoveHorizontal],['column','竖向',MoveVertical]] as const).map(([mode,name,Icon])=>
+  {([['auto','自动',Ratio],['row','横向',MoveHorizontal],['column','竖向',MoveVertical],['grid','网格',LayoutGrid]] as const).map(([mode,name,Icon])=>
    <button key={mode} title={mode==='auto'?'随宽高自动切换':name} aria-pressed={mode===n.flow} onClick={()=>apply(mode)}><Icon/>{name}</button>
   )}
  </div>
@@ -106,9 +106,10 @@ function Transform({ed}:{ed:Editor}){
  const sub=n?.kind==='frame'&&children(ed.doc,n.id).length
  return <Fieldset title="布局" aside={many?<button title="编组" aria-label="编组" onClick={ed.bundle}><Group/></button>:sub?<button title="解除编组" aria-label="解除编组" onClick={ed.split}><Ungroup/></button>:null}>
    {n?.kind==='frame'&&!n.divider&&<>
-    <Toggle label="自动排列" value={!!n.flow} set={v=>ed.update(n.id,{flow:v?'auto':undefined,layout:n.layout??'wrap',flowSize:undefined})}/>
+    <Toggle label="自动排列" value={!!n.flow} set={v=>ed.update(n.id,{flow:v?'auto':undefined,variant:undefined,layout:n.layout??'wrap',flowSize:undefined})}/>
     {n.flow&&<>
       <FlowDirection ed={ed} n={n}/>
+      {n.flow==='grid'&&<NumberField label="最多列数" min={1} max={12} value={n.columns??3} set={v=>ed.update(n.id,{columns:Math.round(v)},"columns")}/>}
       <NumberField label="内边距" value={n.padding??(n.layout?16:8)} min={0} max={160} set={padding=>ed.update(n.id,{padding},"padding")}/>
       <div className="st-gap">
        <NumberField label="间距" value={n.gap??(n.layout?12:6)} min={0} max={160} set={gap=>ed.update(n.id,{gap},'gap')}/>
