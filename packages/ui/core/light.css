@@ -1,9 +1,11 @@
 .lui-particles{width:max-content;border-radius:var(--lui-r)}
 .lui-particles>.lui-view{position:absolute;inset:0;pointer-events:none;overflow:visible}
-.lui-particles>.lui-view:after{content:"";position:absolute;inset:0;box-shadow:0 0 0 1px color-mix(in srgb,var(--lui-glow) 72%,transparent),0 0 20px color-mix(in srgb,var(--lui-glow) 42%,transparent),0 0 40px color-mix(in srgb,var(--lui-glow) 20%,transparent);border-radius:inherit;transition:opacity var(--lui-hover-time) var(--lui-ease)}
+.lui-particles>.lui-view:after{content:"";position:absolute;inset:0;box-shadow:0 0 0 1px color-mix(in srgb,var(--lui-glow) 44%,transparent),0 0 14px color-mix(in srgb,var(--lui-glow) 20%,transparent);border-radius:inherit;transition:opacity var(--lui-hover-time) var(--lui-ease)}
+.lui-particles[data-mode=dark]>.lui-view:after{box-shadow:0 0 0 1px color-mix(in srgb,var(--lui-glow) 58%,transparent),0 0 16px color-mix(in srgb,var(--lui-glow) 30%,transparent),0 0 30px color-mix(in srgb,var(--lui-glow) 14%,transparent)}
 .lui-particles:not(:hover,:focus-within)>.lui-view[data-trigger=hover]:after{opacity:0}
 .lui-particles>.lui-view .lui-canvas{inset:calc(-1 * var(--lui-reach));width:calc(100% + 2 * var(--lui-reach));height:calc(100% + 2 * var(--lui-reach));max-width:none}
 .lui-particles>.lui-slot{position:relative;overflow:hidden;background:var(--lui-bg)}
-.lui-aurora{border-radius:var(--lui-r);width:100%;height:100%;min-height:140px;overflow:hidden;color:white;background:#101c35}
+.lui-aurora{border-radius:var(--lui-r);width:100%;height:100%;min-height:140px;overflow:hidden;color:#ffffff;background:#0e1026}
+.lui-aurora[data-mode=light]{color:#202331;background:#f5f5ff}
 .lui-aurora>.lui-view{position:absolute;inset:0;pointer-events:none}
 .lui-aurora>.lui-slot{position:relative;min-height:inherit;height:100%}

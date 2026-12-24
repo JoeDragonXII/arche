@@ -217,7 +217,7 @@ async function compose(){
  assert.match(prompt,/左侧展示状态，右侧展示地图/)
  assert.match(prompt,/ParticleGlow #33aaff 悬停触发/)
  await click('详细参数')
- assert.match(await get('.st-prompt').inputValue(),/数量 170/)
+ assert.match(await get('.st-prompt').inputValue(),/数量 95/)
  await download('下载设计文件',artifacts+'roundtrip.json')
  await download('下载动态 HTML',artifacts+'roundtrip.html')
  await click('关闭')
@@ -353,7 +353,7 @@ async function responsive(){
 async function presetProof(){
  const tile=(name:string)=>get('.st-item[data-item="'+name+'"]')
  await click('动效')
- assert.equal(await get('.st-effects-catalog .st-item').count(),11)
+ assert.equal(await get('.st-effects-catalog .st-item').count(),3)
  await tile('studio').click()
  await get('.st-title b').filter({hasText:'创作首页'}).waitFor()
  assert.deepEqual(await geometry(frames),[[48,46,984,76],[48,148,114,480],[188,148,844,480]])

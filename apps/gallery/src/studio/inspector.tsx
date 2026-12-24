@@ -45,7 +45,7 @@ function EffectsPanel({ed,n}:{ed:Editor;n:Layer}){
       {key==='BeamCard'&&beam&&<>
        <ColorField label="追光颜色" value={beam.color} set={color=>edit(key,{color})}/>
        <Slider label="追光半径" value={beam.radius} min={50} max={600} set={radius=>edit(key,{radius})}/>
-
+       <Slider label="光效强度" value={beam.intensity??.78} max={1} step={.05} set={intensity=>edit(key,{intensity})}/>
       </>}
       {'speed' in value&&<>
        <Slider label="速度倍率" value={value.speed} max={3} step={.05} set={speed=>edit(key,{speed})}/>

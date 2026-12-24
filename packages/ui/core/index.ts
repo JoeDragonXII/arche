@@ -20,6 +20,7 @@ export type BeamProps<T> = Base & {
   children?: T;
   color?: string;
   radius?: number;
+  intensity?: number;
 };
 export type DockProps<T> = Base & {
   label?: string;
@@ -109,13 +110,15 @@ export function views<T>(h: Render<T>) {
       );
     },
     BeamCard(p: BeamProps<T>) {
+      const strength = p.intensity == null ? 0.78 : clamp(p.intensity, 0, 1);
       return h(
         "div",
         {
           ...common("beam", p),
           style: {
             "--lui-beam": p.color ?? "var(--lui-accent)",
-            "--lui-radius": clamp(p.radius ?? 175, 50, 600) + "px",
+            "--lui-radius": clamp(p.radius ?? 200, 50, 600) + "px",
+            "--lui-beam-alpha": String(strength),
           },
           onPointerMove: (e: PointerEvent) => {
             if (

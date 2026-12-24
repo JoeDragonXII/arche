@@ -7,9 +7,9 @@ export const titleOf=(item:Item)=>names[item]??item
 export const items=catalog.components.map(c=>c.name as Item)
 export const isEffect=(name:string):name is EffectName=>effectNames.some(k=>k===name)
 export const effectDefaults:Required<Effects>={
- ParticleGlow:{enabled:true,color:'#ffbb6f',density:165,reach:38,speed:1,trigger:'always'},
- AuroraBackground:{enabled:true,palette:'polar',stars:true,speed:1,intensity:.85,trigger:'always'},
- BeamCard:{enabled:true,color:'#997aff',radius:210}
+ ParticleGlow:{enabled:true,color:'#7c63eb',density:90,reach:26,speed:.85,trigger:'always'},
+ AuroraBackground:{enabled:true,palette:'iris',stars:false,speed:.8,intensity:.78,trigger:'always'},
+ BeamCard:{enabled:true,color:'#7c63eb',radius:200,intensity:.78}
 }
 export const uid=()=> 'n'+crypto.randomUUID().replaceAll('-','')
 const photos=['shanghai-dusk','train-window','hangzhou-canal','guangzhou-arcade','pearl-river-ferry','nanchang-river']
