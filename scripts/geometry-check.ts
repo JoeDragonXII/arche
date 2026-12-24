@@ -11,7 +11,30 @@ try {
   const load = (name: string) =>
     server.ssrLoadModule("/apps/gallery/src/studio/" + name + ".ts");
   const { snapMove, stops } = await load("guides");
-  const { blank, layer } = await load("catalog");
+  const { blank, layer, effectDefaults } = await load("catalog");
+  const { effectNames, readBoard } = await load("schema");
+  const { motions } = await load("description");
+  assert.deepEqual(Object.keys(effectDefaults).sort(), [...effectNames].sort());
+  for (const name of effectNames) {
+    const defaults = effectDefaults[name];
+    const board = (options: unknown) => ({
+      ...blank(), layers: [layer("frame", {effects: {[name]:options}})]
+    });
+    const saved = JSON.parse(JSON.stringify(board(defaults)));
+    const node = readBoard(saved).layers[0];
+    assert.deepEqual(node.effects[name], defaults);
+    const descriptions = motions(node);
+    assert.equal(descriptions.length, 1, name);
+    assert.ok(descriptions[0].includes(name), name + " was mislabeled in the AI handoff");
+    assert.doesNotMatch(descriptions[0], /undefined|NaN/);
+    assert.deepEqual(motions(readBoard(board({...defaults, enabled:false})).layers[0]), []);
+    if ("intensity" in defaults) {
+      for (const intensity of [-0.01, 1.01]) {
+        assert.throws(() => readBoard(board({...defaults,intensity})), /intensity/);
+      }
+    }
+  }
+  console.log("PASS effect defaults, round trip, disabled effects, bounds and AI descriptions",effectNames.length);
   const { align, frameAt } = await load("tree");
   const { reflow } = await load("flow");
   const make = (x: number, y: number, w = 100, h = 50) =>
