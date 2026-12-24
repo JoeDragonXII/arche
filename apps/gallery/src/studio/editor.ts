@@ -334,6 +334,7 @@ export function useEditor(initial:{doc:DesignDocument;id:string;warning?:string}
   if(isLocked(doc,n)||!['text','button','input'].includes(n.kind)||kind===n.kind)return
   const defaults=layer(kind)
   update(n.id,{kind,name:n.name===titleOf(n.kind)?defaults.name:n.name,variant:undefined,
+   icon:kind==='button'?n.icon:undefined,toggle:kind==='button'?n.toggle:undefined,
    fill:defaults.fill,ink:defaults.ink,stroke:defaults.stroke,border:defaults.border,radius:defaults.radius,
    align:defaults.align,font:defaults.font,weight:defaults.weight,basis:undefined})
  }
@@ -347,15 +348,17 @@ export function useEditor(initial:{doc:DesignDocument;id:string;warning?:string}
   const step=box[side]+gap
   const capacity=Math.floor((500-doc.layers.length)/subtree(doc,src.map(n=>n.id)).length)
   const links=(design.links??[]).filter(l=>l.page===pageId)
-  let count=0,added:Link[]=[],ids:string[]=[]
+  let count=0,added:Link[]=[],ids:string[]=[],blocked=false
   if(!capacity){message('已达到图层上限');return}
   start()
   return {
-   move(distance:number){
+   move(distance:number,min=0){
     const sign=distance<0&&!parent?.flow?-1:1
     const space=sign===1?room[axis]+room[side]-box[axis]-box[side]:box[axis]-room[axis]
     const limit=parent?.flow?capacity:Math.min(capacity,Math.max(0,Math.floor((space+.01)/step)))
-    const next=sign*Math.min(limit,Math.max(1,Math.round(Math.abs(distance)/step)))
+    const want=Math.max(min,Math.round(Math.abs(distance)/step))
+    blocked=want>0&&limit===0
+    const next=sign*Math.min(limit,want)
     if(next!==count){
      count=next
      added=[];ids=[]
@@ -376,7 +379,7 @@ export function useEditor(initial:{doc:DesignDocument;id:string;warning?:string}
    },
    finish(cancel:boolean){
     end(cancel||!count,[...src.map(n=>n.id),...ids],added)
-    if(!count&&!cancel)message('当前方向空间不足')
+    if(!count&&!cancel&&blocked)message('当前方向空间不足')
    }
   }
  }

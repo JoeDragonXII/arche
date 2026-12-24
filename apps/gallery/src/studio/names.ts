@@ -7,3 +7,8 @@ export const badgeStates=['live','loading','stale','error','neutral'] as const
 export const palettes=['polar','iris','dusk','sage'] as const
 export const themes=['default','lumina','dashboard','nebula'] as const
 export const builtinIds=['shanghai-dusk','guangzhou-arcade','hangzhou-canal','nanchang-river','pearl-river-ferry','train-window'] as const
+
+// The fallback belongs to the variant, not to the user's saved icon choice.
+export function buttonIcon(n:{icon?:typeof iconNames[number];variant?:string}){
+ return n.icon&&n.icon!=='none'?n.icon:n.variant==='icon'?'sparkles':undefined
+}

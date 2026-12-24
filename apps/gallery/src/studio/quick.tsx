@@ -152,18 +152,19 @@ export function RepeatHandles({ed,box,scale}:{ed:Editor;box:Rect;scale:number}){
  {(['x','y'] as const).map(axis=>{
   const x=axis==='x'
   const label=x?'横向重复':'纵向重复'
+  const left=x?(box.x+box.w)*scale+15:box.w*scale<130?(box.x+box.w)*scale-2:(box.x+box.w*.72)*scale
   return <button key={axis} aria-label={label} title={label+' · 单击复制，拖动生成等距副本'} className="sw-repeat"
-   style={{left:(box.x+box.w*(x?1:.72))*scale+(x?15:0),top:(box.y+box.h*(x?.5:1))*scale+(x?0:16),cursor:x?'ew-resize':'ns-resize'}}
+   style={{left,top:(box.y+box.h*(x?.5:1))*scale+(x?0:16),cursor:x?'ew-resize':'ns-resize'}}
    onPointerDown={e=>{
     let session:ReturnType<Editor['startSeries']>
     gesture(e,(cx,cy,dx,dy)=>{
      session??=ed.startSeries(axis)
-     if(session)setHint({x:cx,y:cy,...session.move((x?dx:dy)/scale)})
-    },(cancel,moved)=>{if(!cancel&&!moved){session=ed.startSeries(axis);session?.move(1)}session?.finish(cancel);setHint(undefined)})
+     if(session)setHint({x:cx,y:cy,...session.move((x?dx:dy)/scale,0)})
+    },(cancel,moved)=>{if(!cancel&&!moved){session=ed.startSeries(axis);session?.move(1,1)}session?.finish(cancel);setHint(undefined)})
    }} onClick={e=>{
-    if(!e.detail){const s=ed.startSeries(axis);s?.move(1);s?.finish(false)}
+    if(!e.detail){const s=ed.startSeries(axis);s?.move(1,1);s?.finish(false)}
    }}><Plus size={12}/></button>
  })}
- {hint&&<span className="sw-count" style={{left:hint.x+12,top:hint.y-34}}>+{hint.count} · {hint.gap}px</span>}
+ {hint&&hint.count>0&&<span className="sw-count" style={{left:hint.x+12,top:hint.y-34}}>+{hint.count} · {hint.gap}px</span>}
  </>
 }
