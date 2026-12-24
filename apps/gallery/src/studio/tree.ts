@@ -79,7 +79,7 @@ export function duplicate(doc:Board,ids:string[],offset=24){
   return {...n,id:keys.get(n.id)!,parent:n.parent?keys.get(n.parent)??n.parent:null,
    ...(child?{}:{slot:undefined,name:(n.name+' 副本').slice(0,120),x:n.x+offset,y:n.y+offset})}
  })
- return {doc:{...doc,layers:[...doc.layers,...copies]},ids:original.map(n=>keys.get(n.id)!)}
+ return {keys,doc:{...doc,layers:[...doc.layers,...copies]},ids:original.map(n=>keys.get(n.id)!)}
 }
 export function moveLayer(doc:Board,n:Layer,direction:-1|1){
  const siblings=children(doc,n.parent)
