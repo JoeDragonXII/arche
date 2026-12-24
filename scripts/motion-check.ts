@@ -28,7 +28,7 @@ const presets=[
  ['AI 氛围',['AuroraBackground','BorderBeam','FadeRise']],
  ['柔和入场',['FadeRise','HoverLift']]
 ] as const
-type Layer={x:number;y:number;w:number;h:number;parent?:string|null;note?:string;hidden?:boolean;id:string;name:string;fill:string;effects:Record<string,Record<string,unknown>>}
+type Layer={kind:string;border:number;ink:string;mode:string;stroke:string;x:number;y:number;w:number;h:number;parent?:string|null;note?:string;hidden?:boolean;id:string;name:string;fill:string;effects:Record<string,Record<string,unknown>>}
 type Board={schema:1;title:string;layers:Layer[];background:string}
 type Project={schema:2;pages:{id:string;board:Board}[]}
 const offline=process.argv.includes('--offline')
@@ -72,11 +72,11 @@ async function json():Promise<Board|Project>{
  await close()
  return data
 }
-async function drop(m:Motion,x:number,y:number){
+async function drop(m:Motion|'text',x:number,y:number){
  const b=await paper.boundingBox()
  assert(b)
- await click('动效')
- await page.locator('.st-effects-catalog [data-item="'+m.name+'"]').hover()
+ if(m!=='text')await click('动效')
+ await page.locator(m!=='text'?'.st-effects-catalog [data-item="'+m.name+'"]':'.st-basic-item[data-item=text]').hover()
  await page.mouse.down()
  const px=b.x+b.width*x,py=b.y+b.height*y
  await page.mouse.move(px,py,{steps:8})
@@ -103,10 +103,17 @@ async function paint(el:Locator){
   return hash
  })
 }
+const beam=motions.find(m=>m.name==='BeamCard')!
+async function nestedThemes(root:Locator){
+ for(const [id,mode] of [['nested','dark'],['through','dark'],['deep','dark'],['reset','light'],['sibling','dark']]){
+  await theme(effect(root,beam,id),mode)
+ }
+}
 async function playback(url:string,reduced:boolean){
  const p=await open(url,reduced)
  try{
   const root=p.locator('.lv-viewer')
+  await nestedThemes(root)
   for(const m of motions){
    const entry=m.selector.startsWith('[data-fx-enter=')
    const el=effect(root,m,entry?m.name:'stack')
@@ -182,9 +189,41 @@ try{
    const layers=saved.schema===1?saved.layers:saved.pages[0].board.layers
    assert.equal(layers.length,2)
    assert(layers.every(n=>n.effects[m.name]?.enabled===true))
+   if(m===beam){
+    const card=layers.find(n=>n.id!=='target')
+    assert(card)
+    assert.equal(card.mode,mode)
+    assert.equal(card.fill,background)
+    assert.equal(card.stroke,mode==='dark'?'#2d3250':'#d7dcf0')
+   }
    defaults[m.name]=layers[0].effects[m.name]
    await page.screenshot({path:dir+mode+'-'+i+'.png'})
   }
+ }
+ // Drop into two transparent frames. The board deliberately contrasts with the ancestor.
+ for(const [background,fill,mode,ink] of [
+  ['#ffffff','#151625','dark','#ffffff'],
+  ['#151625','#ffffff','light','#202331'],
+  ['#151625','transparent','dark','#ffffff']
+ ]){
+  const frame={...seed,x:0,y:0,w:680,h:420,fill:'transparent'}
+  await upload({...base,background,layers:[
+   {...frame,id:'outer',x:380,y:240,fill},
+   {...frame,id:'middle',parent:'outer'},
+   {...frame,id:'inner',parent:'middle'}
+  ]})
+  await drop(beam,.5,.5)
+  await theme(effect(paper,beam,'inner'),mode)
+  await drop('text',.5,.5)
+  const saved=await json()
+  assert(saved.schema===1)
+  assert.equal(saved.layers.length,4)
+  const text=saved.layers.find(n=>n.kind==='text')
+  assert.equal(text?.parent,'inner')
+  assert.equal(text?.ink,ink)
+  const inner=saved.layers.find(n=>n.id==='inner')
+  assert.equal(inner?.fill,'transparent')
+  assert.deepEqual(inner?.effects.BeamCard,defaults.BeamCard)
  }
  for(const [name,keys] of presets){
   for(const existing of [false,true]){
@@ -220,9 +259,18 @@ try{
  const legacy=structuredClone(defaults)
  delete legacy.BeamCard.intensity
  const layer=(id:string,x:number,intensity:number)=>({...seed,id,name:id,x,y:580,w:330,h:150,fill:'#ffffff',effects:{BeamCard:{...defaults.BeamCard,intensity}}})
+ // The first 24 levels render recursively. Test inheritance across the boundary,
+ // an opaque reset inside the flattened subtree and isolation of its sibling.
+ const child=(id:string,parent:string,fill='transparent'):Layer=>({
+  ...seed,id,parent,name:id,x:0,y:0,w:96,h:48,fill,border:0,effects:{}
+ })
+ const lit=(id:string,parent:string)=>({...child(id,parent),effects:{BeamCard:defaults.BeamCard}})
+ const chain=Array.from({length:24},(_,i)=>child('level'+i,i?'level'+(i-1):'nested'))
  const board:Board={...base,title:'动效检查',background:'#ffffff',layers:[
   {...seed,id:'stack',name:'动效容器',x:320,y:96,w:800,h:400,fill:'#151625',effects:legacy},
   {...seed,id:'nested',parent:'stack',name:'透明子层',x:40,y:40,w:240,h:120,fill:'transparent',note:'透明子层追光',effects:{BeamCard:defaults.BeamCard}},
+  lit('through','nested'),...chain,lit('deep','level23'),
+  child('white','level23','#ffffff'),lit('reset','white'),lit('sibling','level23'),
   ...['FadeRise','ScaleReveal'].map((name,i)=>({...seed,id:name,name,x:30,y:96+i*200,w:230,h:160,fill:'#151625',effects:{[name]:defaults[name]}})),
   layer('off',320,0),{...layer('full',790,1),note:'悬停时高亮'},
   {...layer('hidden',0,0),hidden:true},{...layer('disabled',0,0),effects:{BeamCard:{...defaults.BeamCard,enabled:false,intensity:0}}}
@@ -234,7 +282,8 @@ try{
   assert.equal(saved.schema,schema)
   const layers=saved.schema===1?saved.layers:saved.pages[0].board.layers
   assert.deepEqual(layers[0].effects,legacy)
-  await theme(effect(paper,motions.find(m=>m.name==='BeamCard')!,'nested'),'dark')
+  await nestedThemes(paper)
+  assert.equal(layers.find(n=>n.id==='deep')?.parent,'level23')
   for(const [id,alpha] of [['stack','0.78'],['off','0'],['full','1']]){
    assert.equal(await effect(paper,motions.find(m=>m.name==='BeamCard')!,id).evaluate(n=>n.style.getPropertyValue('--lui-beam-alpha')),alpha)
   }
@@ -264,6 +313,6 @@ try{
  }
  for(const reduced of [false,true])await playback(pathToFileURL(dir+'preview.html').href,reduced)
  assert.deepEqual(errors,[])
- console.log('PASS motion matrix',motions.length,'light/dark, attach, presets, undo, legacy JSON, audit, ZIP, pointer, pause and reduced motion')
+ console.log('PASS motion matrix',motions.length,'light/dark, nested inheritance, text and card defaults, attach, presets, undo, legacy JSON, audit, ZIP, pointer, pause and reduced motion')
 }catch(e){await page.screenshot({path:dir+'error.png'});console.error(errors);throw e}
 finally{await browser.close();server?.close()}
