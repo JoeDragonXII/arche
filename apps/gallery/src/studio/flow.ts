@@ -1,3 +1,4 @@
+import {cardRow,flexible,intrinsic,tracks} from './sizing'
 import type { Board, Layer, Rect, XY } from "./schema";
 import { absolute, children, clamp, round } from "./tree";
 import { minimum } from "./catalog";
@@ -172,7 +173,7 @@ function wrap(
 // Changes are always derived from original dimensions. Widening a compact
 // card or removing a child must undo any temporary wrapping and growth.
 export function reflow(doc: Board): Board {
-  if (!doc.layers.some((n) => n.flow || n.basis)) return doc;
+  if (!doc.layers.some((n) => n.flow || n.basis || flexible(n))) return doc;
   const byParent = new Map<string | null, Layer[]>();
   const original = new Map(doc.layers.map((n) => [n.id, n]));
   for (const n of doc.layers) {
@@ -182,6 +183,8 @@ export function reflow(doc: Board): Board {
   }
   const changed = new Map<string, Layer>();
   function arrange(p: Layer, items: Layer[]): Arrangement {
+    if(flexible(p)||items.some(flexible)||p.layout==='wrap'&&p.flow==='auto'&&cardRow(items))
+      return tracks(p,items,vertical(p),measure)
     // Auto card groups can stack when the horizontal track runs out of room.
     // Keep ordinary toolbars and explicitly directed rows on their own track.
     if (stackCards(p,items))
@@ -225,6 +228,14 @@ export function reflow(doc: Board): Board {
   function visit(n: Layer, box: Box, managed: boolean): Layer {
     const prev = original.get(n.id)!;
     const target = { w: dim(box.w), h: dim(box.h) };
+    if(!managed&&flexible(n)){
+      const parent=n.parent?original.get(n.parent):undefined
+      const size=intrinsic(n)
+      if(n.widthMode==='fill')target.w=dim((parent?.w??doc.width)-n.x)
+      if(n.heightMode==='fill')target.h=dim((parent?.h??doc.height)-n.y)
+      if(!n.flow&&n.widthMode==='hug')target.w=dim(size.w)
+      if(!n.flow&&n.heightMode==='hug')target.h=dim(size.h)
+    }
     const basis = managed
       ? (prev.basis ?? { w: n.w, h: n.h, font: n.font })
       : undefined;
@@ -246,18 +257,23 @@ export function reflow(doc: Board): Board {
       if (next.flow && members.length) {
         const items = members.map(natural);
         const result = arrange(next, items);
-        next.w = dim(Math.max(result.w, target.w));
-        next.h = dim(Math.max(result.h, target.h));
+        next.w = dim(next.widthMode==="hug"?result.w:next.widthMode==="fixed"?target.w:Math.max(result.w,target.w));
+        next.h = dim(next.heightMode==="hug"?result.h:next.heightMode==="fixed"?target.h:Math.max(result.h,target.h));
         if (next.w !== target.w || next.h !== target.h) next.flowSize = target;
         for (const child of items)
           visit(child, result.boxes.get(child.id) ?? child, true);
-      } else
+      } else {
+        if(n.kind==="frame"){
+          if(n.widthMode==="hug")next.w=dim(Math.max(32,...members.map(c=>c.x+c.w))+(n.padding??0))
+          if(n.heightMode==="hug")next.h=dim(Math.max(32,...members.map(c=>c.y+c.h))+(n.padding??0))
+        }
         for (const child of members)
           visit(
             child,
             child.flowSize ? { ...child, ...child.flowSize } : child,
             false,
           );
+      }
     }
     if (
       next.w === prev.w &&

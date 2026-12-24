@@ -127,6 +127,8 @@ export function resize(doc:Board,nodes:Layer[],target:Rect,scaleContents:boolean
    const y=top?n.y+target.y-origin.y+(box.y-origin.y)*(sy-1):n.y*sy
    const next={...n,x:round(x),y:round(y),w:clamp(round(n.w*sx),min.w,16000),h:clamp(round(n.h*sy),min.h,16000),
      ...(scaleContents&&(!top||Math.abs(sx-sy)<.001)&&['text','button'].includes(n.kind)?{font:clamp(round(n.font*Math.min(sx,sy)),6,512)}:{})}
+   if(top&&sx!==1&&n.widthMode)next.widthMode="fixed"
+   if(top&&sy!==1&&n.heightMode)next.heightMode="fixed"
    delete next.flowSize
    delete next.basis
    return next
