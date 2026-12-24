@@ -112,7 +112,7 @@
 }
 .ls-page[data-editing=true]{user-select:none}
 .ls-page[data-editing=true] .ls-leaf{pointer-events:none}
-.ls-page[data-paused=true] *:before,.ls-page[data-paused=true] *{animation-play-state:paused!important}
+.ls-page[data-paused=true] *::before,.ls-page[data-paused=true] *::after,.ls-page[data-paused=true] *{animation-play-state:paused!important}
 .ls-page[data-sketch=true]{background:radial-gradient(circle,#dde1ee 1px,transparent 1.15px) 0 0/24px 24px,#ffffff!important;color:#2b2f44}
 .ls-page[data-sketch=true] :is(.ls-sky,.ls-glow>canvas){opacity:0!important;pointer-events:none}
 .ls-page[data-sketch=true] .ls-beam::before,.ls-page[data-sketch=true] .ls-beam::after{opacity:0!important}
@@ -207,7 +207,6 @@
 .ls-fx-border-beam{z-index:3}
 .ls-fx-pulse{z-index:0}
 .ls-page[data-sketch=true] :is(.ls-fx-mesh,.ls-fx-dots,.ls-fx-shimmer,.ls-fx-skeleton,.ls-fx-border-beam,.ls-fx-pulse){display:none!important}
-.ls-page[data-paused=true] :is(.ls-fx-mesh,.ls-fx-mesh::before,.ls-fx-mesh::after,.ls-fx-dots::after,.ls-fx-shimmer::after,.ls-fx-skeleton::after,.ls-fx-border-beam,.ls-fx-pulse){animation-play-state:paused!important}
 
 /* HoverLift & PressBounce */
 .ls-page:not([data-editing=true]) .ls-layer[data-fx-lift=true]{
@@ -355,25 +354,22 @@
 
 /* FadeRise & ScaleReveal */
 .ls-page:not([data-editing=true]) .ls-layer[data-fx-enter=fade-rise]{
- animation:ls-fade-rise var(--ls-enter-dur,.55s) cubic-bezier(.22,1,.36,1) var(--ls-enter-delay,0s) both
+ animation:ls-fade-rise var(--ls-enter-dur,.55s) cubic-bezier(.22,1,.36,1) var(--ls-enter-delay,0s) backwards
 }
 .ls-page:not([data-editing=true]) .ls-layer[data-fx-enter=scale-reveal]{
- animation:ls-scale-reveal var(--ls-enter-dur,.48s) cubic-bezier(.2,1.15,.36,1) var(--ls-enter-delay,0s) both
+ animation:ls-scale-reveal var(--ls-enter-dur,.48s) cubic-bezier(.2,1.15,.36,1) var(--ls-enter-delay,0s) backwards
 }
 .ls-page:not([data-editing=true]) .ls-layer[data-fx-enter=both]{
- animation:ls-fade-scale-rise var(--ls-enter-dur,.55s) cubic-bezier(.22,1,.36,1) var(--ls-enter-delay,0s) both
+ animation:ls-fade-scale-rise var(--ls-enter-dur,.55s) cubic-bezier(.22,1,.36,1) var(--ls-enter-delay,0s) backwards
 }
 @keyframes ls-fade-rise{
  from{opacity:0;translate:0 var(--ls-enter-dist,20px)}
- to{opacity:1;translate:0 0}
 }
 @keyframes ls-scale-reveal{
  from{opacity:0;scale:var(--ls-enter-from,.94)}
- to{opacity:1;scale:1}
 }
 @keyframes ls-fade-scale-rise{
  from{opacity:0;translate:0 var(--ls-enter-dist,20px);scale:var(--ls-enter-from,.94)}
- to{opacity:1;translate:0 0;scale:1}
 }
 
 /* SkeletonWave */
@@ -393,6 +389,8 @@
 }
 
 @media(prefers-reduced-motion:reduce){
+ .ls-page .ls-layer[data-fx-lift=true]{translate:none!important}
+ .ls-page .ls-layer[data-fx-press=true]{scale:none!important}
  .ls-page .ls-layer[data-fx-lift=true],
  .ls-page .ls-layer[data-fx-press=true],
  .ls-page .ls-layer[data-fx-lift-shadow=true] .ls-inside,
