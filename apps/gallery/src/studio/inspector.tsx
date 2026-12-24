@@ -1,7 +1,7 @@
 import {FlowButton} from './prototype'
 import {iconNames,iconLabels} from './names'
 import {useState} from 'react'
-import {AlignHorizontalJustifyStart,AlignHorizontalJustifyCenter,AlignHorizontalJustifyEnd,AlignVerticalJustifyStart,AlignVerticalJustifyCenter,AlignVerticalJustifyEnd,AlignHorizontalDistributeCenter,AlignVerticalDistributeCenter,ArrowUp,ArrowDown,Copy,Trash2,X,Lock,Unlock,Sparkles,MoveHorizontal,MoveVertical,Ratio,ChevronDown,EyeOff,Eye,Group,Ungroup,MessageSquare,SlidersHorizontal,LayoutGrid} from 'lucide-react'
+import {AlignHorizontalJustifyStart,AlignHorizontalJustifyCenter,AlignHorizontalJustifyEnd,AlignVerticalJustifyStart,AlignVerticalJustifyCenter,AlignVerticalJustifyEnd,AlignHorizontalDistributeCenter,AlignVerticalDistributeCenter,AlignLeft,AlignCenter,AlignRight,ArrowUp,ArrowDown,Copy,Trash2,X,Lock,Unlock,Sparkles,MoveHorizontal,MoveVertical,Ratio,ChevronDown,EyeOff,Eye,Group,Ungroup,MessageSquare,SlidersHorizontal,LayoutGrid} from 'lucide-react'
 import type {Editor} from './editor'
 import {Choice,ColorField,Fieldset,NumberField,Slider,Toggle,Words} from './fields'
 import {children,find,isLocked,lineage,absolute,bounds,subtree,type Alignment} from './tree'
@@ -126,9 +126,12 @@ function Transform({ed}:{ed:Editor}){
     <NumberField label="高" value={box.h} min={min.h} max={16000} set={h=>ed.setBox({...abs,h},'h')}/>
    </div>
    {n&&!n.divider&&<div className="st-pair sw-size">
-    {(['widthMode','heightMode'] as const).map((axis,i)=><select key={axis} aria-label={i?'高度模式':'宽度模式'} value={n[axis]??''} onChange={e=>ed.update(n.id,{[axis]:e.target.value||undefined,flowSize:undefined,basis:undefined})}>
-     <option value="">默认</option><option value="fixed">固定</option><option value="fill">填满</option><option value="hug">适应内容</option>
-    </select>)}
+    {(['widthMode','heightMode'] as const).map((axis,i)=><label key={axis} className="sw-size-field" data-set={!!n[axis]||undefined}>
+     <span>{i?'高':'宽'}</span>
+     <select aria-label={i?'高度模式':'宽度模式'} value={n[axis]??''} onChange={e=>ed.update(n.id,{[axis]:e.target.value||undefined,flowSize:undefined,basis:undefined})}>
+      <option value="">默认</option><option value="fixed">固定</option><option value="fill">填满</option><option value="hug">适应</option>
+     </select>
+    </label>)}
    </div>}
    {!n?.flow&&(many||!!sub)&&<Toggle label="缩放子图层" value={ed.scaleChildren} set={ed.toggleScale}/>}
  </Fieldset>
@@ -168,7 +171,14 @@ function TextPanel({ed,n}:{ed:Editor;n:Layer}){
   <ColorField label="文字颜色" value={n.ink} set={ink=>ed.update(n.id,{ink},'ink')}/>
   <NumberField label="字号" value={n.font} min={6} max={512} set={font=>ed.update(n.id,{font},'font')}/>
   <Choice label="字重" items={['300','400','500','600','650','700','800','900']} value={String(n.weight)} set={weight=>ed.update(n.id,{weight:Number(weight)})}/>
-  <Choice label="对齐" items={['left','center','right'] as const} titles={['左对齐','居中','右对齐']} value={n.align} set={align=>ed.update(n.id,{align})}/>
+  <div className="st-opt st-text-align">
+   <span>对齐</span>
+   <div role="group" aria-label="文字对齐">
+    {([['left','左对齐','文字左对齐',AlignLeft],['center','居中','文字居中',AlignCenter],['right','右对齐','文字右对齐',AlignRight]] as const).map(([value,title,aria,Icon])=>
+     <button key={value} type="button" title={title} aria-label={aria} aria-pressed={n.align===value} onClick={()=>ed.update(n.id,{align:value})}><Icon/></button>
+    )}
+   </div>
+  </div>
  </Fieldset>
 }
 function InspectorContent({ed,notes}:{ed:Editor;notes:boolean}){
@@ -181,7 +191,7 @@ function InspectorContent({ed,notes}:{ed:Editor;notes:boolean}){
     <NumberField label="高" min={240} max={16000} value={doc.height} set={height=>ed.page({height},'height')}/>
    </div>
    <div className="st-presets">
-    {([[1440,900,'桌面'],[1024,768,'平板'],[390,844,'手机']] as const).map(([width,height,text])=><button key={text} title={width+' × '+height} onClick={()=>ed.page({width,height})}>{text}</button>)}
+    {([[1440,900,'桌面'],[1024,768,'平板'],[390,844,'手机']] as const).map(([width,height,text])=><button key={text} title={width+' × '+height} aria-pressed={doc.width===width&&doc.height===height} onClick={()=>ed.page({width,height})}>{text}</button>)}
    </div>
    {(()=>{
     const tops=doc.layers.filter(n=>!n.parent&&!n.hidden&&!n.locked)
@@ -201,7 +211,7 @@ function InspectorContent({ed,notes}:{ed:Editor;notes:boolean}){
  if(!n)return <>
   <div className="st-many">已选 {ed.nodes.length} 个图层</div>
   <Transform ed={ed}/>
-  <div className="st-presets"><button onClick={ed.bundle}>编组</button><button onClick={ed.clone}>复制</button><button onClick={ed.discard}>删除</button></div>
+  <div className="st-group"><div className="st-presets"><button onClick={ed.bundle}>编组</button><button onClick={ed.clone}>复制</button><button onClick={ed.discard}>删除</button></div></div>
  </>
  const Icon=iconOf(n.kind)
  const blocked=lineage(doc,n).slice(0,-1).find(l=>l.locked||l.hidden)

@@ -1,17 +1,22 @@
-.sw-float,.sw-path{position:absolute;z-index:28;display:flex;align-items:center;padding:3px;gap:1px;border-radius:10px;border:1px solid #e4e3f0;background:white;box-shadow:0 4px 15px #23205016;user-select:none}
+.sw-float,.sw-path{position:absolute;z-index:28;display:flex;align-items:center;padding:3px;gap:2px;border-radius:11px;border:1px solid #e2e1ef;background:#fffffff4;backdrop-filter:blur(10px);box-shadow:0 8px 24px #1d1a4218,0 1px 3px #1d1a420d;user-select:none}
 .sw-float{transform:translateX(-50%)}
-.sw-float button,.sw-path button{background:none;border:0;border-radius:7px;display:grid;place-items:center;color:#43435b;cursor:pointer;font:inherit;height:27px;width:28px;padding:0;touch-action:none}
+.sw-float .sw-sep{display:block;width:1px;height:16px;background:var(--rule);margin:0 2px;flex:none}
+.sw-float button,.sw-path button{position:relative;background:none;border:0;border-radius:7px;display:grid;place-items:center;color:#43435b;cursor:pointer;font:inherit;height:28px;width:28px;padding:0;touch-action:none;transition:background .12s,color .12s}
 .sw-float svg,.sw-path svg{width:15px;height:15px}
 .sw-float button:disabled{opacity:.32}
-.sw-float button:hover,.sw-path button:hover{color:var(--accent);background:var(--lilac)}
-.sw-path{top:8px;left:8px;font-size:11px;max-width:70%;overflow:auto}
-.sw-path span{display:flex;align-items:center}
-.sw-path button{display:block;white-space:nowrap;max-width:94px;overflow:hidden;text-overflow:ellipsis;padding:0 6px;width:auto;height:23px}
-.sw-knob{position:absolute;z-index:3002;transform:translate(-50%,-50%);border:none;background:transparent;padding:0;width:10px;height:24px;cursor:ew-resize;touch-action:none}
-.sw-knob[data-axis=y]{width:24px;height:10px;cursor:ns-resize}
-.sw-knob span{opacity:0;background:#6946e8;color:white;border-radius:5px;font:11px/18px system-ui;padding:0 4px;pointer-events:none;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%)}
+.sw-float button:hover:not(:disabled),.sw-float button[aria-pressed=true],.sw-path button:hover{color:var(--accent);background:var(--lilac)}
+.sw-float .sw-note-btn[data-marked=true]::after{content:"";position:absolute;top:4px;right:4px;width:5px;height:5px;border-radius:50%;background:var(--accent)}
+.sw-path{top:8px;left:8px;font-size:11.5px;max-width:70%;overflow:auto;padding:3px 5px}
+.sw-path span{display:flex;align-items:center;color:var(--muted)}
+.sw-path button{display:block;white-space:nowrap;max-width:104px;overflow:hidden;text-overflow:ellipsis;padding:0 6px;width:auto;height:23px;color:#555870}
+.sw-path button[data-current=true]{color:var(--accent);font-weight:600;background:var(--lilac)}
+.sw-knob{position:absolute;z-index:3002;transform:translate(-50%,-50%);border:none;background:transparent;padding:0;width:14px;height:28px;cursor:ew-resize;touch-action:none}
+.sw-knob[data-axis=y]{width:28px;height:14px;cursor:ns-resize}
+.sw-knob span{opacity:0;background:#6848df;color:white;border-radius:6px;font:600 11px/19px system-ui;padding:0 5px;pointer-events:none;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);box-shadow:0 2px 8px #4b31b838;transition:opacity .12s}
 .sw-knob:is(:hover,:focus-visible,[data-active=true]) span{opacity:1}
-.sw-knob.sw-input{width:64px;height:28px;background:white;border:1px solid var(--accent);border-radius:6px;text-align:center;cursor:text}
+.sw-knob.sw-input{width:64px;height:28px;background:white;border:1.5px solid var(--accent);border-radius:7px;text-align:center;cursor:text;box-shadow:0 4px 12px #4b31b826}
 
-.sw-knob:not(input)::before{content:"";position:absolute;inset:4px 3px;border-radius:3px;background:#9276eb99}
-.sw-knob[data-axis=y]::before{inset:3px 4px}
+.sw-knob:not(input)::before{content:"";position:absolute;inset:5px 4px;border-radius:3px;background:#7c5ce8c4;box-shadow:0 0 0 1px #ffffffd8;transition:background .12s,transform .12s}
+.sw-knob[data-axis=y]::before{inset:4px 5px}
+.sw-knob:not(input):is(:hover,[data-active=true])::before{background:#6848df}
+@media(prefers-reduced-motion:reduce){.sw-float button,.sw-path button,.sw-knob span,.sw-knob::before{transition:none}}

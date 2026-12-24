@@ -54,23 +54,27 @@ export function QuickTools({ed,rect,size,point,more}:{ed:Editor;rect:Rect;size:{
     else if(!cancel&&!moved)ed.clone()
    })
   }}><Copy/></button>
-  {multiple?<>{([['space-x','水平等距',AlignHorizontalSpaceAround],['space-y','垂直等距',AlignVerticalSpaceAround],['width','等宽',MoveHorizontal],['height','等高',MoveVertical]] as const).map(([key,label,Icon])=>
+  {multiple?<><i className="sw-sep"/>{([['space-x','水平等距',AlignHorizontalSpaceAround],['space-y','垂直等距',AlignVerticalSpaceAround],['width','等宽',MoveHorizontal],['height','等高',MoveVertical]] as const).map(([key,label,Icon])=>
    <button key={key} title={label} aria-label={'选区'+label} disabled={key.startsWith('space')&&ed.unlocked.length<3} onClick={()=>ed.arrange(key)}><Icon/></button>)}
+   <i className="sw-sep"/>
    <button title="编组" aria-label="选区编组" onClick={ed.bundle}><Group/></button>
   </>:<>
-   {frame&&<button title="切换自由、自动、横向、纵向" aria-label="切换排列" onClick={()=>ed.update(n.id,{flow:!n.flow?'auto':n.flow==='auto'?'row':n.flow==='row'?'column':undefined,flowSize:undefined,layout:n.layout??(!n.flow?'wrap':undefined)})}>{n.flow==='row'?<MoveHorizontal/>:n.flow==='column'?<MoveVertical/>:<Ratio/>}</button>}
+   {frame&&<button aria-pressed={!!n.flow} title={'排列：'+(!n.flow?'自由':n.flow==='auto'?'自动':n.flow==='row'?'横向':'竖向')+'（点击切换）'} aria-label="切换排列" onClick={()=>ed.update(n.id,{flow:!n.flow?'auto':n.flow==='auto'?'row':n.flow==='row'?'column':undefined,flowSize:undefined,layout:n.layout??(!n.flow?'wrap':undefined)})}>{n.flow==='row'?<MoveHorizontal/>:n.flow==='column'?<MoveVertical/>:<Ratio/>}</button>}
+   <i className="sw-sep"/>
    <button title="属性" aria-label="选区属性" onClick={()=>inspect(false)}><Settings2/></button>
-   <button title="标注" aria-label="选区标注" onClick={()=>inspect(true)}><MessageSquare/></button>
+   <button className="sw-note-btn" data-marked={!!(n?.note.trim()||n?.required)||undefined} title="标注" aria-label="选区标注" onClick={()=>inspect(true)}><MessageSquare/></button>
    {n&&<button title="锁定" aria-label="锁定选区" onClick={()=>ed.update(n.id,{locked:true})}><Lock/></button>}
+   <i className="sw-sep"/>
    <button title="更多" aria-label="更多选区操作" onClick={e=>more(e.clientX,e.clientY)}><MoreHorizontal/></button>
   </>}
  </div>
 }
 
 export function Crumbs({ed,scope,enter}:{ed:Editor;scope:Layer;enter:(id:string)=>void}){
+ const path=lineage(ed.doc,scope).slice(-3)
  return <div className="sw-path" onPointerDown={e=>e.stopPropagation()}>
  <button onClick={()=>enter('')}>{ed.doc.title}</button>
- {lineage(ed.doc,scope).slice(-3).map(n=><span key={n.id}><ChevronRight/><button onClick={()=>enter(n.id)}>{n.name}</button></span>)}
+ {path.map((n,i)=><span key={n.id}><ChevronRight/><button data-current={i===path.length-1||undefined} onClick={()=>enter(n.id)}>{n.name}</button></span>)}
  </div>
 }
 

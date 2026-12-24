@@ -146,9 +146,10 @@ function Surface({n,children,paused,editing,sketch,assets,covered,mark,clipPath}
  '--ls-orb':Math.min(n.w,n.h)+'px','--ls-r':n.radius+'px','--ls-bg':n.fill,'--ls-ink':n.ink,'--ls-font':n.font+'px','--ls-weight':n.weight,'--ls-align':n.align} as CSSProperties
  const hoverAction=!editing&&(sky?.enabled&&sky.trigger==='hover'||glow?.enabled&&glow.trigger==='hover'||beam?.enabled)
  const ghost=n.fill==='transparent'||n.fill===''
- const solid=n.kind==='button'&&!ghost&&n.fill!=='#ffffff'&&n.fill!=='white'
+ const filledButton=n.kind==='button'&&!ghost&&n.fill!=='#ffffff'&&n.fill!=='white'
+ const softFill=filledButton&&/^#[0-9a-f]{6}$/i.test(n.fill)&&(parseInt(n.fill.slice(1,3),16)*.299+parseInt(n.fill.slice(3,5),16)*.587+parseInt(n.fill.slice(5,7),16)*.114)>=210
  return <div className="ls-layer" tabIndex={hoverAction?0:undefined} aria-label={hoverAction?n.name:undefined} style={style} data-layer={n.id} data-kind={n.kind} data-name={n.name}
- data-divider={n.divider||undefined} data-ghost={ghost||undefined} data-solid={solid||undefined}
+ data-divider={n.divider||undefined} data-ghost={ghost||undefined} data-solid={filledButton&&!softFill||undefined} data-tone={softFill?'soft':undefined}
  data-orientation={n.h>n.w?'vertical':'horizontal'} data-density={n.w<260?'narrow':'wide'}
  onPointerEnter={()=>sky?.trigger==='hover'&&setHover(true)}
  onPointerLeave={()=>setHover(false)} onFocus={()=>setHover(true)} onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))setHover(false)}}>{content}{mark!=null&&<i className="ls-note-mark" data-required={n.required||undefined} aria-hidden="true">{mark}</i>}</div>
