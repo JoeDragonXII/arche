@@ -53,7 +53,7 @@ export function motions(n:Layer){
   const event='trigger' in data?(data.trigger==='hover'?'悬停或聚焦时播放':'持续播放')+'，速度 '+data.speed+'×':''
   if('density' in data)output.push('ParticleGlow 边缘粒子，颜色 '+data.color+'，数量 '+data.density+'，扩散 '+data.reach+' px，'+event)
   else if('palette' in data)output.push('AuroraBackground 极光背景，'+paletteLabels[data.palette]+'配色，强度 '+data.intensity+'，'+(data.stars?'显示':'隐藏')+'星点，'+event)
-  else output.push('BeamCard 指针追光，颜色 '+data.color+'，半径 '+data.radius+' px，光晕跟随鼠标')
+  else output.push('BeamCard 指针追光，颜色 '+data.color+'，半径 '+data.radius+' px'+(data.intensity!=null?'，强度 '+data.intensity:'')+'，光晕跟随鼠标')
  }
  return output
 }

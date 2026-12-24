@@ -124,14 +124,19 @@ const Content=memo(Widget)
 
 const opaque=new Set(['MapCard','PhotoMap','PhotoCompare','MetricCard','ActivityHeatmap','QuantumProgress'])
 const primitive=new Set(['frame','text','button','input','media','list'])
-function Surface({n,children,paused,editing,sketch,assets,covered,mark,clipPath}:RenderOptions&{n:Layer;children:ReactNode;covered:boolean;mark?:number;clipPath?:string}){
+function isDarkHex(color:string){
+ if(!/^#[0-9a-f]{6}$/i.test(color))return false
+ return parseInt(color.slice(1,3),16)*.299+parseInt(color.slice(3,5),16)*.587+parseInt(color.slice(5,7),16)*.114<148
+}
+function Surface({n,children,paused,editing,sketch,assets,covered,mark,clipPath,boardDark}:RenderOptions&{n:Layer;children:ReactNode;covered:boolean;mark?:number;clipPath?:string;boardDark:boolean}){
  const {ParticleGlow:glow,BeamCard:beam,AuroraBackground:sky}=n.effects
  const [hover,setHover]=useState(false)
  const widget=!primitive.has(n.kind)
+ const fxMode:'light'|'dark'=widget?n.mode:n.fill==='transparent'||n.fill===''?(boardDark?'dark':'light'):isDarkHex(n.fill)?'dark':'light'
  const fxTags=sketch?effectNames.filter(k=>n.effects[k]?.enabled).map(k=>titleOf(k)):[]
  const inside=<div className="ls-inside" style={{overflow:n.clip?'hidden':'visible'}}>
    {!sketch&&sky?.enabled&&<div aria-hidden="true" className="ls-sky" data-overlay={covered||opaque.has(n.kind)} data-trigger={sky.trigger}>
-    <AuroraBackground {...sky} mode={n.mode} paused={paused||sky.trigger==='hover'&&!hover}/>
+    <AuroraBackground {...sky} mode={fxMode} paused={paused||sky.trigger==='hover'&&!hover}/>
    </div>}
    {n.kind!=='frame'&&(!sketch||!widget)&&<div className="ls-leaf" aria-hidden={editing||undefined} inert={editing||undefined}>
     <Content n={n} paused={paused} assets={assets} key={(n.props.active??'')+'-'+(n.props.privacy??'')}/>
@@ -141,8 +146,8 @@ function Surface({n,children,paused,editing,sketch,assets,covered,mark,clipPath}
    {fxTags.length>0&&<div className="ls-fx-badge" aria-hidden="true">✦ {fxTags.join(' · ')}</div>}
    {!sketch&&n.border>0&&<div className="ls-outline" style={{border:n.border+'px solid '+n.stroke}}/>}
  </div>
- const middle=!sketch&&beam?.enabled?<BeamCard className="ls-beam" mode={n.mode} radius={beam.radius} color={beam.color}>{inside}</BeamCard>:inside
- const content=!sketch&&glow?.enabled?<ParticleGlow className="ls-glow" {...glow} trigger={glow.trigger==='hover'&&hover?'always':glow.trigger} mode={n.mode} paused={paused}>{middle}</ParticleGlow>:middle
+ const middle=!sketch&&beam?.enabled?<BeamCard className="ls-beam" mode={fxMode} radius={beam.radius} color={beam.color} intensity={beam.intensity}>{inside}</BeamCard>:inside
+ const content=!sketch&&glow?.enabled?<ParticleGlow className="ls-glow" {...glow} trigger={glow.trigger==='hover'&&hover?'always':glow.trigger} mode={fxMode} paused={paused}>{middle}</ParticleGlow>:middle
  const style={clipPath,left:n.x,top:n.y,width:n.w,height:n.h,opacity:n.opacity,borderRadius:n.radius,
  '--ls-orb':Math.min(n.w,n.h)+'px','--ls-r':n.radius+'px','--ls-bg':n.fill,'--ls-ink':n.ink,'--ls-font':n.font+'px','--ls-weight':n.weight,'--ls-align':n.align} as CSSProperties
  const hoverAction=!editing&&(sky?.enabled&&sky.trigger==='hover'||glow?.enabled&&glow.trigger==='hover'||beam?.enabled)
@@ -173,8 +178,9 @@ export function Scene({doc,paused,editing,sketch,showMarks}:{doc:Board;paused?:b
   }
   walk(null)
  }
+ const boardDark=isDarkHex(doc.background)
  function surface(n:Layer,content:ReactNode,clipPath?:string){
-  return <Surface key={n.id} clipPath={clipPath} n={n} mark={marks.get(n.id)} covered={!!n.effects.AuroraBackground?.enabled&&!!byParent.get(n.id)?.some(c=>c.x<=0&&c.y<=0&&c.x+c.w>=n.w&&c.y+c.h>=n.h&&(opaque.has(c.kind)||c.fill!=='transparent'))} paused={paused} assets={doc.assets} editing={editing} sketch={sketch}>{content}</Surface>
+  return <Surface key={n.id} clipPath={clipPath} n={n} mark={marks.get(n.id)} boardDark={boardDark} covered={!!n.effects.AuroraBackground?.enabled&&!!byParent.get(n.id)?.some(c=>c.x<=0&&c.y<=0&&c.x+c.w>=n.w&&c.y+c.h>=n.h&&(opaque.has(c.kind)||c.fill!=='transparent'))} paused={paused} assets={doc.assets} editing={editing} sketch={sketch}>{content}</Surface>
  }
  // Bound DOM depth even when an imported chain uses all 500 layers.
  // Keep the document untouched and paint deeper descendants in tree order.

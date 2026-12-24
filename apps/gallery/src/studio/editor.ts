@@ -649,8 +649,14 @@ export function useEditor(initial:{doc:DesignDocument;id:string;warning?:string}
    if(fit)n.radius=parent.radius
   }
   if(kind==='text'&&dark(parent?.fill==='transparent'?d.background:parent?.fill??d.background))n.ink='#ffffff'
-  if(isEffect(item)){n.name=titleOf(item);n.effects={[item]:{...effectDefaults[item]}};n.border=0
-    n.mode='dark';n.fill=item==='ParticleGlow'?'#292031':'#211b46'
+  if(isEffect(item)){
+   const isDarkBoard=dark(parent?.fill==='transparent'?d.background:parent?.fill??d.background)
+   n.name=titleOf(item)
+   n.effects={[item]:{...effectDefaults[item]}}
+   n.mode=isDarkBoard?'dark':'light'
+   n.fill=isDarkBoard?'#17192b':'#ffffff'
+   n.border=item==='AuroraBackground'?0:1
+   n.stroke=isDarkBoard?'#2d3250':'#d7dcf0'
   }
   return place(n.id,[n])
  }

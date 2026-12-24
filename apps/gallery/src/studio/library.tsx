@@ -79,16 +79,26 @@ const icons: Record<string, typeof Frame> = {
 export const iconOf = (kind: Kind) => icons[kind] ?? SquareMousePointer;
 const byName = new Map(catalog.components.map((c) => [c.name, c]));
 
-const effectGroups: { name: string; items: Asset[] }[] = [
-  { name: "粒子类", items: ["ParticleGlow", "QuantumProgress", "StatusOrb"] },
-  { name: "光效类", items: ["AuroraBackground", "BeamCard"] },
-  {
-    name: "地图与影像",
-    items: ["MapCard", "PhotoMap", "PhotoStack", "PhotoCompare"],
-  },
-  { name: "数据图表", items: ["MetricCard", "ActivityHeatmap"] },
+const effectGroups: { name: string; items: EffectName[] }[] = [
+  { name: "边框与光效", items: ["BeamCard"] },
+  { name: "背景与氛围", items: ["AuroraBackground", "ParticleGlow"] },
 ];
-const dynamicSet = new Set<Asset>(effectGroups.flatMap((g) => g.items));
+const effectTriggerLabel: Record<EffectName, string> = {
+  BeamCard: "悬停",
+  AuroraBackground: "常驻",
+  ParticleGlow: "常驻",
+};
+const specializedWidgets: Asset[] = [
+  "StatusOrb",
+  "QuantumProgress",
+  "MetricCard",
+  "ActivityHeatmap",
+  "MapCard",
+  "PhotoMap",
+  "PhotoStack",
+  "PhotoCompare",
+];
+const specializedSet = new Set<Asset>(specializedWidgets);
 
 const displayNames: Partial<Record<Asset, string>> = {
   toolbar: "工具栏",
@@ -116,7 +126,13 @@ const leftGroups: { name: string; items: Asset[] }[] = [
   { name: "反馈", items: ["confirm", "drawer", "toast"] },
   {
     name: "交互控件",
-    items: items.filter((n) => !isEffect(n) && !dynamicSet.has(n)),
+    items: items.filter((n) => !isEffect(n) && !specializedSet.has(n)),
+  },
+  { name: "视觉状态", items: ["StatusOrb", "QuantumProgress"] },
+  { name: "数据图表", items: ["MetricCard", "ActivityHeatmap"] },
+  {
+    name: "地图与影像",
+    items: ["MapCard", "PhotoMap", "PhotoStack", "PhotoCompare"],
   },
   {
     name: "页面模板",
@@ -168,103 +184,89 @@ const VisualThumbnail = memo(function VisualThumbnail({
   item,
   active,
 }: {
-  item: Asset;
+  item: EffectName;
   active: boolean;
 }) {
   const doc = useMemo(() => {
     const d = blank();
-    if (isEffect(item)) {
-      d.width = 320;
-      d.height = 202;
-      const color = item === "ParticleGlow" ? "#292031" : "#211b46";
-      const n = layer("frame", {
-        radius: 18,
+    d.width = 320;
+    d.height = 202;
+    d.background = "#f3f4fa";
+    const card = layer("frame", {
+      radius: 18,
+      border: item === "AuroraBackground" ? 0 : 1,
+      stroke: item === "ParticleGlow" ? "#ddd6fa" : "#dde1f0",
+      x: item === "AuroraBackground" ? 28 : item === "ParticleGlow" ? 64 : 52,
+      y: item === "AuroraBackground" ? 24 : item === "ParticleGlow" ? 44 : 38,
+      w: item === "AuroraBackground" ? 264 : item === "ParticleGlow" ? 192 : 216,
+      h: item === "AuroraBackground" ? 154 : item === "ParticleGlow" ? 114 : 126,
+      fill: "#ffffff",
+      mode: "light",
+      effects: { [item]: { ...effectDefaults[item] } },
+    });
+    if (item === "BeamCard") {
+      card.effects.BeamCard = {
+        enabled: true,
+        color: "#7c63eb",
+        radius: 165,
+        intensity: 0.92,
+      };
+    } else if (item === "AuroraBackground") {
+      card.clip = true;
+      card.effects.AuroraBackground = {
+        ...effectDefaults.AuroraBackground,
+        palette: "iris",
+        stars: false,
+        intensity: 0.9,
+      };
+    } else if (item === "ParticleGlow") {
+      card.effects.ParticleGlow = {
+        ...effectDefaults.ParticleGlow,
+        color: "#7c63eb",
+        reach: 24,
+        density: 86,
+      };
+    }
+    const barFill = item === "AuroraBackground" ? "#ffffff" : "#eceff8";
+    const accentFill = item === "AuroraBackground" ? "#7c63eb" : "#dcd4ff";
+    const padX = Math.round(card.w * 0.12);
+    const topY = Math.round(card.h * 0.24);
+    d.layers.push(
+      card,
+      layer("frame", {
+        parent: card.id,
+        x: padX,
+        y: topY,
+        w: 36,
+        h: 10,
+        radius: 99,
         border: 0,
-        x: 82,
-        y: 44,
-        w: 156,
-        h: 114,
-        fill: color,
-        effects: { [item]: effectDefaults[item] },
-      });
-      if (item === "AuroraBackground")
-        Object.assign(n, { x: 0, y: 0, w: d.width, h: d.height, radius: 0 });
-      if (item === "BeamCard") {
-        n.effects.BeamCard = { enabled: true, color: "#947aff", radius: 145 };
-        d.layers.push(
-          layer("text", {
-            parent: n.id,
-            name: "流光",
-            w: n.w,
-            h: n.h,
-            text: "✧",
-            font: 42,
-            weight: 600,
-            ink: "#eee8ff",
-            align: "center",
-          }),
-        );
-      }
-      if (item === "ParticleGlow") {
-        n.clip = true;
-        n.effects.ParticleGlow = {
-          ...effectDefaults.ParticleGlow,
-          reach: 28,
-          density: 96,
-        };
-        d.layers.push(
-          layer("text", {
-            parent: n.id,
-            w: n.w,
-            h: n.h,
-            text: "✦",
-            font: 42,
-            weight: 600,
-            ink: "#ffe6c8",
-            align: "center",
-          }),
-        );
-      }
-      d.background = "#121323";
-      d.layers.push(n);
-      return d;
-    }
-    const n = layer(item as Kind);
-    if (
-      [
-        "PhotoStack",
-        "ActivityHeatmap",
-        "MetricCard",
-        "PhotoCompare",
-        "MapCard",
-        "PhotoMap",
-      ].includes(item)
-    ) {
-      d.width = n.w + 26;
-      d.height = n.h + 26;
-      if (item === "PhotoCompare") {
-        d.width = n.w;
-        d.height = n.h;
-        n.radius = 0;
-      }
-    } else {
-      d.width = Math.max(n.w + 32, 300);
-      d.height = Math.max(n.h + 24, 188);
-    }
-    if (item === "StatusOrb" || item === "QuantumProgress") {
-      d.background = "#14132a";
-      if (item === "StatusOrb") n.w = n.h = 114;
-    } else {
-      d.background = "#eeeff7";
-    }
-    if (item === "MapCard" || item === "PhotoMap") {
-      n.props.controls = false;
-      n.mode = item === "MapCard" ? "dark" : "light";
-      if (item === "MapCard") d.background = "#121426";
-    }
-    n.x = (d.width - n.w) / 2;
-    n.y = (d.height - n.h) / 2;
-    d.layers = [n];
+        fill: accentFill,
+        opacity: item === "AuroraBackground" ? 0.72 : 1,
+      }),
+      layer("frame", {
+        parent: card.id,
+        x: padX,
+        y: topY + 24,
+        w: Math.round(card.w * 0.62),
+        h: 12,
+        radius: 6,
+        border: 0,
+        fill: barFill,
+        opacity: item === "AuroraBackground" ? 0.78 : 1,
+      }),
+      layer("frame", {
+        parent: card.id,
+        x: padX,
+        y: topY + 46,
+        w: Math.round(card.w * 0.44),
+        h: 9,
+        radius: 5,
+        border: 0,
+        fill: barFill,
+        opacity: item === "AuroraBackground" ? 0.56 : 0.85,
+      }),
+    );
     return d;
   }, [item]);
   return (
@@ -374,7 +376,7 @@ const EffectTile = memo(function EffectTile({
   onFavorite,
   carry,
 }: {
-  item: Asset;
+  item: EffectName;
   starred: boolean;
   applied: boolean;
   paused: boolean;
@@ -384,28 +386,22 @@ const EffectTile = memo(function EffectTile({
 }) {
   const [hot, setHot] = useState(false);
   const label = displayNames[item] ?? assetName(item);
-  const overlay = isEffect(item);
+  const trigger = effectTriggerLabel[item];
   return (
     <div
       className="st-material st-fx-card"
       data-applied={applied}
-      data-overlay={overlay || undefined}
+      data-overlay="true"
     >
       <VisualThumbnail item={item} active={hot && !paused} />
-      {overlay && (
-        <span className="st-overlay-tag" aria-hidden="true">
-          ✦ 叠加
-        </span>
-      )}
+      <span className="st-overlay-tag" aria-hidden="true">
+        {trigger}
+      </span>
       <button
         className="st-item"
         draggable
         data-item={item}
-        title={
-          overlay
-            ? label + " · 拖到任意容器上叠加动效"
-            : label + " · 点击或拖入容器填充"
-        }
+        title={label + " · 点击叠加到选中图层，或拖到任意容器上"}
         aria-label={"添加" + label}
         onMouseEnter={() => setHot(true)}
         onMouseLeave={() => setHot(false)}
@@ -450,14 +446,7 @@ const EffectsCatalogInner = memo(function EffectsCatalogInner({
   return (
     <div className="st-effects-catalog">
       {effectGroups.map((group) => (
-        <section
-          key={group.name}
-          className={
-            group.name === "粒子类" || group.name === "光效类"
-              ? "st-fx-section st-motion-shelf"
-              : "st-fx-section"
-          }
-        >
+        <section key={group.name} className="st-fx-section st-motion-shelf">
           <h3>{group.name}</h3>
           <div className="st-material-grid">
             {group.items.map((item) => (
@@ -465,7 +454,7 @@ const EffectsCatalogInner = memo(function EffectsCatalogInner({
                 key={item}
                 item={item}
                 starred={saved.includes(item)}
-                applied={isEffect(item) && applied.has(item)}
+                applied={applied.has(item)}
                 paused={paused}
                 onAdd={onAdd}
                 onFavorite={onFavorite}

@@ -15,7 +15,7 @@ const enabled=z.boolean()
 const effects=z.strictObject({
  ParticleGlow:z.strictObject({enabled,color:hex,density:number(0,450),reach:number(8,72),speed,trigger}).optional(),
  AuroraBackground:z.strictObject({enabled,palette:z.enum(palettes),intensity:number(0,1),stars:z.boolean(),speed,trigger}).optional(),
- BeamCard:z.strictObject({enabled,color:hex,radius:number(50,600)}).optional()
+ BeamCard:z.strictObject({enabled,color:hex,radius:number(50,600),intensity:number(0,1).optional()}).optional()
 })
 const point=z.strictObject({id:key,label:z.string().max(100),latitude:number(-90,90),longitude:number(-180,180),count:number(1,1000000).int().optional(),image:key.optional(),note:z.string().max(160).optional()})
 const props=z.strictObject({

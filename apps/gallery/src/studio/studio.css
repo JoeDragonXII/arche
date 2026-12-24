@@ -62,11 +62,12 @@
 .st-materials section h3,.st-effects-catalog section h3{margin:0 0 8px}
 .st-materials section:first-child h3{margin-top:10px}
 .st-effects-catalog{padding:0 12px 18px;contain:layout style}
+.st-fx-section+.st-fx-section{margin-top:12px;padding-top:12px;border-top:1px solid #eef0f6}
 .st-fx-section:first-child h3{margin-top:12px}
-.st-fx-card .st-visual-thumb{aspect-ratio:1.58;border-radius:9px;outline:1px solid #27223b12;outline-offset:-1px}
+.st-fx-card .st-visual-thumb{aspect-ratio:1.58;border-radius:9px;outline:1px solid #e4e6f2;outline-offset:-1px}
 .st-fx-card[data-applied=true] .st-thumb{outline:2px solid #9378ff;outline-offset:1px}
 .st-fx-card[data-applied=true] .st-item span{font-weight:600;color:var(--accent)}
-.st-overlay-tag{position:absolute;top:5px;left:5px;z-index:1;pointer-events:none;padding:1px 5px;border-radius:5px;background:#161729cc;backdrop-filter:blur(6px);color:#ddd5ff;font-size:10px;line-height:15px;font-weight:500;letter-spacing:.2px}
+.st-overlay-tag{position:absolute;top:5px;left:5px;z-index:1;pointer-events:none;padding:1px 6px;border-radius:5px;background:#ffffffeb;border:1px solid #e3e5f2;backdrop-filter:blur(6px);color:#5c45d6;font-size:10px;line-height:15px;font-weight:550;letter-spacing:.15px}
 .st-basic>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
 .st-studio .st-basic button{font-size:12px;flex-direction:column;min-width:0;padding:0 0 4px;height:auto;border:0;border-radius:9px;background:transparent;cursor:grab;gap:5px;color:#43465a}
 .st-studio .st-basic button:hover{background:transparent;color:var(--accent)}
@@ -77,8 +78,8 @@
 .st-wire-thumb{background:radial-gradient(circle,#dadde9 .75px,transparent .85px) 0 0/10px 10px,#f8f9fd;outline:1px solid #e6e8f2;outline-offset:-1px}
 .st-material-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 9px}
 
- .st-material:has([data-item=BeamCard]) .ls-beam:after{opacity:1;--lui-x:78%;--lui-y:22%}
- .st-material:has([data-item=BeamCard]) .st-thumb{background:#121323}
+ .st-material:has([data-item=BeamCard]) .ls-beam:before,
+ .st-material:has([data-item=BeamCard]) .ls-beam:after{opacity:var(--lui-beam-alpha,.92);--lui-x:78%;--lui-y:22%}
  .st-material{position:relative;min-width:0;padding-bottom:24px}
 .st-studio .st-material .st-item{position:absolute;inset:0;width:100%;padding:0;align-items:flex-end;cursor:grab;color:#43465a;font-size:12px}
 .st-studio .st-material .st-item:hover:not(:disabled){background:transparent;color:var(--accent)}

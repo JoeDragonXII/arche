@@ -5,7 +5,7 @@
  position:relative;width:100%;height:100%;max-width:none;border-radius:var(--ls-r);overflow:visible;box-shadow:none;border:0;background:transparent
 }
 .ls-layer .ls-glow>.lui-slot,.ls-layer .ls-beam>.lui-content{overflow:visible}
-.ls-layer .ls-beam:after{z-index:2;inset:0}
+.ls-layer .ls-beam:before,.ls-layer .ls-beam:after{z-index:2;inset:0}
 .ls-layer .ls-inside{background:var(--ls-bg);color:var(--ls-ink)}
 .ls-leaf,.ls-sky,.ls-outline{display:block;position:absolute;inset:0;width:100%;height:100%;border-radius:inherit}
 .ls-outline,.ls-sky{pointer-events:none}
@@ -115,7 +115,7 @@
 .ls-page[data-paused=true] *:before,.ls-page[data-paused=true] *{animation-play-state:paused!important}
 .ls-page[data-sketch=true]{background:radial-gradient(circle,#dde1ee 1px,transparent 1.15px) 0 0/24px 24px,#ffffff!important;color:#2b2f44}
 .ls-page[data-sketch=true] :is(.ls-sky,.ls-glow>canvas){opacity:0!important;pointer-events:none}
-.ls-page[data-sketch=true] .ls-beam::after{opacity:0!important}
+.ls-page[data-sketch=true] .ls-beam::before,.ls-page[data-sketch=true] .ls-beam::after{opacity:0!important}
 .ls-page[data-sketch=true] .ls-outline{display:none}
 .ls-page[data-sketch=true] .ls-layer[data-kind=frame]:not([data-divider=true]):not([data-ghost=true]):not([data-variant=metric])>.ls-inside{
  background:#ffffff!important;box-shadow:inset 0 0 0 1.5px #cfd4e6

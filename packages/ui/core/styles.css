@@ -106,24 +106,67 @@
   border-radius: var(--lui-r);
   background: var(--lui-bg);
   border: 1px solid var(--lui-line);
-  box-shadow:var(--lui-shadow);
+  box-shadow: var(--lui-shadow);
 }
+.lui-beam:before,
 .lui-beam:after {
   content: "";
   position: absolute;
   inset: -1px;
   border-radius: inherit;
-  background: radial-gradient(
-    circle var(--lui-radius) at var(--lui-x, 75%) var(--lui-y, 10%),
-    color-mix(in srgb, var(--lui-beam) 31%, transparent),
-    transparent
-  );
   pointer-events: none;
-  opacity: 0.42;
-  transition: opacity var(--lui-hover-time) ease;
+  transition: opacity var(--lui-hover-time) var(--lui-ease);
+}
+.lui-beam:before {
+  padding: 1.5px;
+  background: radial-gradient(
+    circle calc(var(--lui-radius) * 0.94) at var(--lui-x, 76%) var(--lui-y, 20%),
+    color-mix(in srgb, var(--lui-beam) 96%, #3f28a8 4%),
+    color-mix(in srgb, var(--lui-beam) 44%, transparent) 52%,
+    transparent 80%
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  opacity: calc(var(--lui-beam-alpha, 0.78) * 0.56);
+  z-index: 2;
+}
+.lui-beam:after {
+  background: radial-gradient(
+    circle var(--lui-radius) at var(--lui-x, 76%) var(--lui-y, 20%),
+    color-mix(in srgb, var(--lui-beam) 24%, transparent),
+    color-mix(in srgb, var(--lui-beam) 9%, transparent) 48%,
+    transparent 76%
+  );
+  opacity: calc(var(--lui-beam-alpha, 0.78) * 0.42);
+  z-index: 1;
+}
+.lui-beam[data-mode="dark"]:before {
+  background: radial-gradient(
+    circle calc(var(--lui-radius) * 0.95) at var(--lui-x, 76%) var(--lui-y, 20%),
+    color-mix(in srgb, var(--lui-beam) 82%, #ffffff 18%),
+    color-mix(in srgb, var(--lui-beam) 32%, transparent) 54%,
+    transparent 80%
+  );
+}
+.lui-beam[data-mode="dark"]:after {
+  background: radial-gradient(
+    circle var(--lui-radius) at var(--lui-x, 76%) var(--lui-y, 20%),
+    color-mix(in srgb, var(--lui-beam) 28%, #ffffff 5%),
+    color-mix(in srgb, var(--lui-beam) 10%, transparent) 48%,
+    transparent 76%
+  );
+}
+.lui-beam:is(:hover, :focus-within):before {
+  opacity: var(--lui-beam-alpha, 0.78);
 }
 .lui-beam:is(:hover, :focus-within):after {
-  opacity: 1;
+  opacity: var(--lui-beam-alpha, 0.78);
 }
 .lui-beam > .lui-content {
   border-radius: inherit;
@@ -230,6 +273,7 @@
 @media (prefers-reduced-motion: reduce) {
   .lui-segments:before,
   .lui-dock > :is(button, a) > span,
+  .lui-beam:before,
   .lui-beam:after {
     transition: none;
   }
