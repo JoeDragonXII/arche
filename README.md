@@ -4,7 +4,7 @@
 
 ## 设计工作台 V0.4
 
-双击 [Arche.html](output/Arche.html) 即可离线编辑。也可以双击 [启动设计工作台.cmd](启动设计工作台.cmd) 打开[本地工作台](http://127.0.0.1:5186/#studio)。
+首次克隆后，在仓库根目录执行 `pnpm install --frozen-lockfile` 和 `pnpm demo`，再双击生成的 `output/Arche.html` 即可离线编辑。也可以双击 [启动设计工作台.cmd](启动设计工作台.cmd) 打开[本地工作台](http://127.0.0.1:5186/#studio)。
 
 - 左上角 ＋ 新建项目。左栏「页面」旁的 ＋ 将空白页或模板加入当前项目。双击页面改名，拖动排序，右键复制或删除。
 - 默认用「简笔」搭布局。按 F 后按住 Shift 拖出正方形，按 / 搜索组件。点击左栏整页模板会另建项目，拖入画板则作为组合插入。
@@ -45,7 +45,7 @@
 
 ## 协作
 
-GitHub 私有仓库 [JoeDragonXII/arche](https://github.com/JoeDragonXII/arche)。两个开发分支分别提交 PR 到 `main`。底层依赖继续使用 `@long/ui`。
+GitHub 公开仓库 [JoeDragonXII/arche](https://github.com/JoeDragonXII/arche)。两个开发分支分别提交 PR 到 `main`。底层依赖继续使用 `@long/ui`。
 
 用 `git worktree list` 查看 main、codex/dev 与 gemini/dev 的目录分工。详见 [协作约定](AGENTS.md)。协作前快照为 `baseline/studio-0.2.0`。浏览器草稿和离线生成物不在 Git 中，重要设计请单独导出 JSON。
 
@@ -116,3 +116,7 @@ pnpm collect photo-rail "照片导航条" "本地设计稿" "当前图片始终�
 - `pnpm release` 根据 packages/ui/package.json 的版本及 docs/changes 的同名记录创建本地压缩包和校验文件。禁止覆盖旧包。仅在本地发版。
 
 测试截图在 output/playwright。维护流程见 [AGENTS.md](AGENTS.md) 和 [设计约定](docs/design.md)。
+
+## 开源许可
+
+太初的自有代码采用 [MIT 许可证](LICENSE)。第三方代码和地图数据的来源与许可见 [组件库声明](packages/ui/NOTICES.md)。
