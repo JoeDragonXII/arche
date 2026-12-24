@@ -178,17 +178,16 @@ export function Scene({doc,paused,editing,sketch,showMarks}:{doc:Board;paused?:b
   }
   walk(null)
  }
- const initialDark=isDarkHex(doc.background)
- const inherit=(n:Layer,dark:boolean)=>n.fill==='transparent'?dark:isDarkHex(n.fill)
- function surface(n:Layer,content:ReactNode,boardDark:boolean,clipPath?:string){
+ const boardDark=isDarkHex(doc.background)
+ function surface(n:Layer,content:ReactNode,clipPath?:string){
   return <Surface key={n.id} clipPath={clipPath} n={n} mark={marks.get(n.id)} boardDark={boardDark} covered={!!n.effects.AuroraBackground?.enabled&&!!byParent.get(n.id)?.some(c=>c.x<=0&&c.y<=0&&c.x+c.w>=n.w&&c.y+c.h>=n.h&&(opaque.has(c.kind)||c.fill!=='transparent'))} paused={paused} assets={doc.assets} editing={editing} sketch={sketch}>{content}</Surface>
  }
  // Bound DOM depth even when an imported chain uses all 500 layers.
  // Keep the document untouched and paint deeper descendants in tree order.
- function flattened(parent:string,boardDark:boolean){
+ function flattened(parent:string){
   const result:ReactNode[]=[]
   type Crop={left:number;right:number;top:number;bottom:number}
-  function visit(id:string,ox:number,oy:number,alpha:number,dark:boolean,crop?:Crop){
+  function visit(id:string,ox:number,oy:number,alpha:number,crop?:Crop){
    for(const node of byParent.get(id)??[]){
     const x=ox+node.x,y=oy+node.y,opacity=alpha*node.opacity
     const left=Math.max(crop?.left??-Infinity,x)
@@ -196,16 +195,16 @@ export function Scene({doc,paused,editing,sketch,showMarks}:{doc:Board;paused?:b
     const right=Math.min(crop?.right??Infinity,x+node.w)
     const bottom=Math.min(crop?.bottom??Infinity,y+node.h)
     const inset=crop?'inset('+[top-y,x+node.w-right,y+node.h-bottom,left-x].join('px ')+'px)':undefined
-    result.push(surface({...node,x,y,opacity},null,dark,inset))
-    visit(node.id,x,y,opacity,inherit(node,dark),node.clip?{left,top,right,bottom}:crop)
+    result.push(surface({...node,x,y,opacity},null,inset))
+    visit(node.id,x,y,opacity,node.clip?{left,top,right,bottom}:crop)
    }
   }
-  visit(parent,0,0,1,boardDark)
+  visit(parent,0,0,1)
   return result
  }
- function children(parent:string|null,depth=0,dark=initialDark):ReactNode{
-  if(depth===24&&parent)return flattened(parent,dark)
-  return byParent.get(parent)?.map(n=>surface(n,children(n.id,depth+1,inherit(n,dark)),dark))
+ function children(parent:string|null,depth=0):ReactNode{
+  if(depth===24&&parent)return flattened(parent)
+  return byParent.get(parent)?.map(n=>surface(n,children(n.id,depth+1)))
  }
  return <div className="ls-page" data-editing={!!editing} data-sketch={!!sketch} data-paused={!!paused} style={{width:doc.width,height:doc.height,backgroundColor:doc.background}}>{children(null)}</div>
 }

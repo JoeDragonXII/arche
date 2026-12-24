@@ -648,10 +648,9 @@ export function useEditor(initial:{doc:DesignDocument;id:string;warning?:string}
    n.y=round(clamp((point?point.y-origin.y:origin.h/2)-n.h/2,0,Math.max(0,origin.h-n.h)))
    if(fit)n.radius=parent.radius
   }
-  const backdrop=()=>parent?lineage(d,parent).reverse().find(l=>l.fill!=='transparent')?.fill??d.background:d.background
-  if(kind==='text'&&dark(backdrop()))n.ink='#ffffff'
+  if(kind==='text'&&dark(parent?.fill==='transparent'?d.background:parent?.fill??d.background))n.ink='#ffffff'
   if(isEffect(item)){
-   const isDarkBoard=dark(backdrop())
+   const isDarkBoard=dark(parent?.fill==='transparent'?d.background:parent?.fill??d.background)
    n.name=titleOf(item)
    n.effects={[item]:{...effectDefaults[item]}}
    n.mode=isDarkBoard?'dark':'light'
