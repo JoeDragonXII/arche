@@ -19,14 +19,26 @@ export const Thumbnail=memo(({board}:{board:Board})=>
   })}
  </svg>)
 
-// Keep off-screen pages accessible without mounting thousands of SVG nodes.
+// Share one observer across off-screen thumbnails instead of creating one per page.
+const thumbCallbacks=new WeakMap<Element,(shown:boolean)=>void>()
+let thumbObserver:IntersectionObserver|null=null
+function getThumbObserver(){
+ if(!thumbObserver){
+  thumbObserver=new IntersectionObserver(entries=>{
+   for(const entry of entries)thumbCallbacks.get(entry.target)?.(entry.isIntersecting)
+  },{rootMargin:'80px'})
+ }
+ return thumbObserver
+}
 const ListThumbnail=memo(({board}:{board:Board})=>{
  const ref=useRef<HTMLSpanElement>(null)
  const [shown,set]=useState(false)
  useEffect(()=>{
-  const observer=new IntersectionObserver(([entry])=>set(entry.isIntersecting),{rootMargin:'80px'})
-  observer.observe(ref.current!)
-  return ()=>observer.disconnect()
+  const el=ref.current!
+  const observer=getThumbObserver()
+  thumbCallbacks.set(el,set)
+  observer.observe(el)
+  return ()=>{thumbCallbacks.delete(el);observer.unobserve(el)}
  },[])
  return <span ref={ref} style={{display:'flex',flex:'none'}}>{shown?<Thumbnail board={board}/>:<svg className="ap-thumb" aria-hidden/>}</span>
 })

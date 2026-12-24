@@ -2,7 +2,7 @@ import {describeLinks} from './interactions'
 import type {DesignDocument} from './document'
 import {iconNames,iconLabels} from './names'
 import {titleOf} from './catalog'
-import {children,absolute,round,layerIndex} from './tree'
+import {absolute,round,layerIndex,visibleChildren} from './tree'
 import {vertical} from './flow'
 import type {Layer,Board,Rect} from './schema'
 import {effectNames,states,badgeStates} from './names'
@@ -80,7 +80,7 @@ export function parameters(n:Layer,doc?:Board){
  return info.join('，')
 }
 function relationships(doc:Board,parent:string|null){
- const all=children(doc,parent).filter(n=>!n.hidden)
+ const all=visibleChildren(doc,parent)
  const frames=all.filter(n=>n.kind==='frame')
  const nodes=frames.length>1?frames:all
  if(nodes.length<2)return ''
@@ -94,7 +94,16 @@ function relationships(doc:Board,parent:string|null){
   const even=Math.max(...gaps)-Math.min(...gaps)<2
   return list+(row?'从左至右并排，顶部对齐':'从上至下排列，左侧对齐')+(same?'，'+(Math.abs(nodes[0].w-nodes[0].h)<2?'等大正方形':'大小相同'):'')+(even?'，间距约 '+round(gaps[0])+' px':'')+'。'
  }
- const overlaps=all.some((a,i)=>all.slice(i+1).some(b=>a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y))
+ const byX=all.slice().sort((a,b)=>a.x-b.x)
+ let overlaps=false
+ for(let i=0;i<byX.length&&!overlaps;i++){
+  const a=byX[i],aRight=a.x+a.w,aBottom=a.y+a.h
+  for(let j=i+1;j<byX.length;j++){
+   const b=byX[j]
+   if(b.x>=aRight)break
+   if(a.y<b.y+b.h&&aBottom>b.y){overlaps=true;break}
+  }
+ }
  return overlaps?'此处存在叠放，保持图层前后关系，后列出的图层在上。':''
 }
 export function concise(doc:Board,sketch=false){
@@ -113,8 +122,7 @@ export function concise(doc:Board,sketch=false){
  if(must.length)lines.push('','必须保留',...must.map(n=>'- '+label(n)+(n.note?' · '+n.note:'（含动效）')))
  if(nodes.length)lines.push('',sketch?'页面结构（按层级缩进）':'从下到上排列，坐标相对父层')
  function walk(parent:string|null,depth:number){
-  for(const n of children(doc,parent)){
-   if(n.hidden)continue
+  for(const n of visibleChildren(doc,parent)){
    const details:string[]=[]
    if(n.flow)details.push(flowText(n,doc))
    if(['FloatingDock','ShortcutBar','SegmentedControl'].includes(n.kind)&&n.props.vertical==null)details.push('随宽高自动切换横竖')
@@ -163,8 +171,7 @@ export function prompt(doc:Board,embedded=false){
  if(must.length)lines.push('',section+'必须保留',...must.map(n=>'- '+label(n)+' · '+(n.note||'保留该层的内容、外观和启用的动效。')))
  lines.push('',section+'内容与效果','坐标相对父容器左上角。各层同级顺序从下往上。')
  function describe(parent:string|null,depth:number){
-  for(const n of children(doc,parent)){
-   if(n.hidden)continue
+  for(const n of visibleChildren(doc,parent)){
    const indent='  '.repeat(depth)
    const base=['frame','text','button','input','media','list'].includes(n.kind)
    const parts=[label(n)+'（'+titleOf(n.kind)+(base?'':' '+n.kind)+'）',dimensions(n),'位置 '+place(n)]
@@ -192,8 +199,8 @@ export function sharedRegions(design:DesignDocument){
  for(const {board} of design.pages){
   const title=board.title.trim()||'未命名页面'
   const seen=new Set<string>()
-  for(const n of children(board,null)){
-   if(n.hidden||n.kind!=='frame')continue
+  for(const n of visibleChildren(board,null)){
+   if(n.kind!=='frame')continue
    const name=n.name.trim()
    if(!name||generic.test(name)||seen.has(name))continue
    seen.add(name)

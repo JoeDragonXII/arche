@@ -1,6 +1,6 @@
 import type {DesignDocument} from './document'
 import type {Board} from './schema'
-import {visible} from './description'
+import {layerIndex} from './tree'
 import {validLinks} from './interactions'
 
 export interface HandoffSummary {
@@ -22,14 +22,12 @@ export function summarizeHandoff(doc:Board|DesignDocument):HandoffSummary{
  const unnamed:string[]=[]
  const empty:string[]=[]
  for(const [i,{board}] of pages.entries()){
-  const nodes=visible(board)
-  layerCount+=nodes.length
-  for(const n of nodes){
-   if(n.required)requiredCount++
-   if(n.note.trim())noteCount++
-  }
+  const idx=layerIndex(board)
+  layerCount+=idx.visible.size
+  requiredCount+=idx.required
+  noteCount+=idx.noteCount
   if(!board.title.trim())unnamed.push('第 '+(i+1)+' 页')
-  if(!nodes.length)empty.push(board.title.trim()||'第 '+(i+1)+' 页')
+  if(!idx.visible.size)empty.push(board.title.trim()||'第 '+(i+1)+' 页')
  }
  const packageFiles=[
   'TASK.md',

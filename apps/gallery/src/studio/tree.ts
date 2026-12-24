@@ -1,7 +1,9 @@
 import {type Board,type Layer,type Rect,type XY} from './schema'
 import {layer,minimum,uid} from './catalog'
-export const find=(doc:Board,id?:string|null)=>doc.layers.find(n=>n.id===id)
-export const children=(doc:Board,parent:string|null)=>doc.layers.filter(n=>n.parent===parent)
+const emptyLayers:readonly Layer[]=[]
+export const find=(doc:Board,id?:string|null)=>id?layerIndex(doc).all.get(id):undefined
+export const children=(doc:Board,parent:string|null)=>(layerIndex(doc).byParent.get(parent)??emptyLayers).slice()
+export const visibleChildren=(doc:Board,parent:string|null)=>layerIndex(doc).visibleByParent.get(parent)??emptyLayers
 export const clamp=(value:number,min:number,max:number)=>Math.min(max,Math.max(value,min))
 export const round=(n:number)=>Math.round(n*10)/10
 export const rect=(r:Rect):Rect=>({x:round(r.x),y:round(r.y),w:round(r.w),h:round(r.h)})
@@ -175,30 +177,44 @@ export function align(doc:Board,ids:string[],action:Alignment){
 }
 
 // Editor updates replace layer arrays. Weak keys keep old history collectible.
-type LayerIndex={all:Map<string,Layer>;visible:Map<string,Layer>;notes:number}
+type LayerIndex={
+ all:Map<string,Layer>
+ visible:Map<string,Layer>
+ byParent:Map<string|null,Layer[]>
+ visibleByParent:Map<string|null,Layer[]>
+ notes:number
+ required:number
+ noteCount:number
+}
 const indexes=new WeakMap<Layer[],LayerIndex>()
 export function layerIndex(board:Board){
  const cached=indexes.get(board.layers)
  if(cached)return cached
  const all=new Map<string,Layer>(),visible=new Map<string,Layer>()
- const groups=new Map<string|null,Layer[]>()
+ const byParent=new Map<string|null,Layer[]>(),visibleByParent=new Map<string|null,Layer[]>()
  for(const n of board.layers){
   all.set(n.id,n)
+  const list=byParent.get(n.parent)
+  if(list)list.push(n)
+  else byParent.set(n.parent,[n])
   if(n.hidden)continue
-  const group=groups.get(n.parent)
-  if(group)group.push(n)
-  else groups.set(n.parent,[n])
+  const vlist=visibleByParent.get(n.parent)
+  if(vlist)vlist.push(n)
+  else visibleByParent.set(n.parent,[n])
  }
- let notes=0
+ let notes=0,required=0,noteCount=0
  function visit(parent:string|null){
-  for(const n of groups.get(parent)??[]){
+  for(const n of visibleByParent.get(parent)??emptyLayers){
    visible.set(n.id,n)
-   if(n.required||n.note.trim())notes++
+   const hasNote=n.note.trim().length>0
+   if(n.required)required++
+   if(hasNote)noteCount++
+   if(n.required||hasNote)notes++
    visit(n.id)
   }
  }
  visit(null)
- const index={all,visible,notes}
+ const index={all,visible,byParent,visibleByParent,notes,required,noteCount}
  indexes.set(board.layers,index)
  return index
 }

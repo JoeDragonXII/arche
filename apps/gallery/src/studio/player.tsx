@@ -3,6 +3,7 @@ import {X} from 'lucide-react'
 import type {Board} from './schema'
 import {Scene} from './scene'
 import {actions,local,present,type Feedback,type Link} from './interactions'
+import {layerIndex} from './tree'
 
 type Playback={board:Board;page:string;links:Link[];paused:boolean;run:(l:Link)=>void}
 
@@ -50,7 +51,7 @@ export function Player({board,page,links,paused,run}:Playback){
   while(id){
    const link=active.find(l=>l.layer===id&&l.trigger===trigger)
    if(link)return link
-   id=board.layers.find(n=>n.id===id)?.parent??undefined
+   id=layerIndex(board).all.get(id)?.parent??undefined
   }
  }
  function click(e:MouseEvent){
