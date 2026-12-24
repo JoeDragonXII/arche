@@ -45,11 +45,12 @@ import {
   layer,
   blank,
   effectDefaults,
+  motionPresets,
   titleOf,
 } from "./catalog";
 import { absolute, children, lineage, isLocked } from "./tree";
 import { dragType } from "./canvas";
-import { type EffectName, type Layer, type Kind } from "./schema";
+import { effectNames, type EffectName, type Layer, type Kind } from "./schema";
 import { Scene } from "./scene";
 import { Wireframe } from "./wireframes";
 import "./palette.css";
@@ -80,13 +81,28 @@ export const iconOf = (kind: Kind) => icons[kind] ?? SquareMousePointer;
 const byName = new Map(catalog.components.map((c) => [c.name, c]));
 
 const effectGroups: { name: string; items: EffectName[] }[] = [
-  { name: "边框与光效", items: ["BeamCard"] },
-  { name: "背景与氛围", items: ["AuroraBackground", "ParticleGlow"] },
+  { name: "交互微动效", items: ["HoverLift", "PressBounce", "ShimmerSweep"] },
+  { name: "边框与光效", items: ["BeamCard", "BorderBeam", "GlowPulse"] },
+  {
+    name: "背景与氛围",
+    items: ["AuroraBackground", "ParticleGlow", "MeshGradient", "DotPulse"],
+  },
+  { name: "入场与状态", items: ["FadeRise", "ScaleReveal", "SkeletonWave"] },
 ];
 const effectTriggerLabel: Record<EffectName, string> = {
+  HoverLift: "悬停",
+  PressBounce: "点击",
+  ShimmerSweep: "悬停",
   BeamCard: "悬停",
+  BorderBeam: "常驻",
+  GlowPulse: "常驻",
   AuroraBackground: "常驻",
   ParticleGlow: "常驻",
+  MeshGradient: "常驻",
+  DotPulse: "常驻",
+  FadeRise: "入场",
+  ScaleReveal: "入场",
+  SkeletonWave: "常驻",
 };
 const specializedWidgets: Asset[] = [
   "StatusOrb",
@@ -192,16 +208,19 @@ const VisualThumbnail = memo(function VisualThumbnail({
     d.width = 320;
     d.height = 202;
     d.background = "#f3f4fa";
+    const fullBg = item === "AuroraBackground" || item === "MeshGradient";
+    const outerGlow = item === "ParticleGlow" || item === "GlowPulse";
+    const compact = item === "PressBounce" || item === "ShimmerSweep";
     const card = layer("frame", {
-      radius: 18,
-      border: item === "AuroraBackground" ? 0 : 1,
-      stroke: item === "ParticleGlow" ? "#ddd6fa" : "#dde1f0",
-      x: item === "AuroraBackground" ? 28 : item === "ParticleGlow" ? 64 : 52,
-      y: item === "AuroraBackground" ? 24 : item === "ParticleGlow" ? 44 : 38,
-      w: item === "AuroraBackground" ? 264 : item === "ParticleGlow" ? 192 : 216,
-      h: item === "AuroraBackground" ? 154 : item === "ParticleGlow" ? 114 : 126,
-      fill: "#ffffff",
-      mode: "light",
+      radius: compact ? 16 : 18,
+      border: fullBg ? 0 : 1,
+      stroke: outerGlow || item === "BorderBeam" ? "#dcd5f8" : "#dde1f0",
+      x: fullBg ? 28 : outerGlow ? 64 : compact ? 60 : 52,
+      y: fullBg ? 24 : outerGlow ? 44 : compact ? 52 : 38,
+      w: fullBg ? 264 : outerGlow ? 192 : compact ? 200 : 216,
+      h: fullBg ? 154 : outerGlow ? 114 : compact ? 98 : 126,
+      fill: item === "ShimmerSweep" ? "#6c52e8" : "#ffffff",
+      mode: item === "ShimmerSweep" ? "dark" : "light",
       effects: { [item]: { ...effectDefaults[item] } },
     });
     if (item === "BeamCard") {
@@ -219,6 +238,13 @@ const VisualThumbnail = memo(function VisualThumbnail({
         stars: false,
         intensity: 0.9,
       };
+    } else if (item === "MeshGradient") {
+      card.clip = true;
+      card.effects.MeshGradient = {
+        ...effectDefaults.MeshGradient,
+        palette: "iris",
+        intensity: 0.9,
+      };
     } else if (item === "ParticleGlow") {
       card.effects.ParticleGlow = {
         ...effectDefaults.ParticleGlow,
@@ -226,52 +252,117 @@ const VisualThumbnail = memo(function VisualThumbnail({
         reach: 24,
         density: 86,
       };
+    } else if (item === "ShimmerSweep") {
+      card.effects.ShimmerSweep = {
+        ...effectDefaults.ShimmerSweep,
+        color: "#ffffff",
+        trigger: "always",
+        speed: 1.15,
+      };
+    } else if (item === "BorderBeam") {
+      card.effects.BorderBeam = {
+        ...effectDefaults.BorderBeam,
+        color: "#7c63eb",
+        width: 4,
+        speed: 1.15,
+      };
+    } else if (item === "GlowPulse") {
+      card.effects.GlowPulse = {
+        ...effectDefaults.GlowPulse,
+        color: "#7c63eb",
+        intensity: 0.95,
+      };
+    } else if (item === "DotPulse") {
+      card.effects.DotPulse = {
+        ...effectDefaults.DotPulse,
+        color: "#7c63eb",
+        density: 16,
+        intensity: 0.78,
+      };
+    } else if (item === "SkeletonWave") {
+      card.clip = true;
+      card.effects.SkeletonWave = {
+        ...effectDefaults.SkeletonWave,
+        color: "#7c63eb",
+        intensity: 0.72,
+      };
     }
-    const barFill = item === "AuroraBackground" ? "#ffffff" : "#eceff8";
-    const accentFill = item === "AuroraBackground" ? "#7c63eb" : "#dcd4ff";
+
+    if (item === "FadeRise" || item === "ScaleReveal" || item === "HoverLift") {
+      const inset = item === "ScaleReveal" ? 12 : 0;
+      d.layers.push(
+        layer("frame", {
+          x: card.x - inset,
+          y: card.y - inset + (item === "FadeRise" ? 16 : item === "HoverLift" ? 10 : 0),
+          w: card.w + inset * 2,
+          h: card.h + inset * 2,
+          radius: card.radius + (inset ? 4 : 0),
+          border: 2,
+          stroke: "#c5baf5",
+          fill: item === "FadeRise" ? "#ece8ff" : "transparent",
+          opacity: 0.65,
+        }),
+      );
+    }
+
+    const darkCard = item === "ShimmerSweep";
+    const barFill = fullBg || darkCard ? "#ffffff" : "#eaeef8";
+    const accentFill = darkCard
+      ? "#ffffff"
+      : fullBg
+        ? "#7c63eb"
+        : item === "PressBounce"
+          ? "#7c63eb"
+          : "#dcd4ff";
     const padX = Math.round(card.w * 0.12);
-    const topY = Math.round(card.h * 0.24);
+    const topY = Math.round(card.h * (compact ? 0.28 : 0.24));
     d.layers.push(
       card,
       layer("frame", {
         parent: card.id,
         x: padX,
         y: topY,
-        w: 36,
-        h: 10,
+        w: compact ? 44 : 36,
+        h: compact ? 12 : 10,
         radius: 99,
         border: 0,
         fill: accentFill,
-        opacity: item === "AuroraBackground" ? 0.72 : 1,
+        opacity: fullBg ? 0.72 : darkCard ? 0.92 : 1,
       }),
       layer("frame", {
         parent: card.id,
         x: padX,
-        y: topY + 24,
+        y: topY + (compact ? 26 : 24),
         w: Math.round(card.w * 0.62),
         h: 12,
         radius: 6,
         border: 0,
         fill: barFill,
-        opacity: item === "AuroraBackground" ? 0.78 : 1,
+        opacity: fullBg ? 0.78 : darkCard ? 0.55 : 1,
       }),
-      layer("frame", {
-        parent: card.id,
-        x: padX,
-        y: topY + 46,
-        w: Math.round(card.w * 0.44),
-        h: 9,
-        radius: 5,
-        border: 0,
-        fill: barFill,
-        opacity: item === "AuroraBackground" ? 0.56 : 0.85,
-      }),
+      ...(!compact
+        ? [
+            layer("frame", {
+              parent: card.id,
+              x: padX,
+              y: topY + 46,
+              w: Math.round(card.w * 0.44),
+              h: 9,
+              radius: 5,
+              border: 0,
+              fill: barFill,
+              opacity: fullBg ? 0.56 : 0.85,
+            }),
+          ]
+        : []),
     );
     return d;
   }, [item]);
   return (
     <div
       className="st-thumb st-visual-thumb"
+      data-fx-thumb={item}
+      data-active={active || undefined}
       inert
       aria-hidden="true"
       style={{ background: doc.background }}
@@ -429,6 +520,7 @@ const EffectsCatalogInner = memo(function EffectsCatalogInner({
   appliedKey,
   paused,
   onAdd,
+  onPreset,
   onFavorite,
   carry,
 }: {
@@ -436,6 +528,7 @@ const EffectsCatalogInner = memo(function EffectsCatalogInner({
   appliedKey: string;
   paused: boolean;
   onAdd: (item: Asset) => void;
+  onPreset: (label: string, effects: readonly EffectName[]) => void;
   onFavorite: (name: string) => void;
   carry: Triggers["carry"];
 }) {
@@ -445,6 +538,26 @@ const EffectsCatalogInner = memo(function EffectsCatalogInner({
   );
   return (
     <div className="st-effects-catalog">
+      <section className="st-fx-section st-fx-presets">
+        <h3>场景预设</h3>
+        <div>
+          {motionPresets.map((preset) => {
+            const active = preset.effects.every((k) => applied.has(k));
+            return (
+              <button
+                key={preset.id}
+                type="button"
+                aria-pressed={active}
+                title={preset.effects.map((k) => titleOf(k)).join(" + ")}
+                onClick={() => onPreset(preset.label, preset.effects)}
+              >
+                <Sparkles />
+                <span>{preset.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      </section>
       {effectGroups.map((group) => (
         <section key={group.name} className="st-fx-section st-motion-shelf">
           <h3>{group.name}</h3>
@@ -480,10 +593,15 @@ export function EffectsCatalog(props: Triggers) {
     },
     [],
   );
+  const stablePreset = useMemo(
+    () => (label: string, effects: readonly EffectName[]) => {
+      edRef.current.applyMotionPreset(label, effects);
+      edRef.current.openSide(null);
+    },
+    [],
+  );
   const stableFav = useMemo(() => (name: string) => favRef.current(name), []);
-  const appliedKey = (
-    ["ParticleGlow", "AuroraBackground", "BeamCard"] as EffectName[]
-  )
+  const appliedKey = effectNames
     .filter((k) => props.ed.selected?.effects[k]?.enabled)
     .join(",");
   return (
@@ -492,6 +610,7 @@ export function EffectsCatalog(props: Triggers) {
       appliedKey={appliedKey}
       paused={props.ed.paused || !!props.ed.dialog}
       onAdd={stableAdd}
+      onPreset={stablePreset}
       onFavorite={stableFav}
       carry={props.carry}
     />
