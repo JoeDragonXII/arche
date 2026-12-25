@@ -2,9 +2,21 @@
 
 太初是前端任务的起点。在画布上搭出布局，写下交互意图，再把页面草稿和说明交给目标项目的 AI 实现。需要时再切到精修视图预览动效。
 
-## 设计工作台 V0.4
+## 下载与使用（Archē v0.1.0）
 
-首次克隆后，在仓库根目录执行 `pnpm install --frozen-lockfile` 和 `pnpm demo`，再双击生成的 `output/Arche.html` 即可离线编辑。也可以双击 [启动设计工作台.cmd](启动设计工作台.cmd) 打开[本地工作台](http://127.0.0.1:5186/#studio)。
+前往 [GitHub Releases · v0.1.0](https://github.com/JoeDragonXII/arche/releases/tag/v0.1.0) 下载对应版本，全部支持本地离线编辑，无需联网或登录：
+
+| 发行文件 | 适用场景 | 使用方式 |
+| --- | --- | --- |
+| `Arche_0.1.0_x64-setup.exe` | Windows 10/11 x64 全离线安装，或需要关联 `.arche` 项目文件 | 运行安装程序，包内已内置 Microsoft Edge WebView2 离线安装器。 |
+| `Arche_0.1.0_portable.zip` | Windows x64 轻量免安装便携版（需系统已装 WebView2） | 完整解压后双击 `Arche.exe`，保留同目录 `WebView2Loader.dll`。 |
+| `Arche.html` | 跨平台单文件网页离线版 | 下载到本机，用现代浏览器直接打开。草稿保存在当前浏览器中，建议用 `Ctrl+S` 导出 JSON 备份。 |
+
+- **校验与安全提示**：Release 附带 `SHA256SUMS.txt` 覆盖上述三个文件。当前 Windows 安装包与应用尚未进行代码签名，若 Windows SmartScreen 提示未知发布者，请先在下载目录用 PowerShell 运行 `Get-FileHash -Algorithm SHA256` 比对校验值后再运行。
+- **桌面版特性**：支持本地 `.arche` 项目文件（`Ctrl+O` 打开、`Ctrl+S` 保存、`Ctrl+Shift+S` 另存为、拖入 `.arche` 或设计 JSON 打开副本），提供原子保存、外部修改冲突提示、关闭前确认、异常退出恢复与单实例启动转发。最近项目与恢复区位于 `%LOCALAPPDATA%\io.github.joedragonxii.arche`，桌面版与网页离线版可通过设计 JSON 互通。
+- **源码运行**：首次克隆后在仓库根目录执行 `pnpm install --frozen-lockfile`。运行 `pnpm demo` 生成独立离线版 `output/Arche.html`；双击 [启动设计工作台.cmd](启动设计工作台.cmd) 打开 [本地工作台](http://127.0.0.1:5186/#studio)，或双击 [启动组件展厅.cmd](启动组件展厅.cmd) / 运行 `pnpm dev` 打开 [本地展厅](http://127.0.0.1:5186/)。
+
+## 设计工作台
 
 - 左上角 ＋ 新建项目。左栏「页面」旁的 ＋ 将空白页或模板加入当前项目。双击页面改名，拖动排序，右键复制或删除。
 - 默认用「简笔」搭布局。按 F 后按住 Shift 拖出正方形，按 / 搜索组件。点击左栏整页模板会另建项目，拖入画板则作为组合插入。
@@ -45,17 +57,17 @@
 - 整个项目的 JSON 在 schema 2 中增加可选的 links。整项目 HTML 支持离线交互，Markdown 包含交互流程。单页导出只保留该页布局和原有组件效果。隐藏图层不进入演示。
 - 删除目标后连线一并移除，可撤销。复制页面时会重映射内部交互，个人组合不携带跨项目连线。
 
-在仓库根目录运行 `pnpm demo` 可重新生成离线版。
+在仓库根目录运行 `pnpm demo` 可重新生成独立网页离线版 `output/Arche.html`。
 
-组件与交互展厅。双击 [启动组件展厅.cmd](启动组件展厅.cmd)，或在项目根目录运行 `pnpm dev` 后打开 [本地展厅](http://127.0.0.1:5186/)。关闭启动窗口可停止服务，已启动时再次双击会打开同一地址。仅监听本机。
+本地服务仅监听本机（`127.0.0.1:5186`），关闭启动窗口可停止服务，已启动时再次双击启动脚本会打开同一地址。
 
-当前使用 Windows、Node 24 和 pnpm 10.34.5。首次安装执行 `pnpm install --frozen-lockfile`。克隆后需要独立示例时再执行 `pnpm setup:examples`。
+当前开发环境使用 Windows、Node 24 和 pnpm 10.34.5。首次安装执行 `pnpm install --frozen-lockfile`，需要独立示例时再执行 `pnpm setup:examples`。
 
 ## 协作
 
-GitHub 公开仓库 [JoeDragonXII/arche](https://github.com/JoeDragonXII/arche)。两个开发分支分别提交 PR 到 `main`。底层依赖继续使用 `@long/ui`。
+GitHub 公开仓库 [JoeDragonXII/arche](https://github.com/JoeDragonXII/arche)。两个开发分支分别提交 PR 到 `main`。内置组件库为保持既有项目兼容，继续沿用历史包名 `@long/ui`（静态导出目录与命令名仍为 `long-ui` / `long-ui-export`）。
 
-用 `git worktree list` 查看 main、codex/dev 与 gemini/dev 的目录分工。详见 [协作约定](AGENTS.md)。协作前快照为 `baseline/studio-0.2.0`。浏览器草稿和离线生成物不在 Git 中，重要设计请单独导出 JSON。
+用 `git worktree list` 查看 main、codex/dev 与 gemini/dev 的目录分工。详见 [协作约定](AGENTS.md)。`v0.1.0` 是 Archē 应用的首个正式版本，早期工作台协作快照为 `baseline/studio-0.2.0`。浏览器草稿和离线生成物不在 Git 中，重要设计请保存为 `.arche` 或单独导出 JSON。
 
 ## 选组件
 
@@ -71,9 +83,9 @@ GitHub 公开仓库 [JoeDragonXII/arche](https://github.com/JoeDragonXII/arche)�
 | UsageCapsule | 传入数值、单位和上限，空值显示破折号，隐私模式隐藏数字和比例。 |
 | StatusBadge | 默认中性状态无指示点，已知状态提供文字和颜色。 |
 
-## 本地安装、升级、回退
+## 复用内置组件库（`@long/ui` 兼容包）
 
-在**仓库根目录**执行。目标须为已有 package.json 的独立 pnpm 项目，命令会安装依赖，刷新包清单与锁文件。以下两条命令只操作仓库内的示例。
+以下说明面向单独复用 Archē 内置组件包的独立前端项目（沿用历史包名 `@long/ui`）。在**仓库根目录**执行，目标须为已有 `package.json` 的独立 pnpm 项目，命令会安装依赖并刷新包清单与锁文件。以下两条命令只操作仓库内的示例。
 
 ```powershell
 pnpm use-ui examples/react 0.1.1
@@ -117,11 +129,14 @@ pnpm collect photo-rail "照片导航条" "本地设计稿" "当前图片始终�
 
 ## 开发与验收
 
-- `pnpm build:ui` 编译双入口、拼接样式并生成 catalog.json。修改包代码后重跑。
-- `pnpm build` 进行类型检查并生成 apps/gallery/dist。
-- `pnpm test` 在 Chromium 中检查展厅、示例、复制的 TSX 和移动布局。缺少浏览器时先执行 `pnpm exec playwright install chromium`。
+- `pnpm build:ui` 编译双入口、拼接样式并生成 `catalog.json`。修改组件包代码后重跑。
+- `pnpm build` 进行类型检查并生成 `apps/gallery/dist`。
+- `pnpm demo` 生成单文件离线版 `output/Arche.html`。
+- `pnpm test:studio` 运行工作台布局、交互、导出与任务包全套自动化回归检查。
+- `pnpm test` 在 Chromium 中检查展厅、示例、复制的 TSX、移动布局与工作台回归。缺少浏览器时先执行 `pnpm exec playwright install chromium`。
+- `pnpm build:desktop` 与 `pnpm desktop` 构建 Tauri Windows 桌面前端与 NSIS 全离线安装包（需本机 Rust 工具链）；`node scripts/desktop-portable.mjs` 生成轻量便携包与校验清单；`pnpm test:desktop` 运行桌面端 Rust 单测与 WebView2 端到端冒烟验证。
 - `pnpm test:versions` 在两个独立示例中切换 0.1.0、0.1.1、0.1.0，最后恢复当前发行版本。测试会改动示例的本地安装和静态导出。
-- `pnpm release` 根据 packages/ui/package.json 的版本及 docs/changes 的同名记录创建本地压缩包和校验文件。禁止覆盖旧包。仅在本地发版。
+- `pnpm release` 根据 `packages/ui/package.json` 的版本及 `docs/changes` 的同名记录创建本地组件包压缩包和校验文件。禁止覆盖旧包。仅在本地发版。
 
 测试截图在 output/playwright。维护流程见 [AGENTS.md](AGENTS.md) 和 [设计约定](docs/design.md)。
 
