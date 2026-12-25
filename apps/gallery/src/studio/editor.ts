@@ -6,7 +6,7 @@ import {useEffect,useRef,useState} from 'react'
 import {uid,layer,blank,example,minimum,isEffect,effectDefaults,titleOf} from './catalog'
 import {activeBoard,freshLayers,single,type DesignDocument,type SavedBlock} from './document'
 import {compact,listBlocks,putBlock,removeBlock,loadDraft,saveDraft,active,importDesign} from './storage'
-import {absolute,align,children,bounds,clamp,duplicate,find,frameAt,group,hit,inside,isLocked,lineage,moveLayer,patch,remove,reparent,resize,roots,round,subtree,translate,ungroup,type Alignment} from './tree'
+import {absolute,align,children,bounds,clamp,duplicate,find,frameAt,group,hit,inside,isLocked,layoutSelection,lineage,moveLayer,patch,remove,reparent,resize,roots,round,subtree,translate,ungroup,type Alignment} from './tree'
 import {insertAt,reflow} from './flow'
 import {presets,isSaved,isPreset,insertPreset,type Asset} from './presets'
 import type {Board,Kind,Layer,XY,EffectName,Rect} from './schema'
@@ -106,7 +106,7 @@ export function useEditor(initial:{doc:DesignDocument;id:string;warning?:string}
  const design=view.design
  const nodes=roots(doc,view.ids,false)
  const selected=nodes.length===1?nodes[0]:undefined
- const unlocked=roots(doc,view.ids)
+ const {nodes:unlocked,actions:layoutActions,reasons:layoutReasons}=layoutSelection(doc,view.ids,dragging)
  const gesture=useRef(0)
  const install=(next:Snapshot)=>{current.current=next;setView(next)}
  function select(ids:string[]){install({...current.current,ids:[...new Set(ids)]})}
@@ -296,20 +296,10 @@ export function useEditor(initial:{doc:DesignDocument;id:string;warning?:string}
   commit(next,ids,merge?ids.join('/')+merge:undefined)
  }
  function arrange(key:Alignment){
-  const result=align(doc,view.ids,key)
-  const moved=unlocked.filter(n=>{
-   const next=find(result,n.id)!
-   return next.x!==n.x||next.y!==n.y||next.w!==n.w||next.h!==n.h
-  })
-  if(!moved.length)return
-  // Explicit canvas alignment takes priority over the parent layout.
-  // Freeze just the affected containers, in the same undo step.
-  const freeze=new Set(moved.map(n=>find(doc,n.parent)).filter(p=>p?.flow))
-  if(freeze.size){
-   result.layers=result.layers.map(n=>freeze.has(n)?{...n,flow:undefined,flowSize:undefined}:n)
-   message('已对齐，所在容器改为自由布局')
-  }
-  commit(result)
+  if(transaction.current)return
+  const {doc,ids}=current.current
+  const result=align(doc,ids,key)
+  if(result!==doc)commit(result,ids)
  }
  function nudge(dx:number,dy:number){
   if(selected&&find(doc,selected.parent)?.flow){reorder(selected,dx+dy<0?-1:1);return}
@@ -708,7 +698,7 @@ export function useEditor(initial:{doc:DesignDocument;id:string;warning?:string}
  }
  return {doc,project,design,pageId,views,link,metadata,switchPage,newPage,renamePage,duplicatePage,movePage,deletePage,blocks,canSaveBlock,saveBlock,renameBlock,deleteBlock,previewAdd,ids:view.ids,nodes,unlocked,selected,current,undo:()=>history(true),redo:()=>history(false),canUndo:!!undo.current.length,canRedo:!!redo.current.length,
   commit,start,change,end,select,toggleSelection,dragging,tool,selectTool,dialog,show,toast,message,issue,status,paused,pause,sketch,toggleSketch,grid,toggleGrid,prefs,updatePref,restorePrefs,panel,setPanel,inspector,inspect,editText,writeText,epoch,fitRequest,fit:()=>fit(x=>x+1),side,openSide,snap,toggleSnap,scaleChildren,toggleScale,showMarks,setShowMarks,
-  update,page,setBox,arrange,center,fitToBoard,nudge,clone,replaceBasic,startSeries,startCopy,copy,paste,hasClipboard:()=>!!clipboard.current?.layers.length,discard,bundle,pack,split,reorder,nest,attachment,add,applyMotionPreset,openProject}
+  update,page,setBox,layoutActions,layoutReasons,arrange,center,fitToBoard,nudge,clone,replaceBasic,startSeries,startCopy,copy,paste,hasClipboard:()=>!!clipboard.current?.layers.length,discard,bundle,pack,split,reorder,nest,attachment,add,applyMotionPreset,openProject}
 }
 export type Editor=ReturnType<typeof useEditor>
 

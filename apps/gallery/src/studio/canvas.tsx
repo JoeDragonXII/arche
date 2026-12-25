@@ -1,8 +1,9 @@
 import {RepeatHandles,QuickTools,Spacing,Crumbs} from './quick'
-import {useEffect,useLayoutEffect,useMemo,useState,useRef,type CSSProperties,type MouseEvent as ReactMouseEvent,type PointerEvent as PointEvent,type DragEvent} from 'react'
+import {ContextMenu,prefersReducedMotion,type ContextAnchorRect,type ContextSession} from './context-menu'
+import {useCallback,useEffect,useLayoutEffect,useMemo,useState,useRef,type CSSProperties,type MouseEvent as ReactMouseEvent,type PointerEvent as PointEvent,type DragEvent} from 'react'
 import {flushSync} from 'react-dom'
 import Moveable from 'react-moveable'
-import {Minus,Plus,Scan,Magnet,Maximize2,MessageSquare,AlignCenter,Copy,ClipboardPaste,Layers,Trash2,Lock,Unlock,EyeOff,Group,Ungroup,ArrowUp,ArrowDown,Frame,Type,SquareMousePointer,Settings} from 'lucide-react'
+import {Minus,Plus,Scan,Magnet,Maximize2,MessageSquare} from 'lucide-react'
 import {withEffect,wrapWidget,type Editor} from './editor'
 import {uid,isEffect,minimum,items,basic} from './catalog'
 import './geometry.css'
@@ -43,7 +44,40 @@ export function Canvas({ed,carrying}:{ed:Editor;carrying:Asset|null}){
   return n&&carrying&&isEffect(carrying)?withEffect(doc,n,carrying):carrying&&drop?.preview||doc
  },[doc,drop,carrying])
  const [marquee,mark]=useState<Rect|null>(null)
- const [ctx,setCtx]=useState<{x:number;y:number;board:XY}|null>(null)
+ const [ctx,setCtx]=useState<ContextSession|null>(null)
+ const ctxSeq=useRef(0)
+ const ctxTrigger=useRef<HTMLElement|null>(null)
+ const openCtx=useCallback((anchor:XY,board:XY,opts?:{anchorRect?:ContextAnchorRect;viaKeyboard?:boolean;trigger?:HTMLElement|null})=>{
+  const reduced=prefersReducedMotion()
+  ctxTrigger.current=opts?.trigger??bed.current
+  setCtx({
+   id:++ctxSeq.current,
+   x:anchor.x,
+   y:anchor.y,
+   board,
+   anchorRect:opts?.anchorRect,
+   viaKeyboard:!!opts?.viaKeyboard,
+   phase:reduced?'open':'opening'
+  })
+ },[])
+ const closeCtx=useCallback((reason:'escape'|'outside'|'action'|'system',opts?:{restoreFocus?:boolean})=>{
+  setCtx(prev=>{
+   if(!prev||prev.phase==='closing')return prev
+   if(reason==='system'||prefersReducedMotion())return null
+   return {...prev,phase:'closing'}
+  })
+  if(opts?.restoreFocus){
+   const trigger=reason==='escape'?ctxTrigger.current:null
+   if(trigger&&trigger.isConnected&&trigger.offsetParent!==null)trigger.focus({preventScroll:true})
+   else bed.current?.focus({preventScroll:true})
+  }
+ },[])
+ const markCtxOpened=useCallback((id:number)=>{
+  setCtx(prev=>prev&&prev.id===id&&prev.phase==='opening'?{...prev,phase:'open'}:prev)
+ },[])
+ const finishCtxExit=useCallback((id:number)=>{
+  setCtx(prev=>prev&&prev.id===id?null:prev)
+ },[])
  const pointer=useRef<Pan|Box|null>(null)
  const transform=useRef<Gesture|null>(null)
  const dragMouse=useRef(false)
@@ -54,12 +88,15 @@ export function Canvas({ed,carrying}:{ed:Editor;carrying:Asset|null}){
  const y=Math.round((size.h-doc.height*scale)/2+pan.y+4)
  const region=bounds(doc,[])
  const sel=bounds(doc,unlocked)
+ const quickNodes=ed.nodes.length>1?ed.nodes:unlocked
+ const quickBox=bounds(doc,quickNodes)
  const [scopeId,setScope]=useState('')
  const entered=find(doc,scopeId)
  const enter=(id:string)=>{setScope(id);ed.select(id?[id]:[])}
  const panMode=space||tool==='pan'
  const picking=tool==='select'||tool==='multi'
  const handles=unlocked.length>0&&picking&&!ed.editText&&!space
+ const showQuick=(handles||(ed.nodes.length>1&&picking&&!ed.editText&&!space))&&!marquee&&!carrying&&!ctx&&!ed.dragging&&!ed.dialog
  const showScale=(next:number,p?:XY)=>{
   const target=clamp(next,Math.min(.1,fit),4)
   const center=p??{x:size.w/2,y:size.h/2+4}
@@ -87,10 +124,12 @@ export function Canvas({ed,carrying}:{ed:Editor;carrying:Asset|null}){
  useLayoutEffect(()=>{ed.views.set(ed.pageId,{zoom,pan})},[ed.views,ed.pageId,zoom,pan])
  useLayoutEffect(()=>{mover.current?.updateRect()},[sel.x,sel.y,sel.w,sel.h,scale,x,y,handles])
  useEffect(()=>{if(!carrying)highlight(null)},[carrying])
+ useEffect(()=>{if(ed.dialog)setCtx(null)},[ed.dialog])
  useEffect(()=>{
   const el=bed.current!
   function wheel(e:WheelEvent){
    if(ed.dialog||ed.editText||pointer.current||transform.current)return
+   if(ctx&&ctx.phase!=='closing')closeCtx('outside',{restoreFocus:false})
    e.preventDefault()
    const r=el.getBoundingClientRect()
    if(e.ctrlKey||e.metaKey||!e.deltaX&&Math.abs(e.deltaY)>=80&&!e.shiftKey){
@@ -106,7 +145,6 @@ export function Canvas({ed,carrying}:{ed:Editor;carrying:Asset|null}){
    }
    if(e.type!=='keydown')return
    if(e.key==='Escape'){
-    setCtx(null)
     pendingSelect.current=null
     if(transform.current){mover.current?.stopDrag();transform.current=null;highlight(null);ed.end(true)}
     pointer.current=null;mark(null);guide({})
@@ -138,7 +176,6 @@ export function Canvas({ed,carrying}:{ed:Editor;carrying:Asset|null}){
  function pointerDown(e:PointEvent<HTMLDivElement>){
   dragMouse.current=false
   pendingSelect.current=null
-  if(ctx&&!(e.target as Element).closest('.st-context'))setCtx(null)
   if(!e.isPrimary||(e.target as Element).closest('button,input,textarea,.moveable-control-box,.st-zoom,.st-caption,.st-context')||e.button===2)return
   if(ed.editText){ed.writeText('');return}
   bed.current?.focus({preventScroll:true})
@@ -319,16 +356,10 @@ export function Canvas({ed,carrying}:{ed:Editor;carrying:Asset|null}){
   }else if(!(handles&&inside(sel,pos))){
    if(ed.ids.length)ed.select([])
   }
-  const left=Math.min(e.clientX,innerWidth-216)
-  const top=Math.min(e.clientY,innerHeight-458)
-  setCtx({x:Math.max(8,left),y:Math.max(8,top),board:pos})
+  openCtx({x:e.clientX,y:e.clientY},pos,{trigger:bed.current})
  }
  const editing=find(doc,ed.editText)
  const changeText=(value:string)=>{if(editing)ed.update(editing.id,{text:value},'text')}
- const selGroup=selected?.kind==='frame'&&doc.layers.some(n=>n.parent===selected.id)
- const siblings=selected?children(doc,selected.parent):[]
- const lockedByAncestor=selected?lineage(doc,selected).slice(0,-1).some(n=>n.locked||n.hidden):false
- const runCtx=(fn:()=>void)=>{setCtx(null);fn()}
  return <><section className="st-bed" tabIndex={-1} ref={bed} data-tool={panMode?'pan':tool} aria-label="设计画布"
  onContextMenu={handleContextMenu}
  onPointerDown={pointerDown} onPointerMove={move} onPointerUp={finishPointer} onPointerCancel={finishPointer}
@@ -353,7 +384,7 @@ export function Canvas({ed,carrying}:{ed:Editor;carrying:Asset|null}){
     </div>
     {doc.layers.filter(n=>n.flow&&!n.layout&&!isLocked(doc,n)&&!children(doc,n.id).length).map(n=>
       <div key={n.id} className="st-empty-flow" style={scaled(absolute(doc,n),scale)}><Plus/></div>)}
-    {unlocked.length>1&&unlocked.map(n=><div key={n.id} className="st-outline" style={scaled(absolute(doc,n),scale)}/>)}
+    {ed.nodes.length>1&&ed.nodes.map(n=><div key={n.id} className="st-outline" data-locked={isLocked(doc,n)||undefined} style={scaled(absolute(doc,n),scale)}/>)}
     {handles&&<>
       <div ref={proxy} className="st-proxy" data-selection={unlocked.map(n=>n.id).join(' ')} data-flow={selected?.flow?(vertical(selected,doc)?'column':'row'):undefined} style={scaled(sel,scale)}>
         <span>{px(sel.w)} × {px(sel.h)}</span>
@@ -409,9 +440,9 @@ export function Canvas({ed,carrying}:{ed:Editor;carrying:Asset|null}){
     {drop&&<div className="st-mark st-drop" style={scaled(drop.box,scale)}><span>{drop.label}</span></div>}
   </div>
   {entered&&<Crumbs ed={ed} scope={entered} enter={enter}/>}
-  {handles&&!marquee&&!carrying&&!ctx&&!ed.dragging&&!ed.dialog&&<QuickTools ed={ed} size={size} point={point}
-    rect={{x:x+sel.x*scale,y:y+sel.y*scale,w:sel.w*scale,h:sel.h*scale}}
-    more={(left,top)=>setCtx({x:clamp(left,8,innerWidth-216),y:clamp(top,8,innerHeight-395),board:{x:sel.x,y:sel.y}})}/>}
+  {showQuick&&<QuickTools ed={ed} size={size} point={point}
+    rect={{x:x+quickBox.x*scale,y:y+quickBox.y*scale,w:quickBox.w*scale,h:quickBox.h*scale}}
+    more={(left,top,opts)=>openCtx({x:left,y:top},{x:quickBox.x,y:quickBox.y},{anchorRect:opts?.rect,viaKeyboard:opts?.viaKeyboard,trigger:opts?.trigger})}/>}
  </section>
   <div className="st-zoom" role="toolbar" aria-label="画布视图">
    <button aria-pressed={ed.snap} title="对齐吸附" aria-label="对齐吸附" onClick={()=>ed.toggleSnap(!ed.snap)}><Magnet/></button>
@@ -423,47 +454,6 @@ export function Canvas({ed,carrying}:{ed:Editor;carrying:Asset|null}){
    <button title="适应窗口 (0)" aria-label="适应窗口" onClick={reset}><Scan/></button>
    <i/><button title="交互预览" aria-label="交互预览" onClick={()=>ed.show('preview')}><Maximize2/></button>
   </div>
-  {ctx&&<div className="st-context" role="menu" aria-label="画布快捷菜单" style={{left:ctx.x,top:ctx.y}}>
-   {ed.nodes.length>0?<>
-    {ed.unlocked.length>0?<>
-     <button role="menuitem" onClick={()=>runCtx(ed.copy)}><Copy/><span>复制</span><kbd>Ctrl+C</kbd></button>
-     <button role="menuitem" disabled={!ed.hasClipboard()} onClick={()=>runCtx(()=>ed.paste(ctx.board))}><ClipboardPaste/><span>粘贴</span><kbd>Ctrl+V</kbd></button>
-     <button role="menuitem" onClick={()=>runCtx(ed.clone)}><Layers/><span>创建副本</span><kbd>Ctrl+D</kbd></button>
-     {selected&&['text','button','input'].includes(selected.kind)&&<label className="sw-replace">替换组件
-      <select aria-label="替换组件" value={selected.kind} onChange={e=>runCtx(()=>ed.replaceBasic(selected,e.target.value as 'text'|'button'|'input'))}>
-       <option value="text">文字</option><option value="button">按钮</option><option value="input">输入框</option>
-      </select>
-     </label>}
-     <hr/>
-     {ed.unlocked[0]?.parent&&ed.unlocked.every(n=>n.parent===ed.unlocked[0].parent)&&
-      <button role="menuitem" onClick={()=>runCtx(()=>ed.center(false))}><AlignCenter/><span>居中到父容器</span></button>}
-     <button role="menuitem" onClick={()=>runCtx(()=>ed.center(true))}><AlignCenter/><span>{ed.unlocked.some(n=>n.parent)?'移至画板中心':'居中到画板'}</span></button>
-     {selected&&<>
-      <button role="menuitem" disabled={siblings.at(-1)===selected} onClick={()=>runCtx(()=>ed.reorder(selected,1))}><ArrowUp/><span>上移一层</span></button>
-      <button role="menuitem" disabled={siblings[0]===selected} onClick={()=>runCtx(()=>ed.reorder(selected,-1))}><ArrowDown/><span>下移一层</span></button>
-     </>}
-     {ed.canSaveBlock&&<button role="menuitem" onClick={()=>runCtx(ed.saveBlock)}><Group/><span>保存为组合</span></button>}
-     {(selGroup||ed.unlocked.length>=2)&&<button role="menuitem" onClick={()=>runCtx(selGroup?ed.split:ed.bundle)}>{selGroup?<Ungroup/>:<Group/>}<span>{selGroup?'解除编组':'编组'}</span><kbd>{selGroup?'Ctrl+Shift+G':'Ctrl+G'}</kbd></button>}
-     {selected&&<>
-      <button role="menuitem" onClick={()=>runCtx(()=>ed.update(selected.id,{locked:!selected.locked}))}>{selected.locked?<Unlock/>:<Lock/>}<span>{selected.locked?'解锁':'锁定'}</span></button>
-      <button role="menuitem" onClick={()=>runCtx(()=>ed.update(selected.id,{hidden:true}))}><EyeOff/><span>隐藏</span></button>
-     </>}
-     <hr/>
-    </>:selected&&!lockedByAncestor?<>
-     <button role="menuitem" onClick={()=>runCtx(()=>ed.update(selected.id,{locked:false}))}><Unlock/><span>解锁</span></button>
-     <hr/>
-    </>:null}
-    <button role="menuitem" className="is-danger" disabled={!ed.unlocked.length} title={ed.unlocked.length>1?`删除已选 ${ed.unlocked.length} 项`:'删除'} onClick={()=>runCtx(ed.discard)}><Trash2/><span>删除</span><kbd>Del</kbd></button>
-   </>:<>
-    <button role="menuitem" disabled={!ed.hasClipboard()} onClick={()=>runCtx(()=>ed.paste(ctx.board))}><ClipboardPaste/><span>粘贴到此位置</span><kbd>Ctrl+V</kbd></button>
-    <hr/>
-    <button role="menuitem" onClick={()=>runCtx(()=>ed.add('frame',ctx.board))}><Frame/><span>新建容器</span><kbd>F</kbd></button>
-    <button role="menuitem" onClick={()=>runCtx(()=>ed.add('text',ctx.board))}><Type/><span>新建文字</span><kbd>T</kbd></button>
-    <button role="menuitem" onClick={()=>runCtx(()=>ed.add('button',ctx.board))}><SquareMousePointer/><span>新建按钮</span><kbd>B</kbd></button>
-    <hr/>
-    <button role="menuitem" onClick={()=>runCtx(reset)}><Scan/><span>适应窗口</span><kbd>0</kbd></button>
-    <button role="menuitem" onClick={()=>runCtx(()=>ed.show('settings'))}><Settings/><span>设置</span><kbd>Ctrl+,</kbd></button>
-   </>}
-  </div>}
+  {ctx&&<ContextMenu key={ctx.id} ed={ed} session={ctx} reset={reset} onOpened={markCtxOpened} onClose={closeCtx} onExited={finishCtxExit}/>}
  </>
 }
