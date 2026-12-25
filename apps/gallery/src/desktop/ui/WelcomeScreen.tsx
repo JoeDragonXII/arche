@@ -135,7 +135,10 @@ export function WelcomeScreen({ state, actions, onOpenModal }: WelcomeProps) {
           </div>
 
           <div className="dt-welcome-meta">
-            <div className="dt-offline-chip">
+            <div
+              className="dt-offline-chip"
+              data-autosave={state.settings.autosave ? "on" : "off"}
+            >
               <ShieldCheck size={14} aria-hidden="true" />
               <span>
                 离线桌面版 ·{" "}

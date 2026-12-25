@@ -385,7 +385,6 @@ export function FileMenu({
           >
             <Settings size={15} />
             <span className="dt-menu-label">桌面设置与自动恢复…</span>
-            <kbd>Ctrl+,</kbd>
           </button>
 
           <button

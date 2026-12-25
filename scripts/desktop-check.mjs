@@ -226,9 +226,17 @@ try {
   assert.equal(doc.version, 1);
   assert.equal(doc.design.pages[0].board.layers.length, 1);
 
-  // Verify DesktopUI FileMenu drawer, Desktop Settings & About modals, and Welcome recent reopen
+  // Verify DesktopUI FileMenu drawer, Recent submenu non-clipping, Desktop Settings & About modals
   await button("文件菜单").click();
   await page.locator(".dt-menu[data-state='open']").waitFor({ state: "visible" });
+  await page.locator(".dt-menu").getByRole("menuitem", { name: /最近项目/ }).click();
+  await page.locator(".dt-menu-recent").waitFor({ state: "visible" });
+  const exitClipped = await page.evaluate(() => {
+    const body = document.querySelector(".dt-menu-body").getBoundingClientRect();
+    const quit = Array.from(document.querySelectorAll(".dt-menu [role='menuitem']")).pop()?.getBoundingClientRect();
+    return !quit || quit.bottom > body.bottom + 2;
+  });
+  assert.equal(exitClipped, false, "Quit item should remain visible when Recent submenu expands");
   await page.screenshot({ path: path.join(dir, "02-native-editor-menu.png") });
   await page
     .locator(".dt-menu")
@@ -256,6 +264,7 @@ try {
     .click();
   await page.locator(".dt-welcome").waitFor({ state: "detached" });
   await until(async () => (await layers()) === 1, "reopen from recent");
+  await page.locator(".dt-bar:not([data-busy='true'])").waitFor();
 
   await page.keyboard.press("Control+n");
   await until(async () => (await layers()) === 0, "new canvas");
@@ -360,6 +369,18 @@ try {
       read(backup).design.pages[0].board.layers.length === 2,
     "second autosave",
   );
+  // Multi-select both layers and verify .st-selection does not overlap .dt-bar or .st-actions
+  await page.keyboard.press("Control+a");
+  await page.locator(".st-selection").waitFor({ state: "visible" });
+  const multiOverlap = await page.evaluate(() => {
+    const sel = document.querySelector(".st-selection").getBoundingClientRect();
+    const act = document.querySelector(".st-actions").getBoundingClientRect();
+    const head = document.querySelector(".st-head").getBoundingClientRect();
+    const sameRow = sel.top < head.bottom - 2;
+    return sameRow && sel.right > act.left + 1;
+  });
+  assert.equal(multiOverlap, false, "Multi-select bar must not overlap .st-actions");
+  await page.keyboard.press("Escape");
   fs.writeFileSync(saved, "external change");
   await page.keyboard.press("Control+s");
   await until(

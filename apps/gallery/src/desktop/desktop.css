@@ -467,6 +467,9 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
+  max-height: 180px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 4px 4px 4px 10px;
   margin: 2px 0;
   border-left: 2px solid var(--dt-lilac-border);
@@ -852,6 +855,12 @@
   color: var(--dt-ok);
   font-size: 12px;
   font-weight: 550;
+}
+
+.dt-offline-chip[data-autosave="off"] {
+  background: var(--dt-warn-bg);
+  border-color: var(--dt-warn-border);
+  color: var(--dt-warn);
 }
 
 .dt-welcome-foot {
@@ -1254,6 +1263,7 @@
   display: flex;
   align-items: center;
   gap: 12px;
+  width: max-content;
   max-width: min(680px, calc(100vw - 24px));
   padding: 10px 14px;
   border-radius: 13px;
@@ -1825,6 +1835,13 @@
 }
 
 /* ==================== Responsive / Narrow Windows ==================== */
+
+@media (max-width: 1400px) {
+  .st-studio .st-head:has(.dt-bar) .st-selection {
+    top: calc(100% + 5px);
+    z-index: 2;
+  }
+}
 
 @media (max-width: 1050px) {
   .dt-bar {
