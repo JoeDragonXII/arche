@@ -47,7 +47,13 @@ async fn open_project(
     launch: bool,
 ) -> Result<Option<Project>> {
     let path = if launch {
-        queue.lock().unwrap().pop_front()
+        let mut launches = queue.lock().unwrap();
+        let next = launches.pop_front();
+        if !launches.is_empty() {
+            // A failed open must not strand later launches coalesced by the UI.
+            let _ = window.emit("arche-open", ());
+        }
+        next
     } else if let Some(path) = recent_path {
         if !files
             .lock()
@@ -67,8 +73,10 @@ async fn open_project(
             .map(|f| f.path().to_owned())
     };
     let Some(path) = path else { return Ok(None) };
-    let file = Project::open(path)?;
-    files.lock().unwrap().candidate = Some(file.clone());
+    let mut store = files.lock().unwrap();
+    store.candidate = None;
+    let file = Project::open(path, &store)?;
+    store.candidate = Some(file.clone());
     Ok(Some(file))
 }
 
@@ -128,8 +136,18 @@ async fn save_project(
 fn recovery(files: Files<'_>, action: String, data: Option<String>) -> Result<Option<String>> {
     let s = files.lock().unwrap();
     let path = s.root.join(RECOVERY);
+    // Do not follow links or move a directory under the recovery filename.
+    match fs::symlink_metadata(&path) {
+        Ok(meta) if !meta.is_file() || meta.is_symlink() => {
+            return Err("恢复路径不是普通文件，请检查本地恢复区".into())
+        }
+        Err(e) if e.kind() != std::io::ErrorKind::NotFound => {
+            return Err(format!("无法检查恢复文件：{e}"))
+        }
+        Err(_) if action == "read" => return Ok(None),
+        _ => (),
+    }
     match action.as_str() {
-        "read" if !path.exists() => return Ok(None),
         "read" => return storage::read(&path).map(Some),
         "write" => storage::replace(&path, &data.ok_or("缺少恢复数据")?)?,
         "clear" => match fs::remove_file(path) {
