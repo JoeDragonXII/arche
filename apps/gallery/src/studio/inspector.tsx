@@ -1,10 +1,11 @@
 import {FlowButton} from './prototype'
 import {iconNames,iconLabels} from './names'
 import {useState} from 'react'
-import {AlignHorizontalJustifyStart,AlignHorizontalJustifyCenter,AlignHorizontalJustifyEnd,AlignVerticalJustifyStart,AlignVerticalJustifyCenter,AlignVerticalJustifyEnd,AlignHorizontalDistributeCenter,AlignVerticalDistributeCenter,AlignLeft,AlignCenter,AlignRight,ArrowUp,ArrowDown,Copy,Trash2,X,Lock,Unlock,Sparkles,MoveHorizontal,MoveVertical,Ratio,ChevronDown,EyeOff,Eye,Group,Ungroup,MessageSquare,SlidersHorizontal,LayoutGrid} from 'lucide-react'
+import {AlignLeft,AlignCenter,AlignRight,ArrowUp,ArrowDown,Copy,Trash2,X,Lock,Unlock,Sparkles,MoveHorizontal,MoveVertical,Ratio,ChevronDown,EyeOff,Eye,Group,Ungroup,MessageSquare,SlidersHorizontal,LayoutGrid} from 'lucide-react'
 import type {Editor} from './editor'
 import {Choice,ColorField,Fieldset,NumberField,Slider,Toggle,Words} from './fields'
-import {children,find,isLocked,lineage,absolute,bounds,subtree,type Alignment} from './tree'
+import {children,find,isLocked,lineage,absolute,bounds,subtree} from './tree'
+import {alignHorizontalActions,alignVerticalActions,distributeActions,handleToolbarKeyDown,layoutActionState,sharedLayoutBlockReason,sizeActions,type LayoutActionSpec} from './quick'
 import {effectNames,palettes,themes,type EffectName,type Layer,type Effects} from './schema'
 import {Properties} from './properties'
 import {minimum,titleOf,basic} from './catalog'
@@ -104,28 +105,31 @@ function EffectsPanel({ed,n}:{ed:Editor;n:Layer}){
  </Fieldset>
 }
 
-const directions:[Alignment,string,typeof AlignHorizontalJustifyStart][]=[
- ['left','左对齐',AlignHorizontalJustifyStart],['center','水平居中',AlignHorizontalJustifyCenter],['right','右对齐',AlignHorizontalJustifyEnd],
- ['top','顶对齐',AlignVerticalJustifyStart],['middle','垂直居中',AlignVerticalJustifyCenter],['bottom','底对齐',AlignVerticalJustifyEnd],
- ['space-x','水平等距',AlignHorizontalDistributeCenter],['space-y','垂直等距',AlignVerticalDistributeCenter]
+const directions:readonly LayoutActionSpec[]=[
+ ...alignHorizontalActions,...alignVerticalActions,...distributeActions
 ]
 function AlignButtons({ed}:{ed:Editor}){
+ const renderButton=({key,label,hint,Icon}:LayoutActionSpec)=>{
+  const {enabled,reason}=layoutActionState(ed,key)
+  return <button key={key} type="button" disabled={!enabled} aria-label={label} aria-description={reason} data-reason={reason} title={reason?`${label}（${reason}）`:hint??label} onClick={()=>ed.arrange(key)}><Icon/></button>
+ }
  return <div className="st-align">
-  {directions.map(([action,label,Icon])=><button key={action} disabled={action.startsWith('space')&&ed.unlocked.length<3} aria-label={label} title={label} onClick={()=>ed.arrange(action)}><Icon/></button>)}
-  {ed.unlocked.length>1&&<>
-   <button aria-label="等宽" title="等宽（按最宽组件）" onClick={()=>ed.arrange('width')}><MoveHorizontal/></button>
-   <button aria-label="等高" title="等高（按最高组件）" onClick={()=>ed.arrange('height')}><MoveVertical/></button>
-  </>}
+  {directions.map(renderButton)}
+  {ed.nodes.length>1&&sizeActions.map(renderButton)}
  </div>
 }
 export function SelectionActions({ed}:{ed:Editor}){
- const items=ed.unlocked
+ const items=ed.nodes
  if(items.length<2)return null
- return <div role="toolbar" aria-label="多选对齐" className="st-selection">
+ const allEditable=items.length===ed.unlocked.length
+ const canPack=allEditable&&ed.unlocked.every(n=>n.parent===ed.unlocked[0].parent)
+ const packReason=canPack?undefined:allEditable?'请选择同一容器内的图层':'选区含锁定或隐藏图层'
+ const blockedReason=sharedLayoutBlockReason(ed)
+ return <div role="toolbar" aria-label="多选对齐" className="st-selection" title={blockedReason} onKeyDown={handleToolbarKeyDown}>
    <strong>{items.length}</strong>
    <AlignButtons ed={ed}/>
-   <button aria-label="拼成自适应容器" title="拼成自适应容器" onClick={()=>ed.pack()} disabled={!items.every(n=>n.parent===items[0].parent)}><LayoutGrid/></button>
-   <button aria-label="清除选择" title="清除选择" onClick={()=>ed.select([])}><X/></button>
+   <button type="button" aria-label="拼成自适应容器" aria-description={packReason} title={packReason?`拼成自适应容器（${packReason}）`:'拼成自适应容器'} onClick={()=>ed.pack()} disabled={!canPack}><LayoutGrid/></button>
+   <button type="button" aria-label="清除选择" title="清除选择" onClick={()=>ed.select([])}><X/></button>
  </div>
 }
 
@@ -256,11 +260,15 @@ function InspectorContent({ed,notes}:{ed:Editor;notes:boolean}){
   </Fieldset>
 
  </>
- if(!n)return <>
-  <div className="st-many">已选 {ed.nodes.length} 个图层</div>
-  <Transform ed={ed}/>
-  <div className="st-group"><div className="st-presets"><button onClick={ed.bundle}>编组</button><button onClick={ed.clone}>复制</button><button onClick={ed.discard}>删除</button></div></div>
- </>
+ if(!n){
+  const allEditable=ed.nodes.length===ed.unlocked.length
+  const canBundle=allEditable&&ed.unlocked.length>1&&ed.unlocked.every(item=>item.parent===ed.unlocked[0].parent)
+  return <>
+   <div className="st-many">已选 {ed.nodes.length} 个图层{!allEditable?'（含锁定或隐藏）':''}</div>
+   {ed.unlocked.length>0&&<Transform ed={ed}/>}
+   <div className="st-group"><div className="st-presets"><button disabled={!canBundle} onClick={ed.bundle}>编组</button><button disabled={!ed.unlocked.length} onClick={ed.clone}>复制</button><button disabled={!ed.unlocked.length} onClick={ed.discard}>删除</button></div></div>
+  </>
+ }
  const Icon=iconOf(n.kind)
  const blocked=lineage(doc,n).slice(0,-1).find(l=>l.locked||l.hidden)
  const siblings=children(doc,n.parent)

@@ -54,12 +54,15 @@ export function Canvas({ed,carrying}:{ed:Editor;carrying:Asset|null}){
  const y=Math.round((size.h-doc.height*scale)/2+pan.y+4)
  const region=bounds(doc,[])
  const sel=bounds(doc,unlocked)
+ const quickNodes=ed.nodes.length>1?ed.nodes:unlocked
+ const quickBox=bounds(doc,quickNodes)
  const [scopeId,setScope]=useState('')
  const entered=find(doc,scopeId)
  const enter=(id:string)=>{setScope(id);ed.select(id?[id]:[])}
  const panMode=space||tool==='pan'
  const picking=tool==='select'||tool==='multi'
  const handles=unlocked.length>0&&picking&&!ed.editText&&!space
+ const showQuick=(handles||(ed.nodes.length>1&&picking&&!ed.editText&&!space))&&!marquee&&!carrying&&!ctx&&!ed.dragging&&!ed.dialog
  const showScale=(next:number,p?:XY)=>{
   const target=clamp(next,Math.min(.1,fit),4)
   const center=p??{x:size.w/2,y:size.h/2+4}
@@ -353,7 +356,7 @@ export function Canvas({ed,carrying}:{ed:Editor;carrying:Asset|null}){
     </div>
     {doc.layers.filter(n=>n.flow&&!n.layout&&!isLocked(doc,n)&&!children(doc,n.id).length).map(n=>
       <div key={n.id} className="st-empty-flow" style={scaled(absolute(doc,n),scale)}><Plus/></div>)}
-    {unlocked.length>1&&unlocked.map(n=><div key={n.id} className="st-outline" style={scaled(absolute(doc,n),scale)}/>)}
+    {ed.nodes.length>1&&ed.nodes.map(n=><div key={n.id} className="st-outline" data-locked={isLocked(doc,n)||undefined} style={scaled(absolute(doc,n),scale)}/>)}
     {handles&&<>
       <div ref={proxy} className="st-proxy" data-selection={unlocked.map(n=>n.id).join(' ')} data-flow={selected?.flow?(vertical(selected,doc)?'column':'row'):undefined} style={scaled(sel,scale)}>
         <span>{px(sel.w)} × {px(sel.h)}</span>
@@ -409,9 +412,9 @@ export function Canvas({ed,carrying}:{ed:Editor;carrying:Asset|null}){
     {drop&&<div className="st-mark st-drop" style={scaled(drop.box,scale)}><span>{drop.label}</span></div>}
   </div>
   {entered&&<Crumbs ed={ed} scope={entered} enter={enter}/>}
-  {handles&&!marquee&&!carrying&&!ctx&&!ed.dragging&&!ed.dialog&&<QuickTools ed={ed} size={size} point={point}
-    rect={{x:x+sel.x*scale,y:y+sel.y*scale,w:sel.w*scale,h:sel.h*scale}}
-    more={(left,top)=>setCtx({x:clamp(left,8,innerWidth-216),y:clamp(top,8,innerHeight-395),board:{x:sel.x,y:sel.y}})}/>}
+  {showQuick&&<QuickTools ed={ed} size={size} point={point}
+    rect={{x:x+quickBox.x*scale,y:y+quickBox.y*scale,w:quickBox.w*scale,h:quickBox.h*scale}}
+    more={(left,top)=>setCtx({x:clamp(left,8,innerWidth-216),y:clamp(top,8,innerHeight-395),board:{x:quickBox.x,y:quickBox.y}})}/>}
  </section>
   <div className="st-zoom" role="toolbar" aria-label="画布视图">
    <button aria-pressed={ed.snap} title="对齐吸附" aria-label="对齐吸附" onClick={()=>ed.toggleSnap(!ed.snap)}><Magnet/></button>

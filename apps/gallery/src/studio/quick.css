@@ -1,11 +1,20 @@
 .sw-float,.sw-path{position:absolute;z-index:28;display:flex;align-items:center;padding:3px;gap:2px;border-radius:11px;border:1px solid #e2e1ef;background:#fffffff4;backdrop-filter:blur(10px);box-shadow:0 8px 24px #1d1a4218,0 1px 3px #1d1a420d;user-select:none}
-.sw-float{transform:translateX(-50%)}
+.sw-float{transform:translateX(-50%);max-width:calc(100% - 16px)}
+.sw-float[data-multi=true]{flex-direction:column;align-items:stretch;gap:3px;padding:3px 4px}
+.sw-float .sw-row{display:flex;align-items:center;justify-content:center;flex-wrap:nowrap;gap:2px}
+.sw-float .sw-row-secondary{padding-top:2px;border-top:1px solid #ececf5}
+.sw-float .sw-group{display:inline-flex;align-items:center;gap:1px;flex:none}
 .sw-float .sw-sep{display:block;width:1px;height:16px;background:var(--rule);margin:0 2px;flex:none}
+.sw-float[data-compact=true] button{width:26px;height:26px}
+.sw-float[data-compact=true] .sw-variants{width:26px;height:26px}
+.sw-float[data-stacked=true]{gap:2px}
+.sw-float .sw-reason{display:flex;align-items:center;justify-content:center;padding:2px 8px;border-top:1px solid #ececf5;font-size:11px;line-height:16px;color:var(--muted);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sw-float button,.sw-path button{position:relative;background:none;border:0;border-radius:7px;display:grid;place-items:center;color:#43435b;cursor:pointer;font:inherit;height:28px;width:28px;padding:0;touch-action:none;transition:background .12s,color .12s}
 .sw-float svg,.sw-path svg{width:15px;height:15px}
-.sw-float button:disabled{opacity:.32}
+.sw-float button:disabled{opacity:.32;cursor:not-allowed}
 .sw-float button:hover:not(:disabled),.sw-float button[aria-pressed=true],.sw-path button:hover{color:var(--accent);background:var(--lilac)}
-.sw-float button.is-danger:hover:not(:disabled){color:#c22d46;background:#fdf0f2}
+.sw-float button:focus-visible,.sw-path button:focus-visible{outline:2px solid var(--accent);outline-offset:1px;color:var(--accent);background:var(--lilac)}
+.sw-float button.is-danger:hover:not(:disabled),.sw-float button.is-danger:focus-visible{color:#c22d46;background:#fdf0f2}
 .sw-float .sw-note-btn[data-marked=true]::after{content:"";position:absolute;top:4px;right:4px;width:5px;height:5px;border-radius:50%;background:var(--accent)}
 .sw-path{top:8px;left:8px;font-size:11.5px;max-width:70%;overflow:auto;padding:3px 5px}
 .sw-path span{display:flex;align-items:center;color:var(--muted)}

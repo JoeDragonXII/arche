@@ -279,8 +279,10 @@
 .st-studio .st-inspector .st-flow button[aria-pressed=true]{border-color:#d7caff}
 
 .st-bed[data-tool=multi]{cursor:crosshair}
-.st-studio .st-head .st-selection{position:absolute;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:4px;padding:3px 5px;background:#fff;border:1px solid var(--rule);border-radius:12px;box-shadow:var(--shadow)}
+.st-studio .st-head .st-selection{position:absolute;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:4px;padding:3px 5px;max-width:calc(100vw - 12px);background:#fff;border:1px solid var(--rule);border-radius:12px;box-shadow:var(--shadow)}
 .st-studio .st-head .st-selection button{min-width:28px;min-height:28px;height:30px;padding:0 5px;border-radius:6px}
+.st-studio .st-head .st-selection button:disabled{cursor:not-allowed}
+.st-studio .st-head .st-selection button:focus-visible{outline:2px solid var(--accent);outline-offset:1px;background:var(--lilac);color:var(--accent)}
 .st-selection .st-align{gap:2px;padding-inline:4px;border-inline:1px solid var(--rule)}
 .st-selection .st-align button:nth-child(4),.st-selection .st-align button:nth-child(7){margin-left:5px}
 .st-selection strong{min-width:26px;text-align:center;padding:3px 4px;color:var(--accent);background:var(--lilac);border-radius:7px;font-size:12px}
@@ -290,6 +292,7 @@
 .st-gap .st-num{flex:1}
 .st-studio .st-gap button{font-size:12px;border:1px solid var(--rule)}
 .st-outline{outline:1.5px solid #865aff;background:#8b6aff0b}
+.st-outline[data-locked=true]{outline:1.5px dashed #9a9fb5;background:#9a9fb512}
 @media(max-width:1180px){
  .st-studio .st-head .st-selection{top:calc(100% + 5px);z-index:2}
 }
@@ -297,10 +300,15 @@
  .st-studio .st-tools button{width:31px}
  .st-tools{padding:3px;gap:1px}
 }
+@media(max-width:480px){
+ .st-studio .st-head .st-selection{width:calc(100vw - 12px);gap:1px;padding:3px;justify-content:center}
+ .st-selection .st-align{flex:auto;gap:0;padding-inline:2px;justify-content:space-between}
+ .st-studio .st-head .st-selection button{min-width:22px;width:24px;height:28px;min-height:28px;padding:0}
+ .st-selection .st-align button:nth-child(4),.st-selection .st-align button:nth-child(7){margin-left:2px}
+}
 @media(max-width:410px){
- .st-studio .st-head .st-selection{width:calc(100% - 12px);gap:1px;padding:3px}
- .st-selection .st-align{flex:auto;gap:0;padding-inline:1px}
- .st-studio .st-head .st-selection button{min-width:20px;width:24px;padding:0}
+ .st-studio .st-head .st-selection button{min-width:20px;width:22px}
+ .st-selection strong{min-width:22px;padding:2px 3px}
  .st-selection .st-align button:nth-child(4),.st-selection .st-align button:nth-child(7){margin-left:1px}
 }
 .st-context{position:fixed;z-index:40;width:208px;padding:6px;border-radius:12px;background:#fffffffa;backdrop-filter:blur(14px);border:1px solid var(--rule);box-shadow:0 12px 36px #15183324,0 2px 6px #15183310;display:flex;flex-direction:column;gap:2px}
