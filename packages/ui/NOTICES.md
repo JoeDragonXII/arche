@@ -1,6 +1,6 @@
 # 来源
 
-本包包含 Long UI 的 TypeScript 实现和样式。粒子、极光、地图与导航交互参考 Lumina。状态球与量子进度适配了 QuotaView 的着色器、颜色配置和状态模型。数据展示参考 dashboard，影像操作参考片刻并独立实现。发行包不含来源项目的业务数据、账号信息或演示照片。
+本包包含 Archē 的 TypeScript 实现和样式。粒子、极光、地图与导航交互参考 Lumina。状态球与量子进度适配了 QuotaView 的着色器、颜色配置和状态模型。数据展示参考 dashboard，影像操作参考片刻并独立实现。发行包不含来源项目的业务数据、账号信息或演示照片。
 
 Lumina — Copyright (c) 2026 JoeDragonXII
 

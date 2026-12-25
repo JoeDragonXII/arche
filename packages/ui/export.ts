@@ -22,7 +22,7 @@ export function inspectExport(out:string){
  const file=path.join(out,marker)
  if(fs.lstatSync(out).isSymbolicLink()||!fs.existsSync(file)||fs.lstatSync(file).isSymbolicLink())throw Error('不能覆盖已有静态目录 '+out)
  const previous=JSON.parse(fs.readFileSync(file,'utf8')) as Manifest
- if(previous.name!=='@long/ui'||!Array.isArray(previous.files))throw Error('静态目录未由 Long UI 创建 '+out)
+ if(previous.name!=='@long/ui'||!Array.isArray(previous.files))throw Error('静态目录未由 Archē 创建 '+out)
  for(const name of previous.files){
   const dest=target(out,name)
   const expected=previous.hashes?.[name]
@@ -32,7 +32,7 @@ export function inspectExport(out:string){
 }
 
 /** Both the installed CLI and the version-switching tool use the same file
- * inventory. Only files recorded in a previous Long UI manifest are retired. */
+ * inventory. Only files recorded in a previous Archē manifest are retired. */
 export function exportBundle(packageDir:string,assets:string){
  const src=path.join(packageDir,'dist')
  const out=path.resolve(assets,'long-ui')
