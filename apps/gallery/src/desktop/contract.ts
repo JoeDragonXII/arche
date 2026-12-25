@@ -6,7 +6,12 @@ export type DesktopState = {
   path: string | null;
   dirty: boolean;
   busy: boolean;
-  recent: string[];
+  booting: boolean;
+  welcome: boolean;
+  saving: boolean;
+  version: string;
+  draggingFile: boolean;
+  recent: { path: string; title: string; updated: number; missing: boolean }[];
   recovery: { title: string; updated: number } | null;
   settings: { autosave: boolean };
   error: string | null;
@@ -15,6 +20,10 @@ export type DesktopState = {
 // The controller handles cancellation, dirty prompts and errors (state.error).
 export type DesktopActions = {
   newProject(): void;
+  openExample(): void;
+  showWelcome(): void;
+  showHandoff(): void;
+  removeRecent(path: string): void;
   open(): void;
   openRecent(path: string): void;
   save(): void;
