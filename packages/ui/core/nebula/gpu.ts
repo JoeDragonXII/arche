@@ -63,7 +63,7 @@ export function draw(frame:PaintFrame,model:EffectClock,kind:FieldStyle|'orb'){
  let unit=programs.get(pass)
  if(unit===undefined){
   try{unit=link(gl,shaders[pass])}
-  catch(error){console.warn('[Long UI] WebGL unavailable, using Canvas 2D.',error);unit=null}
+  catch(error){console.warn('[Archē] WebGL unavailable, using Canvas 2D.',error);unit=null}
   programs.set(pass,unit)
  }
  if(!unit)return false
