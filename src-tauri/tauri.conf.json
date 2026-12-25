@@ -1,0 +1,52 @@
+{
+  "productName": "Arche",
+  "version": "0.1.0",
+  "identifier": "io.github.joedragonxii.arche",
+  "build": {
+    "frontendDist": "../output/desktop",
+    "beforeBuildCommand": "pnpm build:desktop"
+  },
+  "app": {
+    "security": {
+      "csp": "default-src 'self'; connect-src 'self' ipc: http://ipc.localhost; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; object-src 'none'; base-uri 'none'; frame-src 'none'"
+    },
+    "windows": [
+      {
+        "title": "太初 · Archē",
+        "width": 1440,
+        "height": 900,
+        "minWidth": 800,
+        "minHeight": 580,
+        "dragDropEnabled": false
+      }
+    ]
+  },
+  "bundle": {
+    "active": true,
+    "targets": [
+      "nsis"
+    ],
+    "fileAssociations": [
+      {
+        "ext": [
+          "arche"
+        ],
+        "name": "Arche Project",
+        "description": "Archē 设计项目"
+      }
+    ],
+    "windows": {
+      "webviewInstallMode": {
+        "type": "offlineInstaller"
+      },
+      "nsis": {
+        "compression": "zlib",
+        "installMode": "currentUser",
+        "languages": [
+          "SimpChinese",
+          "English"
+        ]
+      }
+    }
+  }
+}

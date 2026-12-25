@@ -5,6 +5,9 @@
   "type": "module",
   "packageManager": "pnpm@10.34.5",
   "scripts": {
+    "build:desktop": "pnpm build:ui && pnpm build:viewer && pnpm typecheck && vite build apps/gallery --mode desktop --outDir ../../output/desktop --emptyOutDir",
+    "desktop": "tauri build --bundles nsis",
+    "test:desktop": "pnpm build:desktop && cargo test --manifest-path src-tauri/Cargo.toml --release && node scripts/desktop-check.mjs",
     "build:ui": "tsc -p packages/ui && node scripts/build.ts",
     "starter": "node scripts/starter.ts",
     "demo": "pnpm build:ui && pnpm build:viewer && node scripts/viewer.ts --demo",
@@ -28,6 +31,8 @@
   },
   "devDependencies": {
     "@long/ui": "workspace:*",
+    "@tauri-apps/api": "^2.13.0",
+    "@tauri-apps/cli": "^2.13.1",
     "@types/d3-geo": "3.1.0",
     "@types/node": "^24.13.3",
     "@types/react": "^19.2.0",
