@@ -1,4 +1,4 @@
-/* Long UI · override --long-* on a host or subtree. Components use resolved --lui-* values. */
+/* Archē · override --long-* on a host or subtree. Components use resolved --lui-* values. */
 :where(.lui,.lui-system) {
   --lui-accent: var(--long-accent, #6354e5);
   --lui-fg: var(--long-fg, #20212c);
