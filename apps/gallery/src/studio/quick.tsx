@@ -1,5 +1,5 @@
 import {variantNames,variantPatch,variants,type Variant} from './variants'
-import {useLayoutEffect,useRef,useState,type KeyboardEvent,type PointerEvent} from 'react'
+import {useLayoutEffect,useRef,useState,type KeyboardEvent,type MouseEvent as ReactMouseEvent,type PointerEvent} from 'react'
 import {AlignHorizontalDistributeCenter,AlignHorizontalJustifyCenter,AlignHorizontalJustifyEnd,AlignHorizontalJustifyStart,AlignVerticalDistributeCenter,AlignVerticalJustifyCenter,AlignVerticalJustifyEnd,AlignVerticalJustifyStart,ChevronRight,Copy,Group,LayoutGrid,Lock,MessageSquare,MoreHorizontal,MoveHorizontal,MoveVertical,Plus,Ratio,Settings2,Trash2} from 'lucide-react'
 import type {Editor} from './editor'
 import type {Rect,XY,Layer} from './schema'
@@ -91,7 +91,8 @@ function gesture(e:PointerEvent,move:(x:number,y:number,dx:number,dy:number)=>vo
  window.addEventListener('blur',stop)
 }
 
-export function QuickTools({ed,rect,size,point,more}:{ed:Editor;rect:Rect;size:{w:number;h:number};point:(e:{clientX:number;clientY:number})=>XY;more:(x:number,y:number)=>void}){
+type MoreMenuOptions={rect?:{left:number;right:number;top:number;bottom:number};viaKeyboard?:boolean;trigger?:HTMLElement}
+export function QuickTools({ed,rect,size,point,more}:{ed:Editor;rect:Rect;size:{w:number;h:number};point:(e:{clientX:number;clientY:number})=>XY;more:(x:number,y:number,opts?:MoreMenuOptions)=>void}){
  const barRef=useRef<HTMLDivElement>(null)
  const [barSize,setBarSize]=useState({w:0,h:36})
  const n=ed.selected
@@ -174,6 +175,15 @@ export function QuickTools({ed,rect,size,point,more}:{ed:Editor;rect:Rect;size:{
    else if(!cancel&&!moved)ed.clone()
   })
  }}><Copy/></button>
+ const openMore=(e:ReactMouseEvent<HTMLButtonElement>)=>{
+  const r=e.currentTarget.getBoundingClientRect()
+  const viaKeyboard=!e.detail
+  more(
+   viaKeyboard?r.right:e.clientX,
+   viaKeyboard?r.top:e.clientY,
+   {rect:{left:r.left,right:r.right,top:r.top,bottom:r.bottom},viaKeyboard,trigger:e.currentTarget}
+  )
+ }
  const deleteTitle=ed.unlocked.length?(ed.unlocked.length<ed.nodes.length?`删除可编辑的 ${ed.unlocked.length} 项 (Delete)`:'删除 (Delete)'):'删除（所选图层均已锁定）'
  const groupReason=canPack?undefined:allEditable?'请选择同一容器内的图层':'选区含锁定或隐藏图层'
  const alignGroups=<>
@@ -191,7 +201,7 @@ export function QuickTools({ed,rect,size,point,more}:{ed:Editor;rect:Rect;size:{
    {(canPack||!!options.length)&&layout}
    <button type="button" title={groupReason?`编组（${groupReason}）`:'编组 (Ctrl+G)'} aria-label="选区编组" aria-description={groupReason} disabled={!canPack} onClick={ed.bundle}><Group/></button>
    <button type="button" className="is-danger" title={deleteTitle} aria-label="删除选区" disabled={!ed.unlocked.length} onClick={ed.discard}><Trash2/></button>
-   <button type="button" title="更多" aria-label="更多选区操作" onClick={e=>more(e.clientX,e.clientY)}><MoreHorizontal/></button>
+   <button type="button" title="更多" aria-label="更多选区操作" onClick={openMore}><MoreHorizontal/></button>
   </span>
  </>
  return <div ref={barRef} className="sw-float" data-multi={multiple||undefined} data-compact={compact||undefined} data-stacked={stacked||undefined} role="toolbar" aria-label="选区操作" style={{left,top}} onPointerDown={e=>e.stopPropagation()} onKeyDown={handleToolbarKeyDown}>
@@ -210,7 +220,7 @@ export function QuickTools({ed,rect,size,point,more}:{ed:Editor;rect:Rect;size:{
    {n&&<button type="button" title="锁定" aria-label="锁定选区" onClick={()=>ed.update(n.id,{locked:true})}><Lock/></button>}
    <i className="sw-sep"/>
    <button type="button" className="is-danger" title={deleteTitle} aria-label="删除选区" disabled={!ed.unlocked.length} onClick={ed.discard}><Trash2/></button>
-   <button type="button" title="更多" aria-label="更多选区操作" onClick={e=>more(e.clientX,e.clientY)}><MoreHorizontal/></button>
+   <button type="button" title="更多" aria-label="更多选区操作" onClick={openMore}><MoreHorizontal/></button>
   </>}
  </div>
 }

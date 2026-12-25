@@ -311,19 +311,9 @@
  .st-selection strong{min-width:22px;padding:2px 3px}
  .st-selection .st-align button:nth-child(4),.st-selection .st-align button:nth-child(7){margin-left:1px}
 }
-.st-context{position:fixed;z-index:40;width:208px;padding:6px;border-radius:12px;background:#fffffffa;backdrop-filter:blur(14px);border:1px solid var(--rule);box-shadow:0 12px 36px #15183324,0 2px 6px #15183310;display:flex;flex-direction:column;gap:2px}
-.st-studio .st-context button{display:flex;align-items:center;width:100%;justify-content:flex-start;min-height:31px;height:31px;padding:0 10px;border-radius:7px;font-size:12px;color:#2c3044;gap:9px;transition:background .12s,color .12s}
-.st-studio .st-context button:hover:not(:disabled){background:var(--lilac);color:var(--accent)}
-.st-studio .st-context button.is-danger:hover:not(:disabled){background:#fdf0f2;color:#c22d46}
-.st-context button .lucide{width:14px;height:14px;opacity:.78;flex:none}
-.st-context button span{flex:1;text-align:left}
-.st-context button kbd{font:500 11px/1 system-ui;color:var(--muted)}
-.st-context hr{border:0;border-top:1px solid var(--rule);margin:4px 6px}
-
 /* The preview changes on dragover. Keep the drop target stable even when
    a generated widget underneath the pointer is replaced. */
 .st-work[data-carrying=true] .st-bed *{pointer-events:none!important}
-.st-context{max-height:calc(100vh - 16px);overflow:auto}
 
 .st-bed.st-recovery{display:grid;place-items:center;text-align:center}
 .st-recovery button{margin:6px;padding:6px 10px;border-radius:8px;background:var(--soft);cursor:pointer}
