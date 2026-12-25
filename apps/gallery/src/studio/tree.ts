@@ -156,28 +156,38 @@ function distribution(nodes:Layer[],axis:'x'|'y'){
  return {sorted,gap:Math.max(0,free)/(sorted.length-1)}
 }
 
-function layoutSelection(doc:Board,ids:string[],dragging=false){
- const nodes=dragging?[]:roots(doc,ids)
+export function layoutSelection(doc:Board,ids:string[],dragging=false){
+ const nodes=roots(doc,ids)
  const parentId=nodes[0]?.parent
  const parent=find(doc,parentId)
  // Never operate on just the editable subset or detach children from automatic layout.
- const valid=nodes.length>0&&nodes.length===ids.length&&nodes.every(n=>n.parent===parentId)
-   &&(parentId===null||parent?.kind==='frame'&&!parent.flow)
- const many=valid&&nodes.length>1
- // Moving a fill layer on its stretch axis would also resize it during reflow.
- const x=valid&&(parent?.widthMode==='hug'||!nodes.some(n=>n.widthMode==='fill'))
- const y=valid&&(parent?.heightMode==='hug'||!nodes.some(n=>n.heightMode==='fill'))
- const horizontal=x?distribution(nodes,'x'):undefined
- const vertical=y?distribution(nodes,'y'):undefined
- const actions:Record<Alignment,boolean>={
-  left:x,center:x,right:x,top:y,middle:y,bottom:y,
-  'space-x':!!horizontal,'space-y':!!vertical,width:many,height:many
+ function unavailable(){
+  if(dragging)return '请先结束拖动'
+  if(!ids.length)return '请先选择图层'
+  if(nodes.length!==ids.length){
+   if(ids.some(id=>{const n=find(doc,id);return n&&isLocked(doc,n)}))return '选区含锁定或隐藏图层'
+   return '选区含不可编辑的图层'
+  }
+  if(nodes.some(n=>n.parent!==parentId))return '请选择同一容器内的图层'
+  if(parentId!==null&&parent?.kind!=='frame')return '所在容器不可编辑'
+  if(parent?.flow)return '所在容器已开启自动排列'
  }
- return {nodes,parent,actions,horizontal,vertical}
-}
-
-export function getLayoutActions(doc:Board,ids:string[],dragging=false){
- return layoutSelection(doc,ids,dragging).actions
+ const blocked=unavailable()
+ // Moving a fill layer on its stretch axis would also resize it during reflow.
+ const x=blocked??(parent?.widthMode!=='hug'&&nodes.some(n=>n.widthMode==='fill')?'选区含宽度填充图层':undefined)
+ const y=blocked??(parent?.heightMode!=='hug'&&nodes.some(n=>n.heightMode==='fill')?'选区含高度填充图层':undefined)
+ const horizontal=x?undefined:distribution(nodes,'x')
+ const vertical=y?undefined:distribution(nodes,'y')
+ const many=blocked??(nodes.length<2?'请至少选择 2 个图层':undefined)
+ const few=nodes.length<3?'请至少选择 3 个图层':undefined
+ const reasons:Record<Alignment,string|undefined>={
+  left:x,center:x,right:x,top:y,middle:y,bottom:y,
+  'space-x':x??few??(horizontal?undefined:'水平空间不足'),
+  'space-y':y??few??(vertical?undefined:'垂直空间不足'),
+  width:many,height:many
+ }
+ const actions=Object.fromEntries(Object.entries(reasons).map(([key,reason])=>[key,!reason])) as Record<Alignment,boolean>
+ return {nodes,parent,actions,reasons,horizontal,vertical}
 }
 
 export function align(doc:Board,ids:string[],action:Alignment){

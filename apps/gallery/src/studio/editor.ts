@@ -6,7 +6,7 @@ import {useEffect,useRef,useState} from 'react'
 import {uid,layer,blank,example,minimum,isEffect,effectDefaults,titleOf} from './catalog'
 import {activeBoard,freshLayers,single,type DesignDocument,type SavedBlock} from './document'
 import {compact,listBlocks,putBlock,removeBlock,loadDraft,saveDraft,active,importDesign} from './storage'
-import {absolute,align,children,bounds,clamp,duplicate,find,frameAt,getLayoutActions,group,hit,inside,isLocked,lineage,moveLayer,patch,remove,reparent,resize,roots,round,subtree,translate,ungroup,type Alignment} from './tree'
+import {absolute,align,children,bounds,clamp,duplicate,find,frameAt,group,hit,inside,isLocked,layoutSelection,lineage,moveLayer,patch,remove,reparent,resize,roots,round,subtree,translate,ungroup,type Alignment} from './tree'
 import {insertAt,reflow} from './flow'
 import {presets,isSaved,isPreset,insertPreset,type Asset} from './presets'
 import type {Board,Kind,Layer,XY,EffectName,Rect} from './schema'
@@ -106,8 +106,7 @@ export function useEditor(initial:{doc:DesignDocument;id:string;warning?:string}
  const design=view.design
  const nodes=roots(doc,view.ids,false)
  const selected=nodes.length===1?nodes[0]:undefined
- const unlocked=roots(doc,view.ids)
- const layoutActions=getLayoutActions(doc,view.ids,dragging)
+ const {nodes:unlocked,actions:layoutActions,reasons:layoutReasons}=layoutSelection(doc,view.ids,dragging)
  const gesture=useRef(0)
  const install=(next:Snapshot)=>{current.current=next;setView(next)}
  function select(ids:string[]){install({...current.current,ids:[...new Set(ids)]})}
@@ -699,7 +698,7 @@ export function useEditor(initial:{doc:DesignDocument;id:string;warning?:string}
  }
  return {doc,project,design,pageId,views,link,metadata,switchPage,newPage,renamePage,duplicatePage,movePage,deletePage,blocks,canSaveBlock,saveBlock,renameBlock,deleteBlock,previewAdd,ids:view.ids,nodes,unlocked,selected,current,undo:()=>history(true),redo:()=>history(false),canUndo:!!undo.current.length,canRedo:!!redo.current.length,
   commit,start,change,end,select,toggleSelection,dragging,tool,selectTool,dialog,show,toast,message,issue,status,paused,pause,sketch,toggleSketch,grid,toggleGrid,prefs,updatePref,restorePrefs,panel,setPanel,inspector,inspect,editText,writeText,epoch,fitRequest,fit:()=>fit(x=>x+1),side,openSide,snap,toggleSnap,scaleChildren,toggleScale,showMarks,setShowMarks,
-  update,page,setBox,layoutActions,arrange,center,fitToBoard,nudge,clone,replaceBasic,startSeries,startCopy,copy,paste,hasClipboard:()=>!!clipboard.current?.layers.length,discard,bundle,pack,split,reorder,nest,attachment,add,applyMotionPreset,openProject}
+  update,page,setBox,layoutActions,layoutReasons,arrange,center,fitToBoard,nudge,clone,replaceBasic,startSeries,startCopy,copy,paste,hasClipboard:()=>!!clipboard.current?.layers.length,discard,bundle,pack,split,reorder,nest,attachment,add,applyMotionPreset,openProject}
 }
 export type Editor=ReturnType<typeof useEditor>
 
