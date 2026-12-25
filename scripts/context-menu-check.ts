@@ -100,8 +100,9 @@ async function frame(state: "opening" | "closing") {
         transform === "none" ? undefined : transform,
       );
       const offset = Math.hypot(matrix.m41, matrix.m42);
+      // Negative insets expose the shadow even after the panel is fully open.
       const inset = Math.max(
-        ...Array.from(clipPath.matchAll(/([\d.]+)%/g), (m) => Number(m[1])),
+        ...Array.from(clipPath.matchAll(/(-?[\d.]+)%/g), (m) => Number(m[1])),
       );
       if (offset > 0.01 && inset > 1 && inset < 99)
         return {
@@ -219,6 +220,7 @@ async function actions() {
 }
 
 async function edges() {
+  await mouse.click(...(await point(paper, 0.06, 0.84)));
   for (const { width, height } of [desktop, { width: 320, height: 360 }]) {
     await page.setViewportSize({ width, height });
     await page.evaluate(
@@ -229,19 +231,20 @@ async function edges() {
     );
     // Header, sidebars and docks cover the absolute viewport corners. Deliver
     // their coordinates to the real canvas handler without moving those panels.
-    for (const clientX of [1, width - 1])
+    const anchors =
+      width === desktop.width ? [1, width - 1] : [1, width / 2, width - 1];
+    for (const clientX of anchors)
       for (const clientY of [1, height - 1]) {
         await bed.dispatchEvent("contextmenu", { button: 2, clientX, clientY });
         await settled();
         await inside();
-        assert.equal(
-          await menu.getAttribute("data-side"),
-          clientX === 1 ? "right" : "left",
-        );
-        assert.equal(
-          await menu.getAttribute("data-align"),
-          clientY === 1 ? "down" : "up",
-        );
+        const align = clientY === 1 ? "down" : "up";
+        const direction =
+          clientX === width / 2 ? align : clientX === 1 ? "right" : "left";
+        assert.equal(await menu.getAttribute("data-dir"), direction);
+        assert.equal(await menu.getAttribute("data-align"), align);
+        if (clientX !== width / 2)
+          assert.equal(await menu.getAttribute("data-side"), direction);
         assert(await item(/^新建容器/).isVisible());
         await keyboard.press("Escape");
         await closed();
