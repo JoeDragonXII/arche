@@ -19,6 +19,16 @@ for (const req of [exePath, loaderPath, installerPath]) {
   if (!fs.existsSync(req)) throw Error(`Missing build artifact: ${req}`);
 }
 
+// The isolated WebView smoke build shares Cargo's release output directory.
+// Tauri restores the executable after NSIS finishes, so mtime cannot identify it.
+const executable = fs.readFileSync(exePath);
+if (
+  executable.includes(conf.identifier + ".smoke") ||
+  !executable.includes(conf.identifier)
+) {
+  throw Error("Unexpected app identifier or test binary. Run pnpm desktop before packaging.");
+}
+
 const outDir = path.resolve(
   process.argv[2] || `output/release-v${version}-rc.1`,
 );
@@ -43,7 +53,7 @@ const portableName = `${root}.zip`;
 const portablePath = path.join(outDir, portableName);
 const archive = zipSync(
   {
-    [`${root}/Arche.exe`]: fs.readFileSync(exePath),
+    [`${root}/Arche.exe`]: executable,
     [`${root}/WebView2Loader.dll`]: fs.readFileSync(loaderPath),
     [`${root}/LICENSE`]: fs.readFileSync("LICENSE"),
     [`${root}/README.txt`]: Buffer.from(readme, "utf8"),
