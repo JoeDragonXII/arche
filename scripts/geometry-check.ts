@@ -12,7 +12,7 @@ try {
     server.ssrLoadModule("/apps/gallery/src/studio/" + name + ".ts");
   const { snapMove, stops } = await load("guides");
   const { blank, layer } = await load("catalog");
-  const { align, frameAt } = await load("tree");
+  const { align, frameAt, layoutSelection } = await load("tree");
   const { reflow } = await load("flow");
   const make = (x: number, y: number, w = 100, h = 50) =>
     layer("frame", { x, y, w, h });
@@ -47,6 +47,93 @@ try {
   );
   assert.equal(frameAt(doc, { x: 101, y: 105 }), undefined);
   assert.equal(frameAt(doc, { x: 110, y: 110 }).id, ids[0]);
+  {
+    const frame = make(81, 42, 600, 500);
+    const a = { ...make(10, 118, 40, 30), parent: frame.id };
+    const b = { ...make(90, 20, 60, 50), parent: frame.id };
+    const c = { ...make(330, 300, 20, 40), parent: frame.id };
+    const other = make(40, 120);
+    const board = { ...doc, layers: [frame, c, other, a, b] };
+    const original = structuredClone(board);
+    const selection = [b.id, c.id, a.id];
+    // Bounds [10,350] × [20,340], center (180,180). Gaps 110 and 100.
+    for (const [action, axis, av, bv, cv] of [
+      ["left", "x", 10, 10, 10],
+      ["center", "x", 160, 150, 170],
+      ["right", "x", 310, 290, 330],
+      ["top", "y", 20, 20, 20],
+      ["middle", "y", 165, 155, 160],
+      ["bottom", "y", 310, 290, 300],
+      ["space-x", "x", 10, 160, 330],
+      ["space-y", "y", 170, 20, 300],
+    ] as const) {
+      const result = align(board, selection, action);
+      assert.deepEqual(result.layers, [
+        frame, { ...c, [axis]: cv }, other, { ...a, [axis]: av }, { ...b, [axis]: bv },
+      ], action);
+      assert.equal(align(result, selection, action), result, action + " repeated");
+      assert.deepEqual(board, original);
+    }
+    const pair = [b.id, a.id];
+    assert.equal(align(board, pair, "right").layers[3].x, 110);
+    assert.equal(align(board, pair, "space-y"), board);
+    assert.match(layoutSelection(board, pair).reasons["space-y"], /3/);
+    assert.equal(align(board, [a.id], "right").layers[3].x, 560);
+
+    // With 0.1 px precision these centers must differ by 0.05 px.
+    const decimal = { ...board, layers: [frame,
+      { ...a, x: 10, y: 10, w: 60, h: 60 },
+      { ...b, x: 110, y: 110, w: 40.1, h: 40.1 },
+    ] };
+    for (const [action, axis] of [["center", "x"], ["middle", "y"]] as const) {
+      const once = align(decimal, pair, action);
+      assert.equal(once.layers[1][axis], 50.1);
+      assert.equal(once.layers[2][axis], 60);
+      assert.equal(align(once, pair, action), once, action + " rounding drift");
+    }
+
+    // Equal x coordinates use layer order b then d. Free space 200 / 3.
+    const d = { ...make(90, 200, 20, 30), parent: frame.id };
+    const tied = { ...board, layers: [...board.layers, d] };
+    for (const order of [[d.id, ...selection], [...selection, d.id]]) {
+      const result = align(tied, order, "space-x");
+      assert.deepEqual(result.layers, [frame, c, other, a, { ...b, x: 116.7 }, { ...d, x: 243.3 }]);
+      assert.equal(align(result, order, "space-x"), result);
+    }
+    const tight = { ...board, layers: [frame, a, b, { ...c, x: 110 }] };
+    assert.equal(align(tight, selection, "space-x").layers[2].x, 50);
+    const cramped = { ...board, layers: [frame, a, b, { ...c, x: 109.9 }] };
+    const state = layoutSelection(cramped, selection);
+    assert.equal(state.actions["space-x"], false);
+    assert.match(state.reasons["space-x"], /水平空间不足/);
+    assert.equal(align(cramped, selection, "space-x"), cramped);
+    assert.equal(state.actions["space-y"], true);
+    assert.equal(state.reasons["space-y"], undefined);
+    const fill = { ...board, layers: [frame, a, { ...b, widthMode: "fill" }, c] };
+    assert.equal(align(fill, selection, "left"), fill);
+    assert.equal(layoutSelection(fill, selection).actions.top, true);
+
+    for (const [layers, keys] of [
+      [board.layers, []], [board.layers, [...pair, "missing"]],
+      [board.layers, [...pair, a.id]], [board.layers, [...pair, frame.id]],
+      [board.layers, [...pair, other.id]], [board.layers.slice(1), selection],
+      [[frame, a, b, { ...c, locked: true }], selection],
+      [[frame, a, b, { ...c, hidden: true }], selection],
+      [[{ ...frame, hidden: true }, a, b, c], selection],
+      [[{ ...frame, locked: true }, a, b, c], selection],
+      [[{ ...frame, flow: "row" }, a, b, c], selection],
+    ]) {
+      const invalid = { ...board, layers };
+      const { actions, reasons } = layoutSelection(invalid, keys);
+      for (const key of Object.keys(actions)) {
+        assert.equal(actions[key], false);
+        assert.ok(reasons[key]);
+        assert.equal(align(invalid, keys, key), invalid);
+      }
+    }
+    assert.ok(Object.values(layoutSelection(board, selection, true).actions).every(v => !v));
+    console.log("PASS selection bounds, stable distribution, guards and no-op identity");
+  }
   const parent = layer("frame", {
     flow: "auto",
     layout: "wrap",

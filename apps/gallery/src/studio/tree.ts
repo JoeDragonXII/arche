@@ -203,7 +203,7 @@ export function align(doc:Board,ids:string[],action:Alignment){
   const axis=action==='left'||action==='center'||action==='right'||action==='space-x'?'x':'y'
   const side=axis==='x'?'w':'h'
   function move(n:Layer,value:number){
-   const pos=round(value)
+   const pos=round(value+1e-8)
    if(n[axis]!==pos)changes.set(n,{...n,[axis]:pos})
   }
   if(action==='space-x'||action==='space-y'){
@@ -219,6 +219,12 @@ export function align(doc:Board,ids:string[],action:Alignment){
    const end=nodes.length>1?Math.max(...nodes.map(n=>n[axis]+n[side])):
      parent?.[side]??(axis==='x'?doc.width:doc.height)
    const factor=action==='left'||action==='top'?0:action==='center'||action==='middle'?0.5:1
+   // On a 0.1px grid, odd and even tenths can only center to within 0.05px.
+   // Re-centering that selection on its rounded bounds would add a spurious move.
+   if(factor===0.5&&nodes.length>1){
+    const centers=nodes.map(n=>n[axis]+n[side]/2)
+    if(Math.max(...centers)-Math.min(...centers)<=0.05+1e-8)return doc
+   }
    for(const n of nodes)move(n,start+(end-start-n[side])*factor)
   }
  }

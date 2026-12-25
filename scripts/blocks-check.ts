@@ -214,6 +214,21 @@ async function multiSelect() {
   await pick(names[2]);
   await selected(...names);
 
+  const checkHistory = async (action: string) => {
+    const changed = await layout(scene);
+    assert.notDeepEqual(changed, original);
+    await selected(...names);
+    // Repeating an already applied command must not consume another undo.
+    await click(action);
+    await page.keyboard.press("Control+z");
+    assert.deepEqual(await layout(scene), original);
+    await selected(...names);
+    await page.keyboard.press("Control+y");
+    assert.deepEqual(await layout(scene), changed);
+    await selected(...names);
+    await page.keyboard.press("Control+z");
+    assert.deepEqual(await layout(scene), original);
+  };
   for (const [action, axis] of [
     ["左对齐", "x"],
     ["顶对齐", "y"],
@@ -224,8 +239,7 @@ async function multiSelect() {
       await layout(scene),
       original.map((n) => ({ ...n, [axis]: edge })),
     );
-    await page.keyboard.press("Control+z");
-    assert.deepEqual(await layout(scene), original);
+    await checkHistory(action);
   }
   const [a, b, c] = original;
   const gap = (c.x - a.x - a.w - b.w) / 2;
@@ -236,8 +250,13 @@ async function multiSelect() {
   assert.deepEqual([first, last], [a, c]);
   assert.deepEqual({ ...middle, x: b.x }, b);
   assert(Math.abs(middle.x - expected) <= 1, "未按可见边缘等距");
-  await page.keyboard.press("Control+z");
-  assert.deepEqual(await layout(scene), original);
+  await checkHistory("水平等距");
+  await click("垂直等距");
+  const [upper, lower, inner] = await layout(scene);
+  assert.deepEqual([upper, lower], [a, b]);
+  assert.deepEqual({ ...inner, y: c.y }, c);
+  assert(Math.abs(inner.y - (a.y + a.h + b.y - c.h) / 2) <= 1);
+  await checkHistory("垂直等距");
 
   await click("选择工具");
   await mouse.click(...(await point(paper, 0.05, 0.05)));
@@ -422,10 +441,23 @@ async function ctrlSelectAndContextDelete() {
 
   await click("图层");
   const layersPanel = page.locator(".st-layers");
-  await layersPanel.getByRole("button", { name: names[2], exact: true }).click();
-  await page.keyboard.down("Control");
-  await layersPanel.getByRole("button", { name: names[0], exact: true }).click();
-  await page.keyboard.up("Control");
+  const pickLayer = (name: string, add = false) =>
+    layersPanel.getByRole("button", { name, exact: true }).click({ modifiers: add ? ["Control"] : [] });
+  await pickLayer(names[2]);
+  await pickLayer(names[0], true);
+  await pickLayer(names[1], true);
+  const alignLeft = page.getByRole("button", { name: "左对齐", exact: true });
+  // The browser suppresses clicks on disabled buttons. On the old toolbar,
+  // this also exercises the command guard before the new UI is integrated.
+  await alignLeft.evaluate((button: HTMLButtonElement) => button.click());
+  assert.deepEqual(await layout(scene), original);
+  await page.keyboard.press("Control+z");
+  const lock = layersPanel.getByRole("button", { name: "锁定" + names[2], exact: true });
+  assert.equal(await lock.count(), 1, "禁止排版不应占用撤销，撤销应直接解除锁定");
+  await page.keyboard.press("Control+y");
+  assert.equal(await lock.count(), 0);
+  await pickLayer(names[2]);
+  await pickLayer(names[0], true);
   await rightClick(names[0]);
   await ctxMenu.waitFor();
   assert.equal(await ctxDelete.isDisabled(), false);
