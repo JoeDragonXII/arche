@@ -235,7 +235,19 @@ async function edges() {
       width === desktop.width ? [1, width - 1] : [1, width / 2, width - 1];
     for (const clientX of anchors)
       for (const clientY of [1, height - 1]) {
-        await bed.dispatchEvent("contextmenu", { button: 2, clientX, clientY });
+        await bed.evaluate(
+          (el, coords) => {
+            el.dispatchEvent(
+              new PointerEvent("contextmenu", {
+                bubbles: true,
+                cancelable: true,
+                button: 2,
+                ...coords,
+              }),
+            );
+          },
+          { clientX, clientY },
+        );
         await settled();
         await inside();
         const align = clientY === 1 ? "down" : "up";
@@ -255,6 +267,22 @@ async function edges() {
   await inside();
   await shot("narrow");
   const original = await geometry();
+  for (const [key, name] of [
+    ["End", /^删除/],
+    ["Home", /^复制/],
+  ] as const) {
+    await keyboard.press(key);
+    const visibleFocus = await item(name).evaluate((el) => {
+      const row = el.getBoundingClientRect();
+      const list = el.closest(".st-context-body")!.getBoundingClientRect();
+      return (
+        document.activeElement === el &&
+        row.top >= list.top - 0.5 &&
+        row.bottom <= list.bottom + 0.5
+      );
+    });
+    assert(visibleFocus, key + " 应将焦点项滚动到菜单可见范围内");
+  }
   await item(/^删除/).click();
   await closed();
   assert.deepEqual(await geometry(), original.slice(1));
