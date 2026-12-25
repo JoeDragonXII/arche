@@ -145,37 +145,90 @@ export function resize(doc:Board,nodes:Layer[],target:Rect,scaleContents:boolean
  })}
 }
 export type Alignment='left'|'center'|'right'|'top'|'middle'|'bottom'|'space-x'|'space-y'|'width'|'height'
-export function align(doc:Board,ids:string[],action:Alignment){
+function distribution(nodes:Layer[],axis:'x'|'y'){
+ if(nodes.length<3)return
+ const side=axis==='x'?'w':'h'
+ // roots is in layer order. Stable ties must not depend on the order of clicks.
+ const sorted=nodes.slice().sort((a,b)=>a[axis]-b[axis])
+ const last=sorted[sorted.length-1]
+ const free=last[axis]-sorted[0][axis]-sorted.slice(0,-1).reduce((sum,n)=>sum+n[side],0)
+ if(free < -1e-8)return
+ return {sorted,gap:Math.max(0,free)/(sorted.length-1)}
+}
+
+export function layoutSelection(doc:Board,ids:string[],dragging=false){
  const nodes=roots(doc,ids)
- if(!nodes.length)return doc
+ const parentId=nodes[0]?.parent
+ const parent=find(doc,parentId)
+ // Never operate on just the editable subset or detach children from automatic layout.
+ function unavailable(){
+  if(dragging)return '请先结束拖动'
+  if(!ids.length)return '请先选择图层'
+  if(nodes.length!==ids.length){
+   if(ids.some(id=>{const n=find(doc,id);return n&&isLocked(doc,n)}))return '选区含锁定或隐藏图层'
+   return '选区含不可编辑的图层'
+  }
+  if(nodes.some(n=>n.parent!==parentId))return '请选择同一容器内的图层'
+  if(parentId!==null&&parent?.kind!=='frame')return '所在容器不可编辑'
+  if(parent?.flow)return '所在容器已开启自动排列'
+ }
+ const blocked=unavailable()
+ // Moving a fill layer on its stretch axis would also resize it during reflow.
+ const x=blocked??(parent?.widthMode!=='hug'&&nodes.some(n=>n.widthMode==='fill')?'选区含宽度填充图层':undefined)
+ const y=blocked??(parent?.heightMode!=='hug'&&nodes.some(n=>n.heightMode==='fill')?'选区含高度填充图层':undefined)
+ const horizontal=x?undefined:distribution(nodes,'x')
+ const vertical=y?undefined:distribution(nodes,'y')
+ const many=blocked??(nodes.length<2?'请至少选择 2 个图层':undefined)
+ const few=nodes.length<3?'请至少选择 3 个图层':undefined
+ const reasons:Record<Alignment,string|undefined>={
+  left:x,center:x,right:x,top:y,middle:y,bottom:y,
+  'space-x':x??few??(horizontal?undefined:'水平空间不足'),
+  'space-y':y??few??(vertical?undefined:'垂直空间不足'),
+  width:many,height:many
+ }
+ const actions=Object.fromEntries(Object.entries(reasons).map(([key,reason])=>[key,!reason])) as Record<Alignment,boolean>
+ return {nodes,parent,actions,reasons,horizontal,vertical}
+}
+
+export function align(doc:Board,ids:string[],action:Alignment){
+ const {nodes,parent,actions,horizontal,vertical}=layoutSelection(doc,ids)
+ if(!actions[action])return doc
+ const changes=new Map<Layer,Layer>()
  if(action==='width'||action==='height'){
   const axis=action==='width'?'w':'h'
   const size=Math.max(...nodes.map(n=>n[axis]))
-  return {...doc,layers:doc.layers.map(n=>nodes.includes(n)&&n[axis]!==size?
-    {...n,[axis]:size,flowSize:undefined,basis:n.basis?{...n.basis,[axis]:size}:undefined}:n)}
- }
- const box=nodes.length>1?bounds(doc,nodes):bounds(doc,doc.layers.filter(n=>n.id===nodes[0].parent))
- const coords=new Map<string,XY>()
- if(action==='space-x'||action==='space-y'){
-   if(nodes.length<3)return doc
-   const axis=action==='space-x'?'x':'y',side=axis==='x'?'w':'h'
-   const sorted=nodes.sort((a,b)=>absolute(doc,a)[axis]-absolute(doc,b)[axis])
-   const gap=(box[side]-nodes.reduce((s,n)=>s+n[side],0))/(nodes.length-1)
-   let pos=box[axis]
-   for(const n of sorted){
-    const p=absolute(doc,n)
-    coords.set(n.id,{x:n.x,y:n.y,[axis]:round(n[axis]+pos-p[axis])})
-    pos+=n[side]+gap
-   }
+  for(const n of nodes)if(n[axis]!==size)changes.set(n,
+    {...n,[axis]:size,flowSize:undefined,basis:n.basis?{...n.basis,[axis]:size}:undefined})
  }else{
-  for(const n of nodes){
-   const p=absolute(doc,n)
-   const x=action==='left'?box.x:action==='center'?box.x+(box.w-p.w)/2:action==='right'?box.x+box.w-p.w:p.x
-   const y=action==='top'?box.y:action==='middle'?box.y+(box.h-p.h)/2:action==='bottom'?box.y+box.h-p.h:p.y
-   coords.set(n.id,{x:round(n.x+x-p.x),y:round(n.y+y-p.y)})
+  const axis=action==='left'||action==='center'||action==='right'||action==='space-x'?'x':'y'
+  const side=axis==='x'?'w':'h'
+  function move(n:Layer,value:number){
+   const pos=round(value+1e-8)
+   if(n[axis]!==pos)changes.set(n,{...n,[axis]:pos})
+  }
+  if(action==='space-x'||action==='space-y'){
+   const {sorted,gap}=(axis==='x'?horizontal:vertical)!
+   let pos=sorted[0][axis]
+   for(let i=1;i<sorted.length-1;i++){
+    pos+=sorted[i-1][side]+gap
+    move(sorted[i],pos)
+   }
+  }else{
+   // Multi-select shares a local coordinate system. Single selection targets its parent.
+   const start=nodes.length>1?Math.min(...nodes.map(n=>n[axis])):0
+   const end=nodes.length>1?Math.max(...nodes.map(n=>n[axis]+n[side])):
+     parent?.[side]??(axis==='x'?doc.width:doc.height)
+   const factor=action==='left'||action==='top'?0:action==='center'||action==='middle'?0.5:1
+   // On a 0.1px grid, odd and even tenths can only center to within 0.05px.
+   // Re-centering that selection on its rounded bounds would add a spurious move.
+   if(factor===0.5&&nodes.length>1){
+    const centers=nodes.map(n=>n[axis]+n[side]/2)
+    if(Math.max(...centers)-Math.min(...centers)<=0.05+1e-8)return doc
+   }
+   for(const n of nodes)move(n,start+(end-start-n[side])*factor)
   }
  }
- return {...doc,layers:doc.layers.map(n=>coords.has(n.id)?{...n,...coords.get(n.id)}:n)}
+ return changes.size?{...doc,layers:doc.layers.map(n=>changes.get(n)??n)}:doc
 }
 
 // Editor updates replace layer arrays. Weak keys keep old history collectible.
