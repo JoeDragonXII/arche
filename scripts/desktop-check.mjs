@@ -80,6 +80,7 @@ async function until(condition, label) {
 const text = () => page.locator("body").innerText();
 const button = (name) => page.getByRole("button", { name, exact: true });
 const layers = () => page.locator(".st-paper [data-kind]").count();
+const idle = () => page.locator(".dt-bar:not([data-busy='true'])").waitFor();
 const read = (file) => JSON.parse(fs.readFileSync(file, "utf8"));
 async function start(...args) {
   const profile = fs.mkdtempSync(path.join(dir, "view-"));
@@ -176,6 +177,8 @@ try {
     .locator(".dt-empty-recent[data-state='empty']")
     .waitFor({ state: "visible" });
   await page.screenshot({ path: path.join(dir, "01-native-welcome-empty.png") });
+  await page.keyboard.press("Tab");
+  assert.ok(await page.evaluate(() => !!document.activeElement.closest(".dt-welcome")));
   await welcome.getByRole("button", { name: /新建空白项目/ }).first().click();
   await welcome.waitFor({ state: "detached" });
   await page
@@ -204,6 +207,12 @@ try {
     .waitFor({ state: "visible" });
   await until(() => fs.existsSync(backup), "autosave");
   assert.equal(read(backup).design.pages[0].board.layers[0].kind, "text");
+  await button("文件菜单").click();
+  await page.locator(".dt-menu[data-state='open']").waitFor();
+  await page.keyboard.press("Delete");
+  await page.keyboard.press("Escape");
+  await page.locator(".dt-menu").waitFor({ state: "detached" });
+  assert.equal(await layers(), 1, "Delete in menu must leave selection intact");
 
   await page.keyboard.press("Control+s");
   await dialog("cancel");
@@ -243,6 +252,10 @@ try {
     .getByRole("menuitem", { name: /桌面设置与自动恢复/ })
     .click();
   await page.locator("dialog.dt-dialog[open]").waitFor({ state: "visible" });
+  await page.keyboard.press("Control+n");
+  await drop(JSON.stringify(initial));
+  assert.equal(await layers(), 1, "modal should block new and drop");
+  assert.equal(await page.locator(".dt-dirty-dot").count(), 0);
   await page
     .locator("dialog.dt-dialog[open]")
     .getByRole("button", { name: "关于 Archē" })
@@ -264,15 +277,18 @@ try {
     .click();
   await page.locator(".dt-welcome").waitFor({ state: "detached" });
   await until(async () => (await layers()) === 1, "reopen from recent");
-  await page.locator(".dt-bar:not([data-busy='true'])").waitFor();
+  await idle();
 
   await page.keyboard.press("Control+n");
   await until(async () => (await layers()) === 0, "new canvas");
   await launch(saved);
   await until(async () => (await layers()) === 1, "second-instance open");
+  await idle();
   await page.keyboard.press("Control+s");
   await until(() => read(saved).updated !== doc.updated, "resave");
   assert.deepEqual(read(saved).design, doc.design);
+  // The atomic replacement is visible before recovery cleanup and recent-list writes.
+  await idle();
   await page.keyboard.press("Control+o");
   await dialog("cancel");
   assert.equal(await layers(), 1);
@@ -332,6 +348,8 @@ try {
     "invalid file rejection",
   );
   assert.equal(await layers(), 1);
+  assert.equal(await page.locator(".dt-error-banner").getByText("重试保存").count(), 0);
+  assert.equal(await page.locator(".dt-status-pill[data-kind='saved']").count(), 1);
   await drop(JSON.stringify({ ...initial, version: 99 }));
   await until(
     async () => (await text()).includes("不支持"),
@@ -401,6 +419,10 @@ try {
   await start();
   await page.locator(".dt-welcome").waitFor({ state: "visible" });
   await page.locator(".dt-recovery-card").waitFor({ state: "visible" });
+  assert.ok(await button("模板与导入").isDisabled());
+  assert.ok(await button("双卡片示例").isDisabled());
+  await page.keyboard.press("Control+n");
+  assert.equal(await page.locator(".dt-recovery-card").count(), 1);
   const missingRow = page.locator(".dt-recent-item[data-missing='true']");
   await missingRow.waitFor({ state: "visible" });
   await page.screenshot({
@@ -421,6 +443,37 @@ try {
   await dialog("discard");
   await until(() => app.exitCode !== null, "clean shutdown");
   assert.ok(!fs.existsSync(backup));
+  await stop();
+
+  // Corrupt recovery must be archived, then native Save on close must persist the edit.
+  fs.writeFileSync(backup, "{");
+  fs.writeFileSync(seed, JSON.stringify(initial));
+  await start(seed);
+  await button("打开页面 " + title).waitFor();
+  const archive = fs.readdirSync(root).find((name) => /^recovery-\d+\.arche$/.test(name));
+  assert.ok(archive);
+  assert.equal(fs.readFileSync(path.join(root, archive), "utf8"), "{");
+  await button("文字").click();
+  await page.locator(".dt-dirty-dot").waitFor();
+  await dialog("close");
+  await dialog("save");
+  await until(() => app.exitCode !== null, "save and close");
+  assert.equal(read(seed).design.pages[0].board.layers.length, 1);
+  assert.ok(!fs.existsSync(backup));
+  console.log("PASS corrupt recovery archival and native save on close");
+  await stop();
+  fs.mkdirSync(backup);
+  await start();
+  await page.locator(".dt-welcome-error").waitFor();
+  await page.locator('.dt-offline-chip[data-autosave="off"]').waitFor();
+  await idle();
+  await page.keyboard.press("Control+n");
+  await page.locator(".dt-welcome").waitFor({ state: "detached" });
+  await idle();
+  await dialog("close");
+  await until(() => app.exitCode !== null, "quit with inaccessible recovery");
+  assert.ok(fs.statSync(backup).isDirectory());
+  console.log("PASS unusable recovery path preserved, autosave paused and exit available");
   assert.deepEqual(externalRequests, []);
   assert.deepEqual(errors, []);
   console.log(

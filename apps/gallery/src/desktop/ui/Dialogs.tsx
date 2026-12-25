@@ -137,7 +137,7 @@ export function DesktopModals({
               type="checkbox"
               aria-label="开启自动恢复草稿"
               checked={state.settings.autosave}
-              disabled={state.busy}
+              disabled={state.busy || !!state.recovery}
               onChange={(e) => actions.setAutosave(e.target.checked)}
             />
           </label>

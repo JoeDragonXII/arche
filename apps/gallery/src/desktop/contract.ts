@@ -15,6 +15,7 @@ export type DesktopState = {
   recovery: { title: string; updated: number } | null;
   settings: { autosave: boolean };
   error: string | null;
+  saveError?: boolean;
 };
 
 // The controller handles cancellation, dirty prompts and errors (state.error).

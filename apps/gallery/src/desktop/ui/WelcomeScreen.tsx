@@ -39,6 +39,7 @@ type WelcomeProps = {
 export function WelcomeScreen({ state, actions, onOpenModal }: WelcomeProps) {
   const [query, setQuery] = useState("");
   const busy = state.busy;
+  const blocked = busy || !!state.recovery;
 
   const missingItems = useMemo(
     () => state.recent.filter((item) => item.missing),
@@ -83,7 +84,7 @@ export function WelcomeScreen({ state, actions, onOpenModal }: WelcomeProps) {
             <button
               type="button"
               className="dt-action-primary"
-              disabled={busy}
+              disabled={blocked}
               onClick={actions.newProject}
             >
               <span className="dt-action-icon">
@@ -99,7 +100,7 @@ export function WelcomeScreen({ state, actions, onOpenModal }: WelcomeProps) {
             <button
               type="button"
               className="dt-action-card"
-              disabled={busy}
+              disabled={blocked}
               onClick={actions.open}
             >
               <span className="dt-action-icon">
@@ -116,7 +117,7 @@ export function WelcomeScreen({ state, actions, onOpenModal }: WelcomeProps) {
               <button
                 type="button"
                 className="dt-action-mini"
-                disabled={busy}
+                disabled={blocked}
                 onClick={actions.openExample}
               >
                 <PanelsTopLeft size={16} />
@@ -125,7 +126,7 @@ export function WelcomeScreen({ state, actions, onOpenModal }: WelcomeProps) {
               <button
                 type="button"
                 className="dt-action-mini"
-                disabled={busy}
+                disabled={blocked}
                 onClick={actions.showProjects}
               >
                 <LayoutTemplate size={16} />
@@ -281,7 +282,7 @@ export function WelcomeScreen({ state, actions, onOpenModal }: WelcomeProps) {
                 <button
                   type="button"
                   className="dt-btn dt-btn-primary"
-                  disabled={busy}
+                  disabled={blocked}
                   onClick={actions.newProject}
                 >
                   <FilePlus2 size={14} />
@@ -290,7 +291,7 @@ export function WelcomeScreen({ state, actions, onOpenModal }: WelcomeProps) {
                 <button
                   type="button"
                   className="dt-btn dt-btn-ghost"
-                  disabled={busy}
+                  disabled={blocked}
                   onClick={actions.openExample}
                 >
                   <span>打开示例</span>
@@ -343,7 +344,7 @@ export function WelcomeScreen({ state, actions, onOpenModal }: WelcomeProps) {
                           <button
                             type="button"
                             className="dt-mini-op"
-                            disabled={busy}
+                            disabled={blocked}
                             onClick={actions.open}
                           >
                             重新选择
@@ -364,7 +365,7 @@ export function WelcomeScreen({ state, actions, onOpenModal }: WelcomeProps) {
                         <button
                           type="button"
                           className="dt-recent-open"
-                          disabled={busy}
+                          disabled={blocked}
                           title={entry.path}
                           onClick={() => actions.openRecent(entry.path)}
                         >

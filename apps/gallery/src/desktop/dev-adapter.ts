@@ -177,6 +177,7 @@ export class IsolatedDesktopAdapter {
               saving: false,
               busy: false,
               error: "目标目录只读或权限不足，未能写入磁盘（原画布保留在内存中）。",
+            saveError: true,
             },
           });
           resolve(false);

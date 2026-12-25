@@ -114,7 +114,7 @@ export function documentSummary(state: DesktopState) {
 }
 
 export function saveStatusInfo(state: DesktopState): SaveStatusInfo {
-  if (state.error) {
+  if (state.error && state.saveError) {
     return {
       kind: "error",
       label: "保存失败",

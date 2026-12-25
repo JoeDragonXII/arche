@@ -158,9 +158,10 @@ export function FileMenu({
   };
 
   const handleKeyDown = (e: ReactKeyboardEvent<HTMLDivElement>) => {
+    // Editing shortcuts such as Delete must not reach the canvas behind the menu.
+    e.stopPropagation();
     if (e.key === "Escape") {
       e.preventDefault();
-      e.stopPropagation();
       onClose();
       anchorEl?.focus();
       return;

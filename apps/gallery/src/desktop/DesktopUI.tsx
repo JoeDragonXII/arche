@@ -119,7 +119,11 @@ export function DesktopUI({ state, actions }: DesktopProps) {
         >
           <b className="dt-doc-name">{title}</b>
           {state.dirty && (
-            <span className="dt-dirty-dot" aria-hidden="true" title="有未保存修改" />
+            <span
+              className="dt-dirty-dot"
+              aria-hidden="true"
+              title="有未保存修改"
+            />
           )}
         </button>
 
@@ -199,7 +203,11 @@ export function DesktopUI({ state, actions }: DesktopProps) {
             role="alertdialog"
             aria-label="发现未正常关闭的恢复草稿"
           >
-            <RotateCcw size={16} className="dt-banner-icon" aria-hidden="true" />
+            <RotateCcw
+              size={16}
+              className="dt-banner-icon"
+              aria-hidden="true"
+            />
             <div className="dt-banner-copy">
               <strong>发现可恢复草稿</strong>
               <span>
@@ -250,24 +258,28 @@ export function DesktopUI({ state, actions }: DesktopProps) {
               <span>{state.error}</span>
             </div>
             <div className="dt-banner-actions">
-              <button
-                type="button"
-                className="dt-btn dt-btn-danger dt-btn-sm"
-                disabled={saveDisabled}
-                onClick={actions.save}
-              >
-                <Save size={13} />
-                <span>重试保存</span>
-              </button>
-              <button
-                type="button"
-                className="dt-btn dt-btn-ghost dt-btn-sm"
-                disabled={saveDisabled}
-                onClick={actions.saveAs}
-              >
-                <SaveAll size={13} />
-                <span>另存为…</span>
-              </button>
+              {state.saveError && (
+                <button
+                  type="button"
+                  className="dt-btn dt-btn-danger dt-btn-sm"
+                  disabled={saveDisabled}
+                  onClick={actions.save}
+                >
+                  <Save size={13} />
+                  <span>重试保存</span>
+                </button>
+              )}
+              {state.saveError && (
+                <button
+                  type="button"
+                  className="dt-btn dt-btn-ghost dt-btn-sm"
+                  disabled={saveDisabled}
+                  onClick={actions.saveAs}
+                >
+                  <SaveAll size={13} />
+                  <span>另存为…</span>
+                </button>
+              )}
               <button
                 type="button"
                 className="dt-icon-btn"

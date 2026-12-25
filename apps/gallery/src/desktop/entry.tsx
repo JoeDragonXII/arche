@@ -41,6 +41,7 @@ class Session {
   private writes = Promise.resolve();
   private recentQueue = Promise.resolve();
   private generation = 0;
+  private preserveRecovery = false;
 
   constructor(ed: Editor, render: () => void) {
     this.ed = ed;
@@ -71,7 +72,10 @@ class Session {
     this.render();
   }
   error = (e: unknown) =>
-    this.update({ error: e instanceof Error ? e.message : String(e) });
+    this.update({
+      error: e instanceof Error ? e.message : String(e),
+      saveError: false,
+    });
   async recents(title?: string, remove?: string) {
     try {
       this.update({
@@ -102,6 +106,8 @@ class Session {
         await recovery("archive");
         this.error("恢复文件异常，已保留原件。" + String(e));
       } catch (err) {
+        // Never clear or replace an unreadable snapshot we could not archive.
+        this.preserveRecovery = true;
         this.error(err);
         this.state.settings.autosave = false;
       }
@@ -135,7 +141,10 @@ class Session {
   ) {
     if (this.state.busy || this.state.booting || this.ed.dragging) return;
     if (this.backup && !allowRecovery) return;
-    this.update({ busy: true, ...(!keepError && { error: null }) });
+    this.update({
+      busy: true,
+      ...(!keepError && { error: null, saveError: false }),
+    });
     try {
       await task();
     } catch (e) {
@@ -177,10 +186,12 @@ class Session {
   async clear() {
     this.generation++;
     await this.writes;
+    if (this.preserveRecovery) return;
     await recovery("clear");
   }
   async save(as = false) {
     const snapshot = this.doc;
+    let saved = false;
     this.update({ saving: true });
     try {
       const data = await encodeProject(snapshot);
@@ -190,11 +201,18 @@ class Session {
         path: as ? null : this.state.path,
       });
       if (!path) return false;
+      saved = true;
       this.baseline = snapshot;
       this.update({ path });
       if (this.doc === snapshot) await this.clear();
       await this.recents(snapshot.title);
       return this.doc === snapshot;
+    } catch (e) {
+      this.update({
+        error: e instanceof Error ? e.message : String(e),
+        saveError: !saved,
+      });
+      return false;
     } finally {
       this.update({ saving: false });
     }
@@ -290,12 +308,15 @@ class Session {
       ),
     setAutosave: (autosave) =>
       void this.run(async () => {
+        if (this.preserveRecovery)
+          throw Error("请先备份并移走异常恢复文件，再重新启动");
         localStorage.setItem(pref, String(autosave));
         this.update({ settings: { autosave } });
         if (!autosave && !this.backup) await this.clear();
       }),
     showSettings: () => this.ed.show("settings"),
     showProjects: () => {
+      if (this.state.busy || this.backup) return;
       this.update({ welcome: false });
       this.ed.show("project");
     },
@@ -320,6 +341,14 @@ export default function DesktopEntry({ ed }: { ed: Editor }) {
   const session = (ref.current ??= new Session(ed, render));
   const { actions, state } = session;
   const dirty = session.dirty(ed.design);
+  useLayoutEffect(() => {
+    // Welcome and splash are portals. Keep Tab and clicks off the covered canvas.
+    const root = document.getElementById("root")!;
+    root.inert = state.welcome || state.booting || state.busy;
+    return () => {
+      root.inert = false;
+    };
+  }, [state.welcome, state.booting, state.busy]);
   useLayoutEffect(() => {
     session.ed = ed;
     ed.projectGate.current = (doc) =>
@@ -376,6 +405,11 @@ export default function DesktopEntry({ ed }: { ed: Editor }) {
         return;
       }
       if (state.busy || state.booting || state.recovery) {
+        if (
+          (e.ctrlKey || e.metaKey) &&
+          ["n", "o", "s"].includes(e.key.toLowerCase())
+        )
+          e.preventDefault();
         e.stopPropagation();
         return;
       }
@@ -403,6 +437,14 @@ export default function DesktopEntry({ ed }: { ed: Editor }) {
       if (!e.dataTransfer?.types.includes("Files")) return;
       e.preventDefault();
       e.stopPropagation();
+      if (
+        state.recovery ||
+        session.ed.dialog ||
+        document.querySelector("dialog[open]")
+      ) {
+        blur();
+        return;
+      }
       if (e.type === "dragleave" && e.relatedTarget) return;
       const entering = e.type === "dragover";
       if (state.draggingFile !== entering)
