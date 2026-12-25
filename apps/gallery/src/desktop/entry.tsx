@@ -1,10 +1,4 @@
-import {
-  useEffect,
-  useLayoutEffect,
-  useReducer,
-  useRef,
-  type ComponentType,
-} from "react";
+import { useEffect, useLayoutEffect, useReducer, useRef } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
@@ -12,15 +6,11 @@ import { blank, example } from "../studio/catalog";
 import { single, type DesignDocument } from "../studio/document";
 import type { Editor } from "../studio/editor";
 import { boardPresets } from "../studio/settings";
-import type { DesktopProps, DesktopState, DesktopActions } from "./contract";
+import { importDesign } from "../studio/storage";
+import type { DesktopState, DesktopActions } from "./contract";
+import DesktopUI from "./DesktopUI";
 import { checkSize, decodeProject, encodeProject } from "./project";
-import { FileMenu } from "./FileMenu";
 
-const UI =
-  import.meta.glob<ComponentType<DesktopProps>>("./DesktopUI.tsx", {
-    eager: true,
-    import: "default",
-  })["./DesktopUI.tsx"] ?? FileMenu;
 const pref = "arche.desktop.autosave";
 const recovery = (action: string, data?: string) =>
   invoke<string | null>("recovery", { action, data });
@@ -38,7 +28,7 @@ class Session {
     path: null,
     recent: [],
     error: null,
-    welcome: UI !== FileMenu,
+    welcome: true,
     booting: true,
     busy: false,
     saving: false,
@@ -49,6 +39,7 @@ class Session {
   };
   pendingLaunch = true;
   private writes = Promise.resolve();
+  private recentQueue = Promise.resolve();
   private generation = 0;
 
   constructor(ed: Editor, render: () => void) {
@@ -113,6 +104,13 @@ class Session {
       } catch (err) {
         this.error(err);
         this.state.settings.autosave = false;
+      }
+    }
+    if (!this.backup) {
+      try {
+        await this.open(undefined, true);
+      } catch (e) {
+        this.error(e);
       }
     }
     this.update({ booting: false });
@@ -239,10 +237,13 @@ class Session {
     await this.switchTo(snapshot, file.path);
   }
   async drop(file: File) {
-    if (!file.name.toLowerCase().endsWith(".arche"))
-      throw Error("请拖入 .arche 文件");
+    const lower = file.name.toLowerCase();
+    if (!lower.endsWith(".arche") && !lower.endsWith(".json"))
+      throw Error("请拖入 .arche 或 .json 文件");
     checkSize(file.size);
-    const { snapshot } = await decodeProject(await file.text());
+    const snapshot = lower.endsWith(".json")
+      ? await importDesign(file)
+      : (await decodeProject(await file.text())).snapshot;
     if (await this.switchTo(snapshot, null, true))
       this.ed.message("已打开副本，请另存为");
   }
@@ -258,7 +259,11 @@ class Session {
       void this.run(() => this.switchTo(this.blank(), null, false, true)),
     open: () => void this.run(() => this.open()),
     openRecent: (path) => void this.run(() => this.open(path)),
-    removeRecent: (path) => void this.run(() => this.recents(undefined, path)),
+    removeRecent: (path) => {
+      this.recentQueue = this.recentQueue.then(() =>
+        this.recents(undefined, path),
+      );
+    },
     save: () => void this.run(() => this.save()),
     saveAs: () => void this.run(() => this.save(true)),
     recover: () =>
@@ -326,12 +331,14 @@ export default function DesktopEntry({ ed }: { ed: Editor }) {
   useEffect(() => {
     void win
       .setTitle(
-        (dirty ? "* " : "") +
-          (state.path?.split(/[\\/]/).pop() || ed.design.title) +
-          " · 太初 · Archē",
+        state.welcome
+          ? "太初 · Archē"
+          : (dirty ? "* " : "") +
+              (state.path?.split(/[\\/]/).pop() || ed.design.title) +
+              " · 太初 · Archē",
       )
       .catch(session.error);
-  }, [dirty, ed.design.title, state.path]);
+  }, [dirty, ed.design.title, state.path, state.welcome]);
   useEffect(
     () => session.schedule(ed.design),
     [
@@ -373,17 +380,20 @@ export default function DesktopEntry({ ed }: { ed: Editor }) {
         return;
       }
       if (e.ctrlKey || e.metaKey) {
-        const action = (
-          {
-            s: e.shiftKey ? actions.saveAs : actions.save,
-            n: actions.newProject,
-            o: actions.open,
-          } as Record<string, () => void>
-        )[e.key.toLowerCase()];
-        if (action) {
+        const k = e.key.toLowerCase();
+        if (k === "s" || k === "n" || k === "o") {
           e.preventDefault();
           e.stopPropagation();
-          if (!session.ed.dialog) action();
+          const modalOpen =
+            !!session.ed.dialog || !!document.querySelector("dialog[open]");
+          if (modalOpen) return;
+          if (k === "s") {
+            if (!state.welcome) (e.shiftKey ? actions.saveAs : actions.save)();
+          } else if (k === "n") {
+            actions.newProject();
+          } else {
+            actions.open();
+          }
           return;
         }
       }
@@ -402,12 +412,17 @@ export default function DesktopEntry({ ed }: { ed: Editor }) {
         if (file) void session.run(() => session.drop(file));
       }
     }
+    function blur() {
+      if (state.draggingFile) session.update({ draggingFile: false });
+    }
     window.addEventListener("keydown", key, true);
+    window.addEventListener("blur", blur);
     for (const event of ["dragover", "drop", "dragleave"] as const)
       window.addEventListener(event, drag, true);
     return () => {
       void events.then((all) => all.forEach((off) => off()));
       window.removeEventListener("keydown", key, true);
+      window.removeEventListener("blur", blur);
       for (const event of ["dragover", "drop", "dragleave"] as const)
         window.removeEventListener(event, drag, true);
     };
@@ -416,6 +431,9 @@ export default function DesktopEntry({ ed }: { ed: Editor }) {
     if (!ed.dragging) session.launch();
   }, [ed.dragging]);
   return (
-    <UI state={{ ...state, snapshot: ed.design, dirty }} actions={actions} />
+    <DesktopUI
+      state={{ ...state, snapshot: ed.design, dirty }}
+      actions={actions}
+    />
   );
 }

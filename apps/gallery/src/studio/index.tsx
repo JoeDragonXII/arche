@@ -34,7 +34,7 @@ function useShortcuts(ed:Editor){
  useEffect(()=>{
   function key(e:KeyboardEvent){
    if(e.isComposing)return
-   if(ed.dialog){
+   if(ed.dialog||document.querySelector('dialog[open]')){
     if(e.key==='Escape'&&ed.dialog==='preview')ed.show(null)
     return
    }

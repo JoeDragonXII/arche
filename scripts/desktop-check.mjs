@@ -69,6 +69,7 @@ const saved = path.join(dir, "未命名设计.arche");
 const backup = path.join(root, "recovery.arche");
 let app, browser, page;
 const errors = [];
+const externalRequests = [];
 async function until(condition, label) {
   for (let i = 0; i < 100; i++) {
     if (await condition()) return;
@@ -100,10 +101,35 @@ async function start(...args) {
   );
   await until(() => browser.contexts()[0]?.pages().length, "native page");
   page = browser.contexts()[0].pages()[0];
-  page.setDefaultTimeout(6500);
-  page.on("pageerror", (e) => errors.push(e.message));
-  await page.locator(".st-head").waitFor();
+  page.setDefaultTimeout(8000);
+  page.on("pageerror", (e) => errors.push(`pageerror: ${e.message}`));
+  page.on("console", (m) => {
+    if (m.type() === "error") errors.push(`console.error: ${m.text()}`);
+  });
+  page.on("request", (req) => {
+    const url = req.url();
+    if (
+      !url.startsWith("http://tauri.localhost/") &&
+      !url.startsWith("http://ipc.localhost/") &&
+      !url.startsWith("data:") &&
+      !url.startsWith("blob:")
+    ) {
+      externalRequests.push(url);
+    }
+  });
+  await page.locator(".dt-bar").waitFor();
   assert.equal(new URL(page.url()).hostname, "tauri.localhost");
+}
+async function stop() {
+  if (app?.exitCode === null) {
+    app.kill();
+    await once(app, "exit");
+  }
+  await browser?.close();
+  app = null;
+  browser = null;
+  page = null;
+  await delay(300);
 }
 async function dialog(action) {
   execFileSync(
@@ -129,52 +155,124 @@ async function launch(file) {
   assert.equal(code, 0);
   await delay(450);
 }
-async function drop(data) {
-  await page.evaluate((data) => {
-    const transfer = new DataTransfer();
-    transfer.items.add(new File([data], "拖入.arche"));
-    window.dispatchEvent(
-      new DragEvent("drop", { dataTransfer: transfer, cancelable: true }),
-    );
-  }, data);
+async function drop(data, name = "拖入.arche") {
+  await page.evaluate(
+    ([payload, fileName]) => {
+      const transfer = new DataTransfer();
+      transfer.items.add(new File([payload], fileName));
+      window.dispatchEvent(
+        new DragEvent("drop", { dataTransfer: transfer, cancelable: true }),
+      );
+    },
+    [data, name],
+  );
 }
 try {
+  // 1. Clean first-run launch shows Welcome home with empty state and closes cleanly
+  await start();
+  const welcome = page.locator(".dt-welcome");
+  await welcome.waitFor({ state: "visible" });
+  await page
+    .locator(".dt-empty-recent[data-state='empty']")
+    .waitFor({ state: "visible" });
+  await page.screenshot({ path: path.join(dir, "01-native-welcome-empty.png") });
+  await welcome.getByRole("button", { name: /新建空白项目/ }).first().click();
+  await welcome.waitFor({ state: "detached" });
+  await page
+    .locator(".dt-status-pill[data-kind='draft']")
+    .waitFor({ state: "visible" });
+  await dialog("close");
+  await until(() => app.exitCode !== null, "clean close from blank");
+  await stop();
+  console.log("PASS native first-run Welcome home, new blank and clean exit");
+
+  // 2. File-association launch opens directly into editor (no Welcome), then full save/menu/recent cycle
   await start(seed);
   await button("打开页面 " + title).waitFor();
+  assert.equal(await page.locator(".dt-welcome").count(), 0);
+  await page
+    .locator(".dt-status-pill[data-kind='saved']")
+    .waitFor({ state: "visible" });
+  assert.equal((await page.locator(".dt-doc-name").innerText()).trim(), title);
+
   await page.keyboard.press("Control+n");
   await button("打开页面 未命名设计").waitFor();
   await button("文字").click();
+  await page.locator(".dt-dirty-dot").waitFor({ state: "visible" });
+  await page
+    .locator(".dt-status-pill[data-kind='dirty']")
+    .waitFor({ state: "visible" });
   await until(() => fs.existsSync(backup), "autosave");
   assert.equal(read(backup).design.pages[0].board.layers[0].kind, "text");
+
   await page.keyboard.press("Control+s");
   await dialog("cancel");
   assert.equal(fs.existsSync(saved), false);
   await dialog("close");
   await dialog("cancel");
   assert.equal(await layers(), 1);
+
   await page.keyboard.press("Control+s");
   await dialog("accept");
   await until(
     () => fs.existsSync(saved) && !fs.existsSync(backup),
     "native save",
   );
+  await page
+    .locator(".dt-status-pill[data-kind='saved']")
+    .waitFor({ state: "visible" });
+  assert.equal(await page.locator(".dt-dirty-dot").count(), 0);
   const doc = read(saved);
   assert.equal(doc.version, 1);
   assert.equal(doc.design.pages[0].board.layers.length, 1);
+
+  // Verify DesktopUI FileMenu drawer, Desktop Settings & About modals, and Welcome recent reopen
+  await button("文件菜单").click();
+  await page.locator(".dt-menu[data-state='open']").waitFor({ state: "visible" });
+  await page.screenshot({ path: path.join(dir, "02-native-editor-menu.png") });
+  await page
+    .locator(".dt-menu")
+    .getByRole("menuitem", { name: /桌面设置与自动恢复/ })
+    .click();
+  await page.locator("dialog.dt-dialog[open]").waitFor({ state: "visible" });
+  await page
+    .locator("dialog.dt-dialog[open]")
+    .getByRole("button", { name: "关于 Archē" })
+    .click();
+  await page
+    .locator("dialog.dt-dialog[open]")
+    .getByText("v0.1.0")
+    .waitFor({ state: "visible" });
+  await page.keyboard.press("Escape");
+  await page.locator("dialog.dt-dialog[open]").waitFor({ state: "detached" });
+
+  // Return to Welcome and reopen saved project from recent list
+  await button("欢迎首页").click();
+  await page.locator(".dt-welcome").waitFor({ state: "visible" });
+  await page
+    .locator(".dt-welcome")
+    .getByRole("button", { name: /未命名设计/ })
+    .first()
+    .click();
+  await page.locator(".dt-welcome").waitFor({ state: "detached" });
+  await until(async () => (await layers()) === 1, "reopen from recent");
+
   await page.keyboard.press("Control+n");
   await until(async () => (await layers()) === 0, "new canvas");
   await launch(saved);
-  assert.equal(await layers(), 1);
+  await until(async () => (await layers()) === 1, "second-instance open");
   await page.keyboard.press("Control+s");
   await until(() => read(saved).updated !== doc.updated, "resave");
   assert.deepEqual(read(saved).design, doc.design);
   await page.keyboard.press("Control+o");
   await dialog("cancel");
   assert.equal(await layers(), 1);
-  await page.screenshot({ path: path.join(dir, "native.png") });
+  await page.screenshot({ path: path.join(dir, "03-native-editor.png") });
   console.log(
-    "PASS native new, cancel, close guard, atomic save, reopen, round trip",
+    "PASS native new, menu, modals, recent reopen, close guard, atomic save, round trip",
   );
+
+  // 3. Offline AI ZIP export
   const cdp = await browser.newBrowserCDPSession();
   await cdp.send("Browser.setDownloadBehavior", {
     behavior: "allow",
@@ -200,6 +298,25 @@ try {
   );
   await button("关闭").click();
   console.log("PASS offline AI ZIP with HTML, PNG and layout");
+
+  // 4. Drag overlay, corrupt/version rejection, .arche & .json drop, conflict protection
+  await page.evaluate(() => {
+    const transfer = new DataTransfer();
+    transfer.items.add(new File(["{}"], "preview.arche"));
+    window.dispatchEvent(
+      new DragEvent("dragover", { dataTransfer: transfer, cancelable: true }),
+    );
+  });
+  await page.locator(".dt-drop-overlay").waitFor({ state: "visible" });
+  await page.evaluate(() => {
+    const transfer = new DataTransfer();
+    transfer.items.add(new File(["{}"], "preview.arche"));
+    window.dispatchEvent(
+      new DragEvent("dragleave", { dataTransfer: transfer, cancelable: true }),
+    );
+  });
+  await page.locator(".dt-drop-overlay").waitFor({ state: "detached" });
+
   await drop("{");
   await until(
     async () => (await text()).includes("文件可能已损坏"),
@@ -215,11 +332,24 @@ try {
   await drop(JSON.stringify(initial));
   await until(
     () => fs.existsSync(backup) && read(backup).design.title === title,
-    "drop as unsaved copy",
+    "drop .arche as unsaved copy",
   );
   await page.keyboard.press("Control+n");
   await dialog("cancel");
   assert.equal(read(backup).design.title, title);
+
+  // Drop exported .json design file as unsaved copy
+  await drop(
+    JSON.stringify({ ...initial.design, title: "JSON导入验证" }),
+    "导入.json",
+  );
+  await dialog("discard");
+  await until(
+    () =>
+      fs.existsSync(backup) && read(backup).design.title === "JSON导入验证",
+    "drop .json as unsaved copy",
+  );
+
   await launch(saved);
   await dialog("discard");
   await until(async () => (await layers()) === 1, "second instance discard");
@@ -240,25 +370,40 @@ try {
   assert.equal(fs.readFileSync(saved, "utf8"), "external change");
   assert.equal(await layers(), 2);
   console.log(
-    "PASS corrupt/version rejection, drop, dirty cancellation and external conflict",
+    "PASS drag overlay, corrupt/version rejection, .arche/.json drop, dirty guard and external conflict",
   );
-  app.kill();
-  await once(app, "exit");
-  await browser.close();
-  await delay(500);
+
+  // 5. Forced termination, restart recovery + missing recent cleanup on Welcome, and explicit discard
+  await stop();
+  fs.unlinkSync(seed);
+  await delay(300);
   await start();
+  await page.locator(".dt-welcome").waitFor({ state: "visible" });
+  await page.locator(".dt-recovery-card").waitFor({ state: "visible" });
+  const missingRow = page.locator(".dt-recent-item[data-missing='true']");
+  await missingRow.waitFor({ state: "visible" });
+  await page.screenshot({
+    path: path.join(dir, "04-native-welcome-recovery.png"),
+  });
   await page
-    .getByRole("button", { name: /^恢复(项目|设计|副本|草稿)?$/ })
-    .first()
+    .locator(".dt-welcome")
+    .getByRole("button", { name: /清除失效路径/ })
     .click();
+  await until(async () => (await missingRow.count()) === 0, "clear missing recent");
+  await page
+    .locator(".dt-recovery-card")
+    .getByRole("button", { name: /恢复草稿/ })
+    .click();
+  await page.locator(".dt-welcome").waitFor({ state: "detached" });
   await until(async () => (await layers()) === 2, "crash restore");
   await dialog("close");
   await dialog("discard");
   await until(() => app.exitCode !== null, "clean shutdown");
   assert.ok(!fs.existsSync(backup));
+  assert.deepEqual(externalRequests, []);
   assert.deepEqual(errors, []);
   console.log(
-    "PASS forced termination, restart recovery and explicit discard",
+    "PASS forced termination, missing recent cleanup, restart recovery and explicit discard",
     dir,
   );
 } finally {

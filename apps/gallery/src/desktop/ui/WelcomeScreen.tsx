@@ -107,7 +107,7 @@ export function WelcomeScreen({ state, actions, onOpenModal }: WelcomeProps) {
               </span>
               <span className="dt-action-text">
                 <strong>打开本地文件…</strong>
-                <small>支持 .arche 与导出的 .json 设计</small>
+                <small>打开本地 .arche 项目文件</small>
               </span>
               <kbd>Ctrl+O</kbd>
             </button>
