@@ -438,7 +438,7 @@ function App() {
       removeEventListener("keydown", key);
     };
   }, []);
-  if(name==='studio')return <Suspense fallback={null}><Studio saved={[...saved,...pinned]} favorite={name=>{const update=components.some(c=>c.name===name)?save:pin;update(prev=>prev.includes(name)?prev.filter(n=>n!==name):[...prev,name])}}/></Suspense>
+  if(import.meta.env.MODE==='desktop'||name==='studio')return <Suspense fallback={null}><Studio saved={[...saved,...pinned]} favorite={name=>{const update=components.some(c=>c.name===name)?save:pin;update(prev=>prev.includes(name)?prev.filter(n=>n!==name):[...prev,name])}}/></Suspense>
   const active = components.find((c) => c.name === name);
   const reset = () => {
     search("");
