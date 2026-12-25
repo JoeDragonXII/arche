@@ -176,6 +176,9 @@ export async function importDesign(file:File){
  if(file.size>MAX_IMPORT_BYTES)throw Error('设计文件超过 25 MB 上限')
  let raw:unknown
  try{raw=JSON.parse(await file.text())}catch{throw Error('请打开 Archē 导出的 JSON 设计文件')}
+ return validateProject(raw)
+}
+export async function validateProject(raw:unknown){
  const doc=readDesign(raw)
  await Promise.all([...new Set(doc.pages.flatMap(p=>Object.values(p.board.assets)))].map(async src=>{
   const img=new Image()

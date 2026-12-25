@@ -58,6 +58,7 @@ function initialize(input:DesignDocument,cover=false):Snapshot{
  return {design,doc,ids:cover&&find(doc,'cover')?['cover']:[]}
 }
 export function useEditor(initial:{doc:DesignDocument;id:string;warning?:string}){
+ const projectGate=useRef<((doc:DesignDocument)=>void)|null>(null)
  const [project,setProject]=useState(initial.id)
  const [view,setView]=useState<Snapshot>(()=>initialize(initial.doc,true))
  const current=useRef(view)
@@ -123,7 +124,7 @@ export function useEditor(initial:{doc:DesignDocument;id:string;warning?:string}
   return ()=>clearTimeout(timeout)
  },[toast,gesture.current])
  useEffect(()=>{
-  if(dragging)return
+  if(dragging||import.meta.env.MODE==='desktop')return
   let disposed=false,done=false
   setStatus('保存中')
   active(project)
@@ -675,6 +676,14 @@ export function useEditor(initial:{doc:DesignDocument;id:string;warning?:string}
   }
   return place(n.id,[n])
  }
+ function activate(value:DesignDocument,key=uid(),cover=false){
+  const next=initialize(value,cover)
+  undo.current=[];redo.current=[];views.clear();selections.clear();setProject(key)
+  install(next)
+  remount(k=>k+1);fit(v=>v+1)
+  writeText('');show(null);selectTool('select');openSide(null)
+  return next.design
+ }
  async function openProject(which:'workflow'|'example'|'blank'|'file'|'saved'|'template',input?:File|string,suffix?:string){
   try{
    const prev=current.current.design
@@ -684,20 +693,22 @@ export function useEditor(initial:{doc:DesignDocument;id:string;warning?:string}
    const key=loaded?.id??uid()
    const value=which==="workflow"?workflowExample(key):loaded?.doc??(input instanceof File?await importDesign(input):single(template??(which==='example'?example():emptyBoard()),key))
    if(prev!==current.current.design)throw Error('画板已变化，请重新打开')
+   const next={...value,id:key,title:suffix?value.title.slice(0,96)+' '+suffix:value.title}
+   if(projectGate.current){projectGate.current(next);return}
    await saveDraft(project,prev)
    if(prev!==current.current.design)throw Error('画板已变化，请重新打开')
    if(key!==project){
-    undo.current=[];redo.current=[];views.clear();selections.clear();setProject(key);active(key)
-    install(initialize({...value,id:key,title:suffix?value.title.slice(0,96)+' '+suffix:value.title},which==='example'))
+    activate(next,key,which==='example');active(key)
+   }else{
+    remount(k=>k+1);fit(v=>v+1)
+    writeText('');show(null);selectTool('select');openSide(null)
    }
-   remount(k=>k+1);fit(v=>v+1)
-   writeText('');show(null);selectTool('select');openSide(null)
    if(which==='file')message('已导入副本')
    else if(which==='template')message('已新建「'+value.title+'」，原草稿保存在左上角设计文件')
   }catch(err){issue(err)}
  }
  return {doc,project,design,pageId,views,link,metadata,switchPage,newPage,renamePage,duplicatePage,movePage,deletePage,blocks,canSaveBlock,saveBlock,renameBlock,deleteBlock,previewAdd,ids:view.ids,nodes,unlocked,selected,current,undo:()=>history(true),redo:()=>history(false),canUndo:!!undo.current.length,canRedo:!!redo.current.length,
-  commit,start,change,end,select,toggleSelection,dragging,tool,selectTool,dialog,show,toast,message,issue,status,paused,pause,sketch,toggleSketch,grid,toggleGrid,prefs,updatePref,restorePrefs,panel,setPanel,inspector,inspect,editText,writeText,epoch,fitRequest,fit:()=>fit(x=>x+1),side,openSide,snap,toggleSnap,scaleChildren,toggleScale,showMarks,setShowMarks,
+  activate,projectGate,commit,start,change,end,select,toggleSelection,dragging,tool,selectTool,dialog,show,toast,message,issue,status,paused,pause,sketch,toggleSketch,grid,toggleGrid,prefs,updatePref,restorePrefs,panel,setPanel,inspector,inspect,editText,writeText,epoch,fitRequest,fit:()=>fit(x=>x+1),side,openSide,snap,toggleSnap,scaleChildren,toggleScale,showMarks,setShowMarks,
   update,page,setBox,layoutActions,layoutReasons,arrange,center,fitToBoard,nudge,clone,replaceBasic,startSeries,startCopy,copy,paste,hasClipboard:()=>!!clipboard.current?.layers.length,discard,bundle,pack,split,reorder,nest,attachment,add,applyMotionPreset,openProject}
 }
 export type Editor=ReturnType<typeof useEditor>

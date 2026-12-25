@@ -18,6 +18,11 @@ import {SettingsDialog} from './settings'
 import {Viewer} from './viewer'
 import {saveJson} from './export'
 import './studio.css'
+import {blank} from './catalog'
+import {single} from './document'
+import {lazy,Suspense} from 'react'
+
+const Desktop=import.meta.env.MODE==='desktop'?lazy(()=>import('../desktop/entry')):null
 
 type Props={saved:string[];favorite:(name:string)=>void}
 type Draft=Awaited<ReturnType<typeof initialDraft>>
@@ -29,14 +34,14 @@ function useShortcuts(ed:Editor){
  useEffect(()=>{
   function key(e:KeyboardEvent){
    if(e.isComposing)return
-   if(ed.dialog){
+   if(ed.dialog||document.querySelector('dialog[open]')){
     if(e.key==='Escape'&&ed.dialog==='preview')ed.show(null)
     return
    }
    if(ed.dragging||e.defaultPrevented)return
    const command=e.ctrlKey||e.metaKey
    const k=e.key.toLowerCase()
-   if(command&&k==='s'){e.preventDefault();void saveJson(ed.design).catch(ed.issue);return}
+   if(!Desktop&&command&&k==='s'){e.preventDefault();void saveJson(ed.design).catch(ed.issue);return}
    if(command&&k===','){e.preventDefault();ed.show('settings');return}
    if((e.target as HTMLElement).closest('input:not([type=checkbox]),textarea,select,[contenteditable]'))return
    if(command){
@@ -79,12 +84,12 @@ function useShortcuts(ed:Editor){
 function Header({ed}:{ed:Editor}){
  const State=ed.status==='已保存'?Check:ed.status==='保存中'?LoaderCircle:CloudOff
  return <div className="st-head">
-  <div className="st-file">
+  {Desktop?<Suspense fallback={<div/>}><Desktop ed={ed}/></Suspense>:<div className="st-file">
    <a aria-label="返回组件库" title="返回组件库" href="#"><img width="29" height="29" src={logo} alt=""/></a>
    <button className="st-title" aria-label="设计文件" title="设计文件" onClick={()=>ed.show('project')}><b>{ed.design.title||'未命名设计'}</b><ChevronDown/></button>
    <button title="新建空白项目" aria-label="新建空白画板" onClick={()=>ed.openProject('blank')}><Plus/></button>
    <span role="status" title={ed.status+' · 仅保存在本机浏览器'} className="st-save" data-state={ed.status} aria-label={ed.status}><State/></span>
-  </div>
+  </div>}
   <SelectionActions ed={ed}/>
   <div className="st-actions">
    <button className="st-mobile" title="素材与图层" aria-label="素材与图层" onClick={()=>ed.openSide('left')}><Blocks/></button>
@@ -281,6 +286,9 @@ function Workbench({initial,...props}:Props&{initial:Draft}){
 }
 export default function Studio(props:Props){
  const [initial,load]=useState<Draft>()
- useEffect(()=>{void initialDraft().then(load)},[])
+ useEffect(()=>{
+  if(Desktop){const doc=single(blank());load({id:doc.id,doc,updated:0})}
+  else void initialDraft().then(load)
+ },[])
  return initial?<Workbench initial={initial} {...props}/>:<div className="st-loading">太初 · Archē</div>
 }

@@ -1,0 +1,43 @@
+<svg viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="arche-bg" x1="64" y1="32" x2="448" y2="480" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#281e59"/>
+      <stop offset="0.52" stop-color="#1d1542"/>
+      <stop offset="1" stop-color="#140f30"/>
+    </linearGradient>
+    <radialGradient id="arche-glow" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(256 128) rotate(90) scale(268 290)">
+      <stop offset="0" stop-color="#8b6eff" stop-opacity="0.42"/>
+      <stop offset="0.6" stop-color="#6848df" stop-opacity="0.14"/>
+      <stop offset="1" stop-color="#140f30" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="arche-rim" x1="256" y1="24" x2="256" y2="488" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#cbbdff" stop-opacity="0.42"/>
+      <stop offset="0.35" stop-color="#8f75ff" stop-opacity="0.16"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0.06"/>
+    </linearGradient>
+    <linearGradient id="arche-top" x1="256" y1="92" x2="256" y2="254" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ad94ff"/>
+      <stop offset="1" stop-color="#7a58ff"/>
+    </linearGradient>
+    <linearGradient id="arche-left" x1="112" y1="186" x2="244" y2="420" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#6644e8"/>
+      <stop offset="1" stop-color="#4829c2"/>
+    </linearGradient>
+    <linearGradient id="arche-right" x1="400" y1="186" x2="268" y2="420" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#d8cbff"/>
+      <stop offset="1" stop-color="#9e82ff"/>
+    </linearGradient>
+    <filter id="arche-cube-shadow" x="80" y="76" width="352" height="378" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="14" stdDeviation="16" flood-color="#09061a" flood-opacity="0.5"/>
+    </filter>
+  </defs>
+  <rect x="24" y="24" width="464" height="464" rx="112" fill="url(#arche-bg)"/>
+  <rect x="24" y="24" width="464" height="464" rx="112" fill="url(#arche-glow)"/>
+  <rect x="25.5" y="25.5" width="461" height="461" rx="110.5" stroke="url(#arche-rim)" stroke-width="3"/>
+  <g filter="url(#arche-cube-shadow)">
+    <path d="M116 171.5 247 98.5Q256 93.5 265 98.5L396 171.5 256 249.5Z" fill="url(#arche-top)"/>
+    <path d="M116 197.5 244.5 270.5V414.5Q244.5 418.5 240.5 416.2L120.5 348.5Q116 346 116 340.5Z" fill="url(#arche-left)"/>
+    <path d="M396 197.5 267.5 270.5V414.5Q267.5 418.5 271.5 416.2L391.5 348.5Q396 346 396 340.5Z" fill="url(#arche-right)"/>
+    <path d="M256 96.5 389 170.5 256 244.5 123 170.5Z" stroke="#ece6ff" stroke-opacity="0.28" stroke-width="2" fill="none"/>
+  </g>
+</svg>
