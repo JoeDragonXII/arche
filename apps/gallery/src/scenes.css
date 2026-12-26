@@ -6,7 +6,7 @@
 .stage{container-type:size;--stage-ink:var(--ink);--surface:var(--tint)}
 .stage[data-mode=light]{--stage-ink:#20212c;--surface:#f7f8fc}
 .stage[data-mode=dark]{--stage-ink:#f1f2fb;--surface:#1e1f2b}
-.stage:is(.SegmentedControl,.UsageCapsule,.StatusBadge,.ShortcutBar,.MetricCard,.ActivityHeatmap,.PhotoStack,.PhotoCompare,.MapCard,.PhotoMap,.QuantumProgress){
+.stage:is(.SegmentedControl,.UsageCapsule,.StatusBadge,.ShortcutBar,.MetricCard,.ActivityHeatmap,.PhotoStack,.PhotoCompare,.MapCard,.PhotoMap,.QuantumProgress,.SeatPicker){
  background:radial-gradient(ellipse 85% 95% at 78% 102%,color-mix(in srgb,var(--accent) 9%,transparent),transparent),var(--surface);
  color:var(--stage-ink)
 }
@@ -31,6 +31,9 @@
 .stage .lui-compare{width:min(80%,130cqh,405px)}
 .stage .lui-compare .lui-view{min-height:120px}
 .stage .lui-metric,.stage .lui-heatmap{width:min(82%,340px)}
+.stage .lui-seat{width:min(88%,440px)}
+.sample .stage .lui-seat{width:min(92%,470px)}
+.rows .stage .lui-seat{max-width:300px}
 .stage .lui-keys{max-width:100%}
 .shortcut-demo{display:grid;justify-items:center;gap:var(--lui-4);max-width:94%;color:var(--stage-ink)}
 .shortcut-demo>span{font-size:12px;opacity:.78}

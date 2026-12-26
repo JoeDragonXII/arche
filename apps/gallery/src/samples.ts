@@ -25,7 +25,8 @@ export const defaults={
  palette:'polar' as typeof palettes[number],stars:true,intensity:.85,diameter:112,
  orb:'thinking' as OrbState,field:'working' as OrbState,progress:68,effect:'quantum' as FieldStyle,renderer:'auto' as 'auto'|'canvas',
  projection:'flat' as 'flat'|'globe',shape:'dots' as 'dots'|'tiles',height:292,controls:true,connect:true,markerSize:48,
- position:48,comparison:'split' as 'split'|'pair',filled:true,weeks:15,disable:false,empty:false
+ position:48,comparison:'split' as 'split'|'pair',filled:true,weeks:15,disable:false,empty:false,
+ selectedSeat:'15A'
 }
 export type Settings=typeof defaults
 export type Change=(part:Partial<Settings>)=>void
@@ -67,7 +68,8 @@ export function examples(d:Settings,withImages=false){
   BeamCard:{color:d.color,radius:d.beam,children:'Aurora'},
   SegmentedControl:{label:'内容视图',variant:d.variant,options:options.map((label,i)=>({label,value:String(i)})),value:String(d.selected),size:d.size},
   StatusBadge:{state:d.state,label:d.custom||undefined,size:d.size},
-  UsageCapsule:{label:'本次用量',value:d.missing?null:d.value,unit:'Token',limit:10000,compact:d.compact,privacy:d.privacy,size:d.size}
+  UsageCapsule:{label:'本次用量',value:d.missing?null:d.value,unit:'Token',limit:10000,compact:d.compact,privacy:d.privacy,size:d.size},
+  SeatPicker:{defaultSeat:d.selectedSeat,confirmLabel:'就坐这里',size:d.size}
  }
 }
 export function snippet(name:string,d:Settings,theme:Theme,mode:Mode,platform:string){
@@ -83,7 +85,7 @@ export function snippet(name:string,d:Settings,theme:Theme,mode:Mode,platform:st
    prelude='const start = Date.parse("'+days[0].date+'T00:00:00Z")\nconst days = ['+days.map(day=>String(day.value)).join(', ')+'].map((value, i) => ({\n  date: new Date(start + i * 86400000).toISOString().slice(0, 10),\n  value,\n}))\n\n'
    code=code.replace(/"days": \[[\s\S]*?\n  \]/,'days')
  }
- const handler=name==='ShortcutBar'?'onAction':name==='PhotoCompare'?'onChange':['MapCard','PhotoMap','MetricCard','ActivityHeatmap','PhotoStack'].includes(name)?'onSelect':''
+ const handler=name==='ShortcutBar'?'onAction':name==='PhotoCompare'?'onChange':['MapCard','PhotoMap','MetricCard','ActivityHeatmap','PhotoStack','SeatPicker'].includes(name)?'onSelect':''
  const comment=['PhotoStack','PhotoCompare'].includes(name)?'// 给每张图片添加 src 字段，填入项目内的图片地址。\n':name==='PhotoMap'?'// 可为地点添加 imageUrl 字段显示照片。\n':''
  const css=native?'':"import '@long/ui/styles.css'\n"
  const common=css+'\n'+prelude+comment+'const props = '+code+(native?'':' as const')+'\n\n'

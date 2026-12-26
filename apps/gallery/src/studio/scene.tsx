@@ -1,6 +1,6 @@
 import {Lock,Plus,ArrowRight,Download,Trash2,Heart,Search,ListFilter,Share2,Menu,Bell,Settings,Undo2,Redo2,Bold,Italic,Underline,House,User,LayoutGrid,Check,X,Play,Sparkles,ChevronLeft,ChevronRight,Image as ImageIcon} from 'lucide-react'
 import {memo,useState, type CSSProperties, type ReactNode} from 'react'
-import {AuroraBackground,BeamCard,ParticleGlow,MapCard,PhotoMap,PhotoCompare,PhotoStack,MetricCard,ActivityHeatmap,QuantumProgress,StatusOrb,ShortcutBar,UsageCapsule,StatusBadge,SegmentedControl,FloatingDock} from '@long/ui/react'
+import {AuroraBackground,BeamCard,ParticleGlow,MapCard,PhotoMap,PhotoCompare,PhotoStack,MetricCard,ActivityHeatmap,QuantumProgress,StatusOrb,ShortcutBar,UsageCapsule,StatusBadge,SegmentedControl,FloatingDock,SeatPicker} from '@long/ui/react'
 import type {Board,Layer} from './schema'
 import {buttonIcon,effectNames} from './names'
 import {titleOf} from './catalog'
@@ -118,11 +118,12 @@ function Widget({n,assets,paused}:RenderOptions&{n:Layer}){
  case 'FloatingDock':return <Dock n={n} choices={choices} index={index} choose={choose}/>
  case 'StatusBadge':return <StatusBadge {...common} state={p.badge??'live'} label={n.text||undefined}/>
  case 'UsageCapsule':return <UsageCapsule {...common} label={n.text} value={p.value} unit={p.unit} limit={p.limit} compact={p.compact} privacy={privateMode??p.privacy} onClick={()=>hide(!(privateMode??p.privacy))}/>
+ case 'SeatPicker':return <SeatPicker {...common} defaultSeat={p.selectedSeat??'15A'} confirmLabel={n.text||undefined}/>
  }
 }
 const Content=memo(Widget)
 
-const opaque=new Set(['MapCard','PhotoMap','PhotoCompare','MetricCard','ActivityHeatmap','QuantumProgress'])
+const opaque=new Set(['MapCard','PhotoMap','PhotoCompare','MetricCard','ActivityHeatmap','QuantumProgress','SeatPicker'])
 const primitive=new Set(['frame','text','button','input','media','list'])
 function isDarkHex(color:string){
  if(!/^#[0-9a-f]{6}$/i.test(color))return false
@@ -150,9 +151,9 @@ function Surface({n,children,paused,editing,sketch,assets,covered,mark,clipPath,
    {!sketch&&dots?.enabled&&<div aria-hidden="true" className="ls-fx-dots" data-mode={fxMode}
     style={{'--ls-dot-c':dots.color,'--ls-dot-gap':dots.density+'px','--ls-dot-a':String(dots.intensity),'--ls-dot-dur':dur(4.4,dots.speed)} as CSSProperties}/>}
    {n.kind!=='frame'&&(!sketch||!widget)&&<div className="ls-leaf" aria-hidden={editing||undefined} inert={editing||undefined}>
-    <Content n={n} paused={paused} assets={assets} key={(n.props.active??'')+'-'+(n.props.privacy??'')}/>
+    <Content n={n} paused={paused} assets={assets} key={(n.props.active??'')+'-'+(n.props.privacy??'')+'-'+(n.props.selectedSeat??'')}/>
    </div>}
-   {sketch&&widget&&<SketchLayer kind={n.kind} name={n.name} options={n.props.options} active={n.props.active}/>}
+   {sketch&&widget&&<SketchLayer kind={n.kind} name={n.name} options={n.props.options} active={n.props.active} selectedSeat={n.props.selectedSeat} confirmLabel={n.text||undefined}/>}
    {children}
    {!sketch&&shimmer?.enabled&&<div aria-hidden="true" className="ls-fx-shimmer" data-trigger={shimmer.trigger} data-mode={fxMode}
     style={{'--ls-shimmer-c':shimmer.color,'--ls-shimmer-dur':dur(2.4,shimmer.speed)} as CSSProperties}/>}

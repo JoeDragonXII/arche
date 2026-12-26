@@ -407,14 +407,14 @@ async function catalogProof(){
  await frames.first().waitFor({state:'detached'})
  await click('属性')
  await fill('宽','1780')
- await fill('高','1540')
+ await fill('高','1760')
  await fill('背景色值','#e9ebf6')
  const layout:[string,number,number][]=[
   ['MapCard',56,60],['PhotoMap',632,60],['PhotoStack',1280,86],
   ['PhotoCompare',80,500],['MetricCard',702,547],['ActivityHeatmap',1260,514],
   ['StatusOrb',238,868],['QuantumProgress',670,900],['FloatingDock',1293,900],
   ['SegmentedControl',165,1200],['ShortcutBar',720,1200],['UsageCapsule',1320,1200],
-  ['StatusBadge',248,1375]
+  ['StatusBadge',248,1375],['SeatPicker',670,1320]
  ]
  const add=async(name:string)=>{
   if(!await get('.st-item[data-item="'+name+'"]').count())await click('动效')
@@ -466,6 +466,16 @@ async function catalogProof(){
   assert.doesNotMatch(await p.locator('.lui-usage').innerText(),/6,830/)
   await button('下一个地点',p.locator('.lui-photo-map')).click()
   assert.equal(await p.locator('.lui-photo-map .lui-caption strong').innerText(),'南昌')
+  const seat=p.locator('.lui-seat').first()
+  assert.equal(await seat.locator('[data-seat-selected]').innerText(),'15A')
+  assert.equal(await seat.locator('[data-seat-price]').innerText(),'¥60')
+  await seat.locator('[data-seat-id="13B"]').hover()
+  assert.equal(await seat.locator('[data-seat-selected]').innerText(),'15A')
+  await seat.locator('[data-seat-id="13B"]').click()
+  assert.equal(await seat.locator('[data-seat-selected]').innerText(),'13B')
+  assert.equal(await seat.locator('[data-seat-price]').innerText(),'¥0')
+  await seat.locator('.lui-seat-confirm').click()
+  assert.equal(await seat.locator('.lui-seat-confirm').getAttribute('data-confirmed'),'true')
   assert.deepEqual(reqs,[file])
  }finally{await ctx.close()}
  console.log('PASS all library items in Studio, offline samples, reduced motion and interactive widgets')

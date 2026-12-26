@@ -120,7 +120,8 @@ export function Properties({ed,n}:{ed:Editor;n:Layer}){
   <Toggle label="隐私模式" value={!!p.privacy} set={privacy=>change({privacy})}/>
  </>;break
  case 'ShortcutBar':body=<>{direction}{captions}</>;break
- case 'StatusBadge':body=<>{words('文案')}<Choice label="状态" value={p.badge??'live'} items={badgeStates} titles={['运行中','同步中','已过期','异常','未连接']} set={badge=>change({badge})}/></>
+ case 'StatusBadge':body=<>{words('文案')}<Choice label="状态" value={p.badge??'live'} items={badgeStates} titles={['运行中','同步中','已过期','异常','未连接']} set={badge=>change({badge})}/></>;break
+ case 'SeatPicker':body=<>{words('确认按钮文案')}<Choice label="初始座位" value={p.selectedSeat??'15A'} items={['15A','13B','13C','14A','11F','18C'] as const} titles={['15A · 靠窗 ¥60','13B · 中间 免费','13C · 过道 ¥30','14A · 靠窗 ¥60','11F · 靠窗 ¥60','18C · 过道 ¥30']} set={selectedSeat=>change({selectedSeat})}/></>
  }
  return <Fieldset title="组件参数">
   {body}

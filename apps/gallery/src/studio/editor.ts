@@ -647,7 +647,7 @@ export function useEditor(initial:{doc:DesignDocument;id:string;warning?:string}
    n.x=round(area.x-origin.x);n.y=round(area.y-origin.y)
   }else if(!parent?.flow){
    const emptyParent=!!parent&&!d.layers.some(child=>child.parent===parent.id&&!child.hidden)
-   const fillKinds=['MapCard','PhotoMap','PhotoCompare','MetricCard','ActivityHeatmap','PhotoStack','media','list']
+   const fillKinds=['MapCard','PhotoMap','PhotoCompare','MetricCard','ActivityHeatmap','PhotoStack','SeatPicker','media','list']
    const fit=emptyParent&&fillKinds.includes(kind)
    if(emptyParent&&kind==='StatusOrb'){
     const dia=Math.max(min.w,round(Math.min(origin.w,origin.h)*.58))
