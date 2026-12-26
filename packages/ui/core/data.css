@@ -21,3 +21,30 @@
 .lui-heat-grid button:is(:focus-visible,[aria-pressed=true]){outline:1.5px solid var(--lui-fg);outline-offset:1px}
 @media(hover:hover){.lui-heat-grid button:hover{outline:1px solid var(--lui-fg);outline-offset:1px}}
 .lui-heat-key>div{gap:3px}.lui-heat-key{font-size:.77em;flex-wrap:wrap}
+
+.lui-tip{
+ position:fixed;inset:auto;margin:0;z-index:2147483647;pointer-events:none;overflow:visible;
+ width:max-content;max-width:min(320px,calc(100vw - 20px));box-sizing:border-box;
+ border:1px solid #ffffff24;border-radius:10px;padding:7px 11px;
+ background:#20212c;color:white;box-shadow:0 4px 14px #0b122935;
+ font:500 13px/1.4 system-ui,"Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums;
+ overflow-wrap:anywhere;text-align:center
+}
+.lui-tip::after{
+ content:'';position:absolute;left:var(--tip-x);bottom:-4px;width:8px;height:8px;
+ background:inherit;transform:translateX(-50%) rotate(45deg);border-radius:1px
+}
+.lui-tip[data-side=below]::after{top:-4px;bottom:auto}
+.lui-digit{display:inline-block;vertical-align:bottom;overflow:hidden;font-variant-numeric:tabular-nums}
+.lui-strip{display:inline-block;vertical-align:bottom;position:relative;--start:100%}
+.lui-digit[data-direction=down] .lui-strip{--start:-100%}
+.lui-out{display:none}
+.lui-out::before{content:attr(data-old);position:absolute;inset:0;transform:translateY(calc(-1 * var(--start)))}
+@media(prefers-reduced-motion:no-preference){
+ .lui-tip[data-still=false]{transition:left 90ms ease-out,top 90ms ease-out;animation:lui-hint-in .13s ease-out}
+ .lui-strip{animation:lui-roll .22s cubic-bezier(.22,.72,.24,1)}
+ .lui-out{display:contents}
+ [data-paused=true] .lui-strip,[data-sketch=true] .lui-strip{animation:none}
+}
+@keyframes lui-roll{from{transform:translateY(var(--start))}to{transform:translateY(0)}}
+@keyframes lui-hint-in{from{opacity:0;scale:.95}to{opacity:1;scale:1}}

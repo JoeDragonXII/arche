@@ -1,6 +1,7 @@
 import type {Base} from './index.js'
 import {action,clamp,node,decorativeCanvas,type Surface,textColor} from './surface.js'
 import {painter} from './paint.js'
+import {bindFeedback,rollNumber} from './feedback.js'
 
 export type MetricCardProps=Base & {
  label:string
@@ -33,16 +34,16 @@ export const metricCard:Surface<MetricCardProps>={
   function info(){
     const i=idx(),n=props.values[i],first=props.values[0]
     const text=valid(n)?fmt.format(n):'—'
-    current.textContent=text
+    rollNumber(current,current.textContent,text)
     unit.textContent=valid(n)?props.unit??'':''
     date.textContent=props.labels?.[i]??(i>=0?(i+1)+' / '+props.values.length:'')
     const change=valid(n)&&valid(first)&&first!==0&&i>0?(n-first)/Math.abs(first)*100:null
     trend.hidden=change===null||!Number.isFinite(change)
     if(!trend.hidden&&change!==null){
      trend.dataset.up=String(change>=0)
-     trend.textContent=(change>0?'+':'')+fmt.format(change)+'%'
+     rollNumber(trend,trend.textContent,(change>0?'+':'')+fmt.format(change)+'%')
      trend.title='相对首个数据点'
-    }
+    }else trend.textContent=''
     plot.setAttribute('aria-valuenow',String(Math.max(i,0)))
     plot.setAttribute('aria-valuetext',date.textContent+' · '+text+unit.textContent)
   }
@@ -226,7 +227,7 @@ export const activityHeatmap:Surface<ActivityHeatmapProps>={
    }
    cells.forEach((b,i)=>{
     const d=days[i]
-    b.dataset.day=d.date;b.title=describe(d);b.setAttribute('aria-label',b.title)
+    b.dataset.day=d.date;b.dataset.luiHint=describe(d);b.setAttribute('aria-label',b.dataset.luiHint)
     b.dataset.level=d.value===null?'missing':d.value===0?'0':String(Math.ceil(4*Math.sqrt(d.value/range.max)))
    })
    chosen=p.selectedDate??chosen
@@ -234,6 +235,6 @@ export const activityHeatmap:Surface<ActivityHeatmapProps>={
    if(rebuild)region.scrollLeft=region.scrollWidth
   }
   update(initial)
-  return {update,destroy(){}}
+  return {update,destroy:bindFeedback(grid)}
  }
 }

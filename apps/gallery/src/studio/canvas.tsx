@@ -13,6 +13,7 @@ import {Scene} from './scene'
 import type {Layer,Rect,XY,Board} from './schema'
 import {absolute,bounds,children,clamp,find,frameAt,hit,inside,isLocked,lineage,remove,reparent,resize,roots,translate} from './tree'
 import {insertAt,insertionLine,vertical} from './flow'
+import {watchNumber} from '../../../../packages/ui/core/feedback'
 
 export const dragType='application/x-long-ui'
 export function itemPayload(e:DragEvent){
@@ -29,6 +30,13 @@ const px=(n:number)=>Math.round(n*10)/10
 export function Canvas({ed,carrying}:{ed:Editor;carrying:Asset|null}){
  const {doc,tool,unlocked,selected}=ed
  const bed=useRef<HTMLDivElement>(null),paper=useRef<HTMLDivElement>(null)
+ // Only the edited capsule has a changing value. Never animate a privacy toggle.
+ const usage=!ed.sketch&&selected?.kind==='UsageCapsule'&&!selected.props.privacy?selected.id:null
+ useLayoutEffect(()=>{
+  if(!usage)return
+  const amount=paper.current?.querySelector<HTMLElement>('[data-layer="'+CSS.escape(usage)+'"] .lui-usage > strong')
+  if(amount)return watchNumber(amount)
+ },[usage,ed.epoch])
  const proxy=useRef<HTMLDivElement>(null)
  const mover=useRef<Moveable>(null)
  const [size,measure]=useState({w:0,h:0})

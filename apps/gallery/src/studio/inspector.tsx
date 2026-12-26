@@ -285,6 +285,13 @@ function InspectorContent({ed,notes}:{ed:Editor;notes:boolean}){
    <Toggle label="必须保留" value={n.required} set={required=>ed.update(n.id,{required})}/>
   </Fieldset>:<>
    <FlowButton ed={ed}/>
+   {(n.kind==='ActivityHeatmap'||n.kind==='MetricCard')&&<div className="st-many st-presets">
+    <button type="button" onClick={()=>ed.show('preview')}><Sparkles/>{n.kind==='ActivityHeatmap'?'预览气泡提示 · 悬停日期':'预览数字滚动 · 滑过曲线'}</button>
+   </div>}
+   {n.kind==='UsageCapsule'&&!n.props.privacy&&<div className="st-many st-presets">
+    {ed.sketch?<button type="button" onClick={()=>{ed.inspect('properties');ed.toggleSketch(false)}}><Sparkles/>切到精修体验数字滚动</button>
+     :<p className="st-help">修改下方用量，查看数字滚动</p>}
+   </div>}
    <Transform ed={ed}/>
    {!ed.sketch&&Object.keys(n.effects).length>0&&<EffectsPanel key={n.id} n={n} ed={ed}/>}
    {['text','button'].includes(n.kind)&&<TextPanel n={n} ed={ed}/>}
@@ -302,7 +309,20 @@ function InspectorContent({ed,notes}:{ed:Editor;notes:boolean}){
 
 
 function MotionPanel(props:Triggers){
- return <EffectsCatalog {...props}/>
+ const {ed}=props
+ function addExample(kind:'ActivityHeatmap'|'MetricCard'){
+  ed.add(kind)
+  ed.inspect('properties')
+ }
+ return <>
+  <Fieldset title="添加交互示例">
+   <div className="st-presets">
+    <button type="button" title="添加活跃热力图" onClick={()=>addExample('ActivityHeatmap')}>气泡提示</button>
+    <button type="button" title="添加趋势卡片" onClick={()=>addExample('MetricCard')}>数字滚动</button>
+   </div>
+  </Fieldset>
+  <EffectsCatalog {...props}/>
+ </>
 }
 export function Inspector(props:Triggers){
  const {ed}=props
