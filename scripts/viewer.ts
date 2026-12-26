@@ -17,7 +17,7 @@ const result = await build({
     target: "es2022",
     lib: {
       entry: resolve("apps/gallery/src", entry),
-      name: "LongUIViewer",
+      name: "ArcheViewer",
       formats: ["iife"],
     },
     rollupOptions: { output: { inlineDynamicImports: true } },

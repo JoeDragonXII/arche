@@ -25,4 +25,4 @@ const selector=createSegmentedControl({
 describe(points[0])
 document.querySelector('#map')!.append(map)
 document.querySelector('#switch')!.append(selector)
-document.querySelector('#version')!.textContent='@long/ui · v'+version
+document.querySelector('#version')!.textContent='Archē · v'+version

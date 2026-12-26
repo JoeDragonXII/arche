@@ -140,12 +140,12 @@ export function concise(doc:Board,sketch=false){
  const nodes=visible(doc)
  const must=nodes.filter(n=>n.required)
  const lines=sketch?[
-  '请用 TypeScript 和 @long/ui@'+doc.uiVersion+' 实现「'+(doc.title||'页面')+'」。',
-  '这是一份结构线框草图：请重点按我的功能说明、区块层次和指定的 @long/ui 组件/动效实现，视觉配色、字体与细节样式可由你自主设计，并适配桌面与手机。',
+  '请用 TypeScript 和太初（Archē）组件库 v'+doc.uiVersion+' 实现「'+(doc.title||'页面')+'」。',
+  '这是一份结构线框草图：请重点按我的功能说明、区块层次和指定的太初（Archē）组件/动效实现，视觉配色、字体与细节样式可由你自主设计，并适配桌面与手机。',
   doc.brief.trim(),relationships(doc,null),
   '参考画板比例 '+doc.width+' × '+doc.height+'（尺寸与位置仅为结构参考）。'
  ].filter(Boolean):[
-  '请用 TypeScript 和 @long/ui@'+doc.uiVersion+' 实现「'+(doc.title||'页面')+'」，按动态样稿适配桌面和手机。',
+  '请用 TypeScript 和太初（Archē）组件库 v'+doc.uiVersion+' 实现「'+(doc.title||'页面')+'」，按动态样稿适配桌面和手机。',
   doc.brief.trim(),relationships(doc,null),
   '参考画板 '+doc.width+' × '+doc.height+' px，背景 '+doc.background+'。位置和尺寸可调整。'
  ].filter(Boolean)
@@ -227,7 +227,7 @@ export function prompt(doc:Board,embedded=false){
  }
  describe(null,0)
  lines.push('',section+'实现与验收')
- if(components.size)lines.push('- 优先使用本地 @long/ui@'+doc.uiVersion+' 的 '+[...components].join('、')+'，引入 @long/ui/styles.css。使用 TypeScript，React 项目可从 @long/ui/react 引入。若未提供私有包，按样稿实现相同行为。')
+ if(components.size)lines.push('- 优先使用本地太初（Archē）组件库（v'+doc.uiVersion+'）的 '+[...components].join('、')+'，并引入对应样式文件。使用 TypeScript，React 项目可按本地组件包 React 入口引入；若未提供本地组件包，请按样稿实现相同行为。')
  lines.push('- 支持键盘操作和系统减少动效设置。小屏保证文字可读、控件可点，检查遮挡与裁剪。','- 以 HTML 的预览和标注为依据，核对交互、动画触发及层叠顺序。请在桌面和手机尺寸实测。')
  return lines.join('\n').replace(/\n{3,}/g,'\n\n')
 }

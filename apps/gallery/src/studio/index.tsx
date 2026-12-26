@@ -1,8 +1,10 @@
 import {GitBranch} from 'lucide-react'
 import {FlowView} from './prototype'
 import {logo} from '../previews'
-import {Component,useEffect,useState,type ReactNode} from 'react'
+import {Component,useEffect,useRef,useState,type PointerEvent as ReactPointerEvent,type ReactNode} from 'react'
 import {SquareDashedMousePointer,ChevronDown,CloudOff,Check,LoaderCircle,Frame,Type,SquareMousePointer,MousePointer2,Hand,Play,Pause,Undo2,Redo2,CircleHelp,Upload,Plus,Blocks,SlidersHorizontal,Copy,Trash2,Group,Ungroup,Lock,Unlock,Eye,EyeOff,ArrowUp,ArrowDown,MessageSquare,Sparkles,Settings} from 'lucide-react'
+import {bindFeedback} from '../../../../packages/ui/core/feedback'
+import {handleToolbarKeyDown} from './quick'
 import {initialDraft} from './storage'
 import {useEditor,type Editor,type Tool} from './editor'
 import type {Asset} from './presets'
@@ -211,6 +213,121 @@ function QuickStatus({ed}:{ed:Editor}){
   </div>
  </div>
 }
+const DOCK_SIGMA=48
+function ToolDock({ed}:{ed:Editor}){
+ const barRef=useRef<HTMLDivElement>(null)
+ const reset=()=>{
+  const bar=barRef.current
+  if(!bar)return
+  delete bar.dataset.dockActive
+  bar.style.removeProperty('--dock-expand')
+  for(const node of Array.from(bar.children)){
+   const el=node as HTMLElement
+   el.style.removeProperty('--dock-scale')
+   el.style.removeProperty('--dock-lift')
+   el.style.removeProperty('--dock-shift')
+   el.style.removeProperty('--dock-elev')
+   el.style.removeProperty('--dock-z')
+   delete el.dataset.dockNear
+  }
+ }
+ useEffect(()=>{
+  const bar=barRef.current
+  if(!bar)return
+  const unbind=bindFeedback(bar)
+  const mq=window.matchMedia('(prefers-reduced-motion: reduce)')
+  const onMedia=()=>{if(mq.matches)reset()}
+  mq.addEventListener('change',onMedia)
+  window.addEventListener('blur',reset)
+  return ()=>{
+   unbind()
+   mq.removeEventListener('change',onMedia)
+   window.removeEventListener('blur',reset)
+   reset()
+  }
+ },[])
+ const onPointerMove=(e:ReactPointerEvent<HTMLDivElement>)=>{
+  if(e.pointerType==='touch')return
+  if(window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+   reset()
+   return
+  }
+  const bar=barRef.current
+  if(!bar)return
+  const buttons=Array.from(bar.children) as HTMLElement[]
+  if(!buttons.length)return
+  const compact=window.innerWidth<=830
+  let maxMagnify=compact?.26:.36
+  const maxLift=compact?4:5.5
+  const barRect=bar.getBoundingClientRect()
+  const originLeft=barRect.left+bar.clientLeft
+  const weights=buttons.map(btn=>{
+   const center=originLeft+btn.offsetLeft+btn.offsetWidth/2
+   const dist=e.clientX-center
+   return Math.exp(-((dist/DOCK_SIGMA)**2))
+  })
+  const rawExpand=buttons.reduce((sum,btn,i)=>sum+btn.offsetWidth*maxMagnify*weights[i],0)/2
+  const work=bar.closest('.st-work')
+  if(work&&rawExpand>0){
+   let maxExpand=Infinity
+   const edit=work.querySelector<HTMLElement>('.st-edit-actions')?.getBoundingClientRect()
+   const zoom=work.querySelector<HTMLElement>('.st-zoom')?.getBoundingClientRect()
+   if(edit&&Math.abs(edit.top-barRect.top)<20)maxExpand=Math.min(maxExpand,Math.max(0,barRect.left-edit.right-6))
+   if(zoom&&Math.abs(zoom.top-barRect.top)<20)maxExpand=Math.min(maxExpand,Math.max(0,zoom.left-barRect.right-6))
+   if(rawExpand>maxExpand)maxMagnify*=maxExpand/rawExpand
+  }
+  const scales=weights.map(w=>1+maxMagnify*w)
+  const extras=buttons.map((btn,i)=>btn.offsetWidth*(scales[i]-1))
+  let cursor=0
+  const rawShifts=extras.map(extra=>{
+   const shift=cursor+extra/2
+   cursor+=extra
+   return shift
+  })
+  const halfExpand=cursor/2
+  bar.dataset.dockActive='true'
+  bar.style.setProperty('--dock-expand',halfExpand.toFixed(2)+'px')
+  buttons.forEach((btn,i)=>{
+   const w=weights[i]
+   const shift=rawShifts[i]-halfExpand
+   const lift=maxLift*w
+   btn.style.setProperty('--dock-scale',scales[i].toFixed(4))
+   btn.style.setProperty('--dock-lift',(-lift).toFixed(2)+'px')
+   btn.style.setProperty('--dock-shift',shift.toFixed(2)+'px')
+   btn.style.setProperty('--dock-elev',w.toFixed(3))
+   btn.style.setProperty('--dock-z',String(Math.round(w*10)))
+   if(w>.14)btn.dataset.dockNear='true'
+   else delete btn.dataset.dockNear
+  })
+ }
+ return <div className="st-center-dock">
+  <div
+   ref={barRef}
+   className="st-tools"
+   role="toolbar"
+   aria-label="画布工具"
+   onPointerMove={onPointerMove}
+   onPointerLeave={reset}
+   onPointerCancel={reset}
+   onKeyDown={handleToolbarKeyDown}
+  >
+   {tools.map(([tool,label,key,Icon])=>{
+    const tip=label+' ('+key+')'+(tool==='frame'?' · 按住 Shift 画正方形':'')
+    return <button
+     key={tool}
+     type="button"
+     data-tool-id={tool}
+     aria-pressed={ed.tool===tool}
+     aria-label={label+'工具'}
+     data-lui-hint={tip}
+     onClick={()=>{ed.selectTool(tool==='multi'&&ed.tool==='multi'?'select':tool);ed.openSide(null)}}
+    >
+     <Icon fill={tool==='select'&&ed.tool===tool?'currentColor':'none'}/>
+    </button>
+   })}
+  </div>
+ </div>
+}
 function Operations({ed}:{ed:Editor}){
  const group=ed.selected?.kind==='frame'&&ed.doc.layers.some(n=>n.parent===ed.selected?.id)
  return <>
@@ -225,13 +342,7 @@ function Operations({ed}:{ed:Editor}){
    <button aria-label={group?'拆开选中项':'组合选中项'} title={group?'解除编组 (Ctrl+Shift+G)':'编组 (Ctrl+G)'} disabled={group?!ed.unlocked.length:ed.unlocked.length<2} onClick={group?ed.split:ed.bundle}>{group?<Ungroup/>:<Group/>}</button>
    <button aria-label="删除选中项" title="删除 (Delete)" disabled={!ed.unlocked.length} onClick={ed.discard}><Trash2/></button>
   </div>
-  <div className="st-center-dock">
-   <div className="st-tools" role="toolbar" aria-label="画布工具">
-    {tools.map(([tool,label,key,Icon])=><button key={tool} aria-pressed={ed.tool===tool} aria-label={label+'工具'} title={label+' ('+key+')'+(tool==='frame'?' · 按住 Shift 画正方形':'')} onClick={()=>{ed.selectTool(tool==='multi'&&ed.tool==='multi'?'select':tool);ed.openSide(null)}}>
-     <Icon fill={tool==='select'&&ed.tool===tool?'currentColor':'none'}/>
-    </button>)}
-   </div>
-  </div>
+  <ToolDock ed={ed}/>
  </>
 }
 // Restrict a failed canvas to its page. Preserve the editor, history and

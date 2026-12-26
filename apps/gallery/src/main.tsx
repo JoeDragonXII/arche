@@ -202,7 +202,7 @@ function Guide({ close }: { close: () => void }) {
           <Code2 />
           复用代码
         </h3>
-        <p>点开任意组件调参并复制代码，入口引入 @long/ui/styles.css。</p>
+        <p>点开任意组件调参并复制代码，按代码片段引入太初组件库与样式文件。</p>
         <h3>
           <History />
           版本记录

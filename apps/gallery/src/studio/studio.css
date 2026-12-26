@@ -183,8 +183,10 @@
 .st-studio .st-edit-actions button,.st-studio .st-zoom button{height:32px;min-width:30px}
 .st-studio .st-edit-actions button:last-child:hover:not(:disabled){color:#c12e45}
 .st-edit-actions i{display:block;height:18px;width:1px;background:var(--rule);margin-inline:5px}
-.st-center-dock{left:50%;transform:translateX(-50%);gap:8px}
-.st-tools{display:flex;align-items:center;gap:3px;padding:3px;border-radius:11px;background:var(--soft);border:1px solid var(--rule);flex:none}
+.st-center-dock{left:50%;transform:translateX(-50%);gap:8px;z-index:3;overflow:visible}
+.st-tools{position:relative;display:flex;align-items:center;gap:3px;padding:3px;border-radius:11px;background:transparent;border:1px solid transparent;flex:none;overflow:visible;--dock-expand:0px}
+.st-tools::before{content:"";position:absolute;top:-1px;bottom:-1px;left:calc(-1px - var(--dock-expand,0px));right:calc(-1px - var(--dock-expand,0px));border-radius:11px;background:var(--soft);border:1px solid var(--rule);box-shadow:0 1px 2px #1d1a4208;pointer-events:none;z-index:0;transition:left 250ms cubic-bezier(.25,1.2,.4,1),right 250ms cubic-bezier(.25,1.2,.4,1),box-shadow 180ms ease,background-color 180ms ease,border-color 180ms ease}
+.st-tools[data-dock-active=true]::before{background:#f7f8fc;border-color:#dcdeeb;box-shadow:0 6px 18px #1d1a4214,0 1px 3px #1d1a420a;transition:left 110ms cubic-bezier(.22,1,.36,1),right 110ms cubic-bezier(.22,1,.36,1),box-shadow 180ms ease,background-color 180ms ease,border-color 180ms ease}
 .st-quick-presets{flex:1;display:flex;gap:4px;align-items:center;padding:0 8px;border-radius:9px;background:#fafbfe;border:1px solid var(--rule)}
 .st-studio .st-quick-presets button{font-size:12px;padding:0 10px;height:28px;min-height:28px;min-width:0;border-radius:6px}
 .st-quick-color{position:relative;display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:6px;border:1px solid var(--rule);cursor:pointer;overflow:hidden;flex:none;background:white}
@@ -194,9 +196,14 @@
 .st-quick-num input{width:34px;border:0;outline:0;background:none;font-size:12px;color:#282939;text-align:right;font-variant-numeric:tabular-nums;-moz-appearance:textfield}
 .st-quick-num input::-webkit-inner-spin-button,.st-quick-num input::-webkit-outer-spin-button{display:none}
 .st-zoom{right:14px;gap:1px}
-.st-studio .st-tools button{width:32px;height:30px;min-height:30px;padding:0;border-radius:8px}
-.st-studio .st-tools button[aria-pressed=true]{background:var(--accent);color:white;border-radius:8px}
-.st-studio .st-tools button[aria-pressed=true]:hover{background:#5635cf;color:white}
+.st-studio .st-tools button{position:relative;z-index:calc(1 + var(--dock-z,0));width:32px;height:30px;min-height:30px;padding:0;border-radius:8px;transform-origin:50% 100%;transform:translate3d(var(--dock-shift,0px),var(--dock-lift,0px),0) scale(calc(var(--dock-scale,1) * var(--dock-press,1)));transition:transform 260ms cubic-bezier(.25,1.28,.4,1),background-color .14s ease,color .14s ease,box-shadow .18s ease}
+.st-studio .st-tools[data-dock-active=true] button{transition:transform 110ms cubic-bezier(.22,1,.36,1),background-color .14s ease,color .14s ease,box-shadow .18s ease}
+.st-studio .st-tools button:active:not(:disabled){--dock-press:.93}
+.st-studio .st-tools button:hover:not(:disabled):not([aria-pressed=true]){background:#ffffff;color:#242535;box-shadow:0 4px 12px #1d1a421a,0 1px 2px #1d1a4212,inset 0 0 0 1px #e4e6f2}
+.st-studio .st-tools button[data-dock-near=true]:not(:hover):not([aria-pressed=true]){background:color-mix(in srgb,#ffffff calc(var(--dock-elev,0) * 76%),transparent);box-shadow:0 2px 7px color-mix(in srgb,#1d1a42 calc(var(--dock-elev,0) * 10%),transparent)}
+.st-studio .st-tools button[aria-pressed=true]{background:var(--accent);color:white;border-radius:8px;box-shadow:0 2px 6px #6848df2e}
+.st-studio .st-tools button[aria-pressed=true]:hover{background:#5635cf;color:white;box-shadow:0 6px 15px #6848df42,0 1px 3px #4730a02e}
+.st-studio .st-tools button:focus-visible{z-index:12;outline:2px solid var(--accent);outline-offset:2px}
 .st-studio .st-tools button .lucide{width:16px;height:16px}
 .st-studio .st-zoom button{min-width:30px}
 .st-zoom-value{font-variant-numeric:tabular-nums;min-width:46px!important}
@@ -253,7 +260,11 @@
  .st-studio .st-head .st-file button[aria-label="新建空白画板"],.st-studio .st-file .st-title b{display:none}
  .st-studio .st-head .st-file .st-title{min-width:23px}
 }
-@media(prefers-reduced-motion:reduce){.st-studio button,.st-basic-wire,.st-thumb,.sw-size-field{transition:none!important}}
+@media(prefers-reduced-motion:reduce){
+ .st-studio button,.st-basic-wire,.st-thumb,.sw-size-field,.st-studio .st-tools::before{transition:none!important}
+ .st-studio .st-tools::before{left:-1px!important;right:-1px!important}
+ .st-studio .st-tools button{transform:none!important}
+}
 .st-categories{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:6px 10px 10px;gap:4px;border-bottom:1px solid var(--rule)}
 .st-studio .st-categories button{font-size:12px;gap:4px;min-height:28px;padding:0 2px;white-space:nowrap;color:#565a70;background:#f6f7fa}
 .st-studio .st-categories button .lucide{width:14px;height:14px}
