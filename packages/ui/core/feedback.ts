@@ -83,7 +83,11 @@ const hints='[data-seat-hint],[data-lui-hint]'
 
 // Use one floating layer per active grid, outside the scrolled / scaled content.
 // A manual popover also escapes clipping and the stacking context of a dialog.
-export function bindFeedback(root:HTMLElement){
+export function bindFeedback(root:HTMLElement,config:{
+ // A toolbar may own Escape and animate a child inside a stable focus target.
+ consumeEscape?:boolean
+ hintBox?:(anchor:HTMLElement)=>Element|null
+}={}){
  const price=root.querySelector<HTMLElement>('[data-seat-price]')
  const unwatch=price&&watchNumber(price)
  const events=new AbortController()
@@ -107,15 +111,14 @@ export function bindFeedback(root:HTMLElement){
  }
  function escape(e:KeyboardEvent){
   if(e.key!=='Escape')return
-  e.preventDefault()
-  e.stopPropagation()
+  if(config.consumeEscape!==false){e.preventDefault();e.stopPropagation()}
   close()
  }
  function position(){
   if(!anchor||!tip)return
   const label=anchor.dataset.seatHint??anchor.dataset.luiHint
   if(!label||!root.contains(anchor)||!anchor.isConnected||anchor.matches(':disabled,[aria-disabled=true]'))return close()
-  const r=anchor.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2
+  const r=(config.hintBox?.(anchor)??anchor).getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2
   const hit=document.elementFromPoint(x,y)
   if(!r.width||!r.height||!anchor.contains(hit))return close()
   if(label!==tip.textContent)tip.textContent=label

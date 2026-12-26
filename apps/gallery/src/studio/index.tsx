@@ -65,6 +65,7 @@ function useShortcuts(ed:Editor){
    const step=e.shiftKey?10:1
    if(tool)ed.selectTool(tool[0])
    else if(k==='escape'){
+    if((e.target as HTMLElement).closest('.st-tools'))document.querySelector<HTMLElement>('.st-bed')?.focus({preventScroll:true})
     if(ed.side)ed.openSide(null)
     else if(ed.tool!=='select')ed.selectTool('select')
     else ed.select(ed.selected?.parent?[ed.selected.parent]:[])
@@ -216,6 +217,7 @@ function QuickStatus({ed}:{ed:Editor}){
 const DOCK_SIGMA=48
 function ToolDock({ed}:{ed:Editor}){
  const barRef=useRef<HTMLDivElement>(null)
+ const measured=useRef({width:0,height:0})
  const reset=()=>{
   const bar=barRef.current
   if(!bar)return
@@ -234,15 +236,19 @@ function ToolDock({ed}:{ed:Editor}){
  useEffect(()=>{
   const bar=barRef.current
   if(!bar)return
-  const unbind=bindFeedback(bar)
+  const unbind=bindFeedback(bar,{consumeEscape:false,hintBox:button=>button.firstElementChild})
   const mq=window.matchMedia('(prefers-reduced-motion: reduce)')
   const onMedia=()=>{if(mq.matches)reset()}
   mq.addEventListener('change',onMedia)
   window.addEventListener('blur',reset)
+  // Pointer movement may already have measured the new size before resize fires.
+  const resize=()=>{if(measured.current.width!==innerWidth||measured.current.height!==innerHeight)reset()}
+  window.addEventListener('resize',resize)
   return ()=>{
    unbind()
    mq.removeEventListener('change',onMedia)
    window.removeEventListener('blur',reset)
+   window.removeEventListener('resize',resize)
    reset()
   }
  },[])
@@ -256,6 +262,7 @@ function ToolDock({ed}:{ed:Editor}){
   if(!bar)return
   const buttons=Array.from(bar.children) as HTMLElement[]
   if(!buttons.length)return
+  measured.current={width:innerWidth,height:innerHeight}
   const compact=window.innerWidth<=830
   let maxMagnify=compact?.26:.36
   const maxLift=compact?4:5.5
@@ -309,7 +316,7 @@ function ToolDock({ed}:{ed:Editor}){
    onPointerMove={onPointerMove}
    onPointerLeave={reset}
    onPointerCancel={reset}
-   onKeyDown={handleToolbarKeyDown}
+   onKeyDown={e=>{if(e.key!=='Escape')handleToolbarKeyDown(e)}}
   >
    {tools.map(([tool,label,key,Icon])=>{
     const tip=label+' ('+key+')'+(tool==='frame'?' · 按住 Shift 画正方形':'')
@@ -322,7 +329,7 @@ function ToolDock({ed}:{ed:Editor}){
      data-lui-hint={tip}
      onClick={()=>{ed.selectTool(tool==='multi'&&ed.tool==='multi'?'select':tool);ed.openSide(null)}}
     >
-     <Icon fill={tool==='select'&&ed.tool===tool?'currentColor':'none'}/>
+     <span className="st-tool-face"><Icon fill={tool==='select'&&ed.tool===tool?'currentColor':'none'}/></span>
     </button>
    })}
   </div>
