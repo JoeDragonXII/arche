@@ -21,6 +21,22 @@ export function rollNumber(el:HTMLElement,previous:string,text:string){
   return
  }
  const content=document.createDocumentFragment()
+ const direction=to.value>from.value?'up':'down'
+ function appendDigit(old:string|undefined,next:string){
+  const digit=node('bdi','lui-digit')
+  const strip=node('bdi','lui-strip',next)
+  const ghost=node('bdi','lui-out')
+  ghost.setAttribute('aria-hidden','true')
+  ghost.dataset.old=old??''
+  if(!next){
+   digit.classList.add('lui-retiring')
+   digit.setAttribute('aria-hidden','true')
+  }
+  digit.dataset.direction=direction
+  strip.append(ghost)
+  digit.append(strip)
+  content.append(digit)
+ }
  let place=to.integer.length
  for(let i=0;i<text.length;i++){
   const next=text[i]
@@ -28,18 +44,14 @@ export function rollNumber(el:HTMLElement,previous:string,text:string){
    content.append(next)
    continue
   }
+  // Retire lost leading places even if every remaining digit stays put (60 → 0).
+  if(i===to.offset){
+   for(let j=0;j<from.integer.length-to.integer.length;j++)appendDigit(from.integer[j],'')
+  }
   place--
   const old=place>=0?from.integer.at(-1-place):from.fraction[-place-1]
   if(old===next){content.append(next);continue}
-  const digit=node('bdi','lui-digit')
-  const strip=node('bdi','lui-strip',next)
-  const ghost=node('bdi','lui-out')
-  ghost.setAttribute('aria-hidden','true')
-  ghost.dataset.old=old??''
-  digit.dataset.direction=to.value>from.value?'up':'down'
-  strip.append(ghost)
-  digit.append(strip)
-  content.append(digit)
+  appendDigit(old,next)
  }
  // Restore one text node for selection and screen readers after the transition.
  // An older animation cannot overwrite a rapid update or a privacy mask.

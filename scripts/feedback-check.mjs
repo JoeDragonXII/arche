@@ -151,6 +151,45 @@ async function contract(){
  await tip.waitFor({state:'hidden'})
  const render=text=>value.evaluate((el,text)=>{el.textContent=text},text)
  assert.equal(await value.locator('.lui-digit').count(),0)
+ async function sample(from,to,direction){
+  await render(from)
+  const middle=await value.evaluate(async(el,text)=>{
+   el.textContent=text
+   await Promise.resolve() // watchNumber
+   const animations=el.getAnimations({subtree:true})
+   for(const a of animations){a.pause();a.currentTime=44}
+   await new Promise(requestAnimationFrame)
+   const strip=el.querySelector('.lui-strip')
+   if(!strip)return null
+   const r=strip.getBoundingClientRect(),clip=strip.parentElement.getBoundingClientRect()
+   const snapshot={direction:strip.parentElement.dataset.direction,dy:r.top-clip.top,
+    height:r.height,width:clip.width,text:el.textContent,old:strip.querySelector('.lui-out').dataset.old}
+   for(const a of animations)a.play()
+   return snapshot
+  },to)
+  assert(middle,from+' → '+to+' missing roll')
+  assert.equal(middle.text,to)
+  assert.equal(middle.direction,direction)
+  assert(middle.width>0&&Math.abs(middle.dy)>0&&Math.abs(middle.dy)<middle.height)
+  if(direction==='down')assert.equal(middle.old,from.at(-2))
+  await value.locator('.lui-digit').first().waitFor({state:'detached'})
+  assert.equal(await value.innerText(),to)
+  assert.equal(await value.evaluate(el=>el.childNodes.length),1)
+ }
+ await sample('¥60','¥0','down')
+ await sample('30','0','down')
+ await sample('¥0','¥60','up')
+ for(const fee of ['¥0','¥30','¥60','¥0'])await render(fee)
+ await value.locator('.lui-digit').first().waitFor({state:'detached'})
+ assert.equal(await value.textContent(),'¥0')
+ await p.emulateMedia({reducedMotion:'reduce'})
+ for(const fee of ['¥60','¥0']){
+  await render(fee)
+  assert.equal(await value.locator('.lui-digit').count(),0)
+  assert.equal(await value.textContent(),fee)
+ }
+ await p.emulateMedia({reducedMotion:'no-preference'})
+ await render('¥1,239.50')
  await render('¥1,239.59')
  assert.deepEqual(await value.locator('.lui-digit').allTextContents(),['9'])
  await render('¥1,240.59')
@@ -158,8 +197,8 @@ async function contract(){
  await value.evaluate(el=>el.getAnimations({subtree:true}).forEach(a=>{a.pause();a.currentTime=65}))
  await p.screenshot({path:out+'rolling.png'})
  await render('¥99.59')
- assert.deepEqual(await value.locator('.lui-digit').allTextContents(),['9','9'])
- assert.equal(await value.locator('[data-direction=down]').count(),2)
+ assert.deepEqual(await value.locator('.lui-digit').allTextContents(),['','','9','9'])
+ assert.equal(await value.locator('[data-direction=down]').count(),4)
  await render('¥1,099.59')
  assert.deepEqual(await value.locator('.lui-digit').allTextContents(),['1','0'])
  await render('+15.25%')
