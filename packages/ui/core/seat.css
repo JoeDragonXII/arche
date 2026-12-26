@@ -1,0 +1,331 @@
+/* SeatPicker · Cabin seat selection card with shared tooltip/price hooks */
+.lui.lui-seat {
+  --lui-seat-blue: var(--lui-seat-accent, #2563eb);
+  --lui-seat-blue-hover: color-mix(in srgb, var(--lui-seat-blue) 88%, #0f172a);
+  --lui-seat-surface: color-mix(in srgb, var(--lui-panel) 58%, var(--lui-bg));
+  --lui-seat-cell-bg: var(--lui-bg);
+  --lui-seat-cell-line: color-mix(in srgb, var(--lui-fg) 15%, var(--lui-bg));
+  --lui-seat-paid-bg: color-mix(in srgb, var(--lui-seat-blue) 6%, var(--lui-bg));
+  --lui-seat-paid-line: color-mix(in srgb, var(--lui-seat-blue) 28%, var(--lui-bg));
+  --lui-seat-disabled-bg: color-mix(in srgb, var(--lui-fg) 10%, var(--lui-panel));
+  --lui-seat-tip-bg: #1c1f2e;
+  --lui-seat-tip-fg: #f8fafc;
+  width: 100%;
+  max-width: 100%;
+  border-radius: var(--lui-r);
+  background: var(--lui-bg);
+  border: 1px solid var(--lui-line);
+  box-shadow: var(--lui-shadow);
+}
+
+.lui.lui-seat[data-mode="dark"] {
+  --lui-seat-blue: var(--lui-seat-accent, #3b82f6);
+  --lui-seat-blue-hover: color-mix(in srgb, var(--lui-seat-blue) 88%, #ffffff);
+  --lui-seat-surface: color-mix(in srgb, var(--lui-panel) 78%, var(--lui-bg));
+  --lui-seat-cell-bg: color-mix(in srgb, var(--lui-bg) 84%, #ffffff 16%);
+  --lui-seat-cell-line: color-mix(in srgb, var(--lui-fg) 26%, transparent);
+  --lui-seat-paid-bg: color-mix(in srgb, var(--lui-seat-blue) 18%, var(--lui-bg));
+  --lui-seat-paid-line: color-mix(in srgb, var(--lui-seat-blue) 48%, transparent);
+  --lui-seat-disabled-bg: color-mix(in srgb, var(--lui-panel) 88%, #000000 12%);
+  --lui-seat-tip-bg: #0f1320;
+  --lui-seat-tip-fg: #f8fafc;
+}
+
+.lui-seat > .lui-view {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px 18px 16px;
+}
+
+.lui-seat[data-size="sm"] > .lui-view {
+  gap: 10px;
+  padding: 12px;
+}
+
+.lui-seat[data-size="lg"] > .lui-view {
+  gap: 18px;
+  padding: 22px 22px 18px;
+}
+
+.lui-seat-cabin {
+  background: var(--lui-seat-surface);
+  border-radius: var(--lui-r-control);
+  padding: 14px 14px 14px 10px;
+  border: 1px solid color-mix(in srgb, var(--lui-line) 70%, transparent);
+}
+
+.lui-seat[data-size="sm"] .lui-seat-cabin {
+  padding: 10px 10px 10px 8px;
+}
+
+.lui-seat-grid {
+  display: grid;
+  grid-template-columns: 18px repeat(var(--lui-seat-cols, 8), minmax(0, 1fr));
+  gap: 7px 8px;
+  align-items: center;
+  justify-items: stretch;
+}
+
+.lui-seat[data-size="sm"] .lui-seat-grid {
+  grid-template-columns: 14px repeat(var(--lui-seat-cols, 8), minmax(0, 1fr));
+  gap: 5px;
+}
+
+.lui-seat-row-label,
+.lui-seat-col-label {
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1;
+  color: var(--lui-muted);
+  text-align: center;
+  user-select: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.lui-seat-col-label,
+.lui-seat-aisle-corner {
+  padding: 5px 0 3px;
+}
+
+.lui-seat-cell {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 1.32 / 1;
+  min-height: 22px;
+  border-radius: 7px;
+  background: var(--lui-seat-cell-bg);
+  border: 1px solid var(--lui-seat-cell-line);
+  transition:
+    background-color var(--lui-hover-time) var(--lui-ease),
+    border-color var(--lui-hover-time) var(--lui-ease),
+    box-shadow var(--lui-hover-time) var(--lui-ease),
+    transform var(--lui-hover-time) var(--lui-ease);
+}
+
+.lui-seat-cell[data-seat-tier="paid"][data-seat-state="available"] {
+  background: var(--lui-seat-paid-bg);
+  border-color: var(--lui-seat-paid-line);
+}
+
+.lui-view .lui-seat-cell[data-seat-state="disabled"] {
+  background: var(--lui-seat-disabled-bg);
+  border-color: transparent;
+  opacity: 1;
+  cursor: not-allowed;
+}
+
+.lui-seat-cell[data-seat-state="available"]:is(:hover, :focus-visible) {
+  border-color: var(--lui-seat-blue);
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--lui-seat-blue) 18%, transparent);
+  z-index: 2;
+}
+
+.lui-seat-cell[data-seat-state="available"]:active {
+  transform: scale(0.95);
+}
+
+.lui-seat-cell[data-seat-state="selected"] {
+  background: var(--lui-seat-blue);
+  border-color: var(--lui-seat-blue);
+  color: #ffffff;
+  box-shadow: 0 3px 10px color-mix(in srgb, var(--lui-seat-blue) 35%, transparent);
+  z-index: 1;
+}
+
+.lui-seat-cell[data-seat-state="selected"]:is(:hover, :focus-visible) {
+  background: var(--lui-seat-blue-hover);
+  border-color: var(--lui-seat-blue-hover);
+  z-index: 2;
+}
+
+.lui-seat-cell svg {
+  width: 14px;
+  height: 14px;
+  display: block;
+}
+
+.lui-seat-cell svg path {
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 2.3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Lightweight static CSS fallback hint; steps aside automatically when shared floating tooltip binds. */
+.lui-seat > .lui-view:not([data-seat-tooltip-bound="true"]) .lui-seat-cell[data-seat-hint]:is(:hover, :focus-visible)::after {
+  content: attr(data-seat-hint);
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 7px);
+  transform: translateX(-50%);
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: var(--lui-seat-tip-bg);
+  color: var(--lui-seat-tip-fg);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.25;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 6px 18px #0f172a33;
+  z-index: 10;
+}
+
+.lui-seat > .lui-view:not([data-seat-tooltip-bound="true"]) .lui-seat-cell[data-seat-hint]:is(:hover, :focus-visible)::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 2px);
+  transform: translateX(-50%);
+  border: 5px solid transparent;
+  border-top-color: var(--lui-seat-tip-bg);
+  pointer-events: none;
+  z-index: 10;
+}
+
+.lui-seat-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--lui-line);
+}
+
+.lui-seat-summary {
+  display: flex;
+  align-items: baseline;
+  gap: 24px;
+  min-width: 0;
+}
+
+.lui-seat[data-size="sm"] .lui-seat-summary {
+  gap: 14px;
+}
+
+.lui-seat-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.lui-seat-label {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--lui-muted);
+  line-height: 1.2;
+}
+
+.lui-seat-value {
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  color: var(--lui-fg);
+  font-variant-numeric: tabular-nums;
+}
+
+.lui-seat[data-size="sm"] .lui-seat-value {
+  font-size: 14px;
+}
+
+.lui-seat-actions {
+  display: flex;
+  align-items: center;
+  flex: none;
+}
+
+.lui-view .lui-seat-confirm {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 18px;
+  border-radius: 10px;
+  background: var(--lui-seat-blue);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--lui-seat-blue) 28%, transparent);
+  transition:
+    background-color var(--lui-hover-time) var(--lui-ease),
+    transform var(--lui-hover-time) var(--lui-ease),
+    box-shadow var(--lui-hover-time) var(--lui-ease);
+}
+
+.lui-seat[data-size="sm"] .lui-view .lui-seat-confirm {
+  min-height: 30px;
+  padding: 0 12px;
+  font-size: 12px;
+}
+
+.lui-view .lui-seat-confirm:enabled:hover {
+  background: var(--lui-seat-blue-hover);
+}
+
+.lui-view .lui-seat-confirm:enabled:active {
+  transform: scale(0.97);
+}
+
+.lui-view .lui-seat-confirm[data-confirmed="true"] {
+  background: var(--lui-live);
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--lui-live) 28%, transparent);
+}
+
+.lui-view .lui-seat-confirm[data-confirmed="true"]:enabled:hover {
+  background: color-mix(in srgb, var(--lui-live) 88%, #0f172a);
+}
+
+.lui-seat-confirm svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+
+.lui-seat-confirm svg path {
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 2.3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.lui-seat-feedback {
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--lui-live);
+  margin-top: -6px;
+  min-height: 0;
+}
+
+.lui-seat-feedback:empty {
+  display: none;
+}
+
+@media (max-width: 400px) {
+  .lui-seat > .lui-view {
+    padding: 12px;
+    gap: 10px;
+  }
+  .lui-seat-cabin {
+    padding: 10px 8px;
+  }
+  .lui-seat-grid {
+    grid-template-columns: 14px repeat(var(--lui-seat-cols, 8), minmax(0, 1fr));
+    gap: 5px 4px;
+  }
+  .lui-seat-summary {
+    gap: 14px;
+  }
+  .lui-seat-confirm {
+    padding: 0 12px;
+  }
+}

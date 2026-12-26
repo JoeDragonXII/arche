@@ -53,6 +53,7 @@ const css = [
   "core/maps/styles.css",
   "core/data.css",
   "core/media.css",
+  "core/seat.css",
 ]
   .map((name) => fs.readFileSync(dir + name, "utf8"))
   .join("\n");
