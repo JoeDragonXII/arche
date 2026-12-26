@@ -72,6 +72,7 @@ const fills = new Set([
   "MetricCard",
   "ActivityHeatmap",
   "PhotoStack",
+  "SeatPicker",
 ]);
 type Measure = (n: Layer, box: Box) => Layer;
 

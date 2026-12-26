@@ -67,12 +67,13 @@ const presets:Record<Kind,Preset>={
  SegmentedControl:[286,56,{props:{options:['概览','相册','地图'],active:0,compact:false}}],
  UsageCapsule:[246,60,{text:'本次用量',props:{value:6830,limit:10000,unit:'Token',privacy:false}}],
  ShortcutBar:[320,60,{props:{options:['保留','跳过','撤销']}}],
- StatusBadge:[126,50,{props:{badge:'live'}}]
+ StatusBadge:[126,50,{props:{badge:'live'}}],
+ SeatPicker:[460,378,{text:'就坐这里',props:{selectedSeat:'15A'}}]
 }
 export function layer(kind:Kind,patch:Partial<Layer>={}):Layer{
  const [w,h,values]=presets[kind]
  return {
- id:uid(),parent:null,kind,name:titleOf(kind),x:0,y:0,w,h,fill:'transparent',ink:'#202331',opacity:1,radius:['MapCard','PhotoMap','MetricCard','ActivityHeatmap','PhotoCompare'].includes(kind)?16:0,stroke:'#dcdfea',border:0,
+ id:uid(),parent:null,kind,name:titleOf(kind),x:0,y:0,w,h,fill:'transparent',ink:'#202331',opacity:1,radius:['MapCard','PhotoMap','MetricCard','ActivityHeatmap','PhotoCompare','SeatPicker'].includes(kind)?16:0,stroke:'#dcdfea',border:0,
  hidden:false,locked:false,clip:false,mode:'light',theme:'default',text:'',font:20,weight:400,align:'left',
  note:'',required:false,effects:{},props:{},
  ...structuredClone(values),...patch
@@ -92,6 +93,7 @@ export const minimum=(kind:Kind)=>{
  case 'QuantumProgress':return {w:126,h:54}
  case 'ActivityHeatmap':return {w:195,h:150}
  case 'MetricCard':return {w:130,h:122}
+ case 'SeatPicker':return {w:300,h:260}
  case 'input':return {w:120,h:34}
  case 'media':return {w:100,h:80}
  case 'list':return {w:140,h:100}

@@ -233,3 +233,19 @@ export function views<T>(h: Render<T>) {
     },
   };
 }
+
+export {
+  seatPicker,
+  defaultSeatMap,
+  formatSeatHint,
+  formatSeatPrice,
+  registerSeatPickerEffects,
+  getSeatPickerEffects,
+  DEFAULT_SEAT_ROWS,
+  DEFAULT_SEAT_COLUMNS,
+  type SeatPosition,
+  type SeatOption,
+  type SeatPriceUpdate,
+  type SeatPickerEffects,
+  type SeatPickerProps,
+} from "./seat.js";

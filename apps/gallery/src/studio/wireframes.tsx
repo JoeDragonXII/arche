@@ -504,6 +504,35 @@ export function Wireframe({ item }: { item: Asset }) {
           <path d="M54 38h24" stroke={S} strokeWidth="2.2" />
         </Frame>
       );
+    case "SeatPicker":
+      return (
+        <Frame>
+          <rect x="14" y="8" width="92" height="60" rx="8" fill="#ffffff" stroke={L} strokeWidth="1.4" />
+          {[14, 24, 39, 49].map((y, row) =>
+            Array.from({ length: 6 }, (_, col) => {
+              const x = 22 + col * 13;
+              const selected = row === 3 && col === 3;
+              const off = (row === 0 && col === 1) || (row === 1 && col === 4) || (row === 2 && col === 2) || (row === 3 && col === 5);
+              return (
+                <rect
+                  key={`${row}-${col}`}
+                  x={x}
+                  y={y}
+                  width="9.5"
+                  height="6.5"
+                  rx="2"
+                  fill={selected ? "#2563eb" : off ? "#e2e6f0" : "#ffffff"}
+                  stroke={selected ? "#2563eb" : off ? "none" : L}
+                  strokeWidth="1"
+                />
+              );
+            }),
+          )}
+          <path d="M22 35h74" stroke={F} strokeWidth="1.4" strokeDasharray="3 3" />
+          <path d="M22 62h16M44 62h12" stroke={S} strokeWidth="1.8" />
+          <rect x="74" y="58" width="24" height="7" rx="3.5" fill="#2563eb" />
+        </Frame>
+      );
     case "divider":
       return (
         <Frame>
@@ -668,11 +697,15 @@ export function SketchLayer({
   name,
   options,
   active = 0,
+  selectedSeat = "15A",
+  confirmLabel = "就坐这里",
 }: {
   kind: Asset;
   name: string;
   options?: string[];
   active?: number;
+  selectedSeat?: string;
+  confirmLabel?: string;
 }) {
   switch (kind) {
     case "FloatingDock":
@@ -737,6 +770,48 @@ export function SketchLayer({
           <em>68%</em>
         </div>
       );
+    case "SeatPicker": {
+      const topRows = ["F", "E", "D"];
+      const botRows = ["C", "B", "A"];
+      const cols = [11, 12, 13, 14, 15, 16, 17, 18];
+      const off = new Set(["12F", "15F", "17F", "11E", "12E", "14E", "17E", "18E", "11D", "16D", "12C", "14C", "15C", "17C", "14B", "16B", "18B", "11A", "13A", "16A", "18A"]);
+      const rowOf = (r: string) => (
+        <>
+          <b>{r}</b>
+          {cols.map((c) => {
+            const id = `${c}${r}`;
+            return (
+              <i
+                key={id}
+                className={id === selectedSeat ? "is-on" : off.has(id) ? "is-off" : undefined}
+              />
+            );
+          })}
+        </>
+      );
+      return (
+        <div className="ls-sketch ls-sk-seat" aria-hidden="true">
+          <div className="ls-sk-seat-grid">
+            {topRows.map((r) => (
+              <span key={r} style={{ display: "contents" }}>{rowOf(r)}</span>
+            ))}
+            <span />
+            <div className="ls-sk-seat-aisle">
+              {cols.map((c) => (
+                <span key={c}>{c}</span>
+              ))}
+            </div>
+            {botRows.map((r) => (
+              <span key={r} style={{ display: "contents" }}>{rowOf(r)}</span>
+            ))}
+          </div>
+          <div className="ls-sk-seat-foot">
+            <span>{name} · {selectedSeat}</span>
+            <em>{confirmLabel}</em>
+          </div>
+        </div>
+      );
+    }
     default:
       return (
         <div className="ls-sketch ls-sk-card" aria-hidden="true">

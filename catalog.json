@@ -817,6 +817,45 @@
         "React",
         "原生 JS"
       ]
+    },
+    {
+      "name": "SeatPicker",
+      "title": "选座卡片",
+      "category": "交互",
+      "source": "Archē",
+      "description": "六排八列中间走道的舱位选座卡片，支持悬停与键盘浏览提示、点击或键盘确认换座、费用摘要与就坐确认反馈。",
+      "tags": [
+        "选座",
+        "座位",
+        "机票",
+        "舱位",
+        "格子",
+        "交互",
+        "seat",
+        "picker"
+      ],
+      "api": [
+        "selectedSeat · 受控选中座位号，如 \"15A\"，省略时由组件内部管理",
+        "seats · { id, row, col, position, price, disabled?, hint? }[]",
+        "rows / columns / aisleAfter · 排字母（默认 F–A）、列号（默认 11–18）与走道位置",
+        "currency / confirmLabel · 货币符号（默认 ¥）与确认按钮文案（默认 就坐这里）",
+        "effects · 可选接入共用气泡（bindTooltip）和数字动效（updatePrice）",
+        "onSelect / onConfirm · (seat: SeatOption) => void"
+      ],
+      "since": "0.2.0",
+      "example": {
+        "selectedSeat": "15A"
+      },
+      "entries": {
+        "typescript": "@long/ui#createSeatPicker",
+        "react": "@long/ui/react#SeatPicker",
+        "vanilla": "@long/ui/vanilla#createSeatPicker"
+      },
+      "platforms": [
+        "TypeScript",
+        "React",
+        "原生 JS"
+      ]
     }
   ]
 }

@@ -77,3 +77,7 @@ export const createActivityHeatmap=vanillaSurface(activityHeatmap)
 export const createPhotoCompare=vanillaSurface(photoCompare)
 export const createPhotoStack=vanillaSurface(photoStack)
 export const createShortcutBar=vanillaSurface(shortcutBar)
+
+import {seatPicker} from '../core/seat.js'
+export type {SeatOption,SeatPickerEffects,SeatPickerProps,SeatPosition,SeatPriceUpdate} from '../core/seat.js'
+export const createSeatPicker=vanillaSurface(seatPicker)

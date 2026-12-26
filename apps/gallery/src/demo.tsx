@@ -2,7 +2,7 @@ import {useState,type ReactNode} from 'react'
 import {Eye,CodeXml,BookOpen,RotateCcw} from 'lucide-react'
 import {
  BeamCard,FloatingDock,SegmentedControl,StatusBadge,UsageCapsule,ParticleGlow,AuroraBackground,
- QuantumProgress,StatusOrb,MapCard,PhotoMap,PhotoCompare,PhotoStack,ShortcutBar,MetricCard,ActivityHeatmap,
+ QuantumProgress,StatusOrb,MapCard,PhotoMap,PhotoCompare,PhotoStack,ShortcutBar,MetricCard,ActivityHeatmap,SeatPicker,
  type Theme,type OrbState,type FieldStyle
 } from '@long/ui/react'
 import {Landscape,AppIcon,BeamArt} from './art'
@@ -70,6 +70,8 @@ export function Demo({name,mode,theme,settings,change,small=false,paused=false}:
   return <UsageCapsule {...base} {...x.UsageCapsule} onClick={()=>modify({privacy:!d.privacy})}/>
  case 'StatusBadge':
   return settings?<StatusBadge {...base} {...x.StatusBadge}/>:<div className="badges">{statuses.slice(0,small?3:4).map(state=><StatusBadge {...base} state={state} key={state}/>)}</div>
+ case 'SeatPicker':
+  return <SeatPicker {...base} {...x.SeatPicker} selectedSeat={d.selectedSeat} size={small?'sm':d.size} onSelect={seat=>modify({selectedSeat:seat.id})}/>
  default:return null
  }
 }
@@ -119,7 +121,8 @@ export function Params({name,d,update}:{name:string;d:Settings;update:Change}){
  case 'SegmentedControl':body=<>{select('variant','样式',['pill','compact'],['滑动','紧凑'])}{select('selected','当前选项',['0','1','2'],options)}</>;break
  case 'UsageCapsule':body=<>{range('value','用量',0,10000,10)}{toggle('compact','紧凑数字')}{toggle('missing','模拟缺失')}{toggle('privacy','隐私模式')}</>;break
  case 'StatusBadge':body=<>{select('state','当前状态',statuses,['运行中','同步中','已过期','异常','未连接'])}
-  <label>自定义文案<input type="text" value={d.custom} placeholder="使用默认文案" onChange={e=>update({custom:e.target.value})}/></label></>
+  <label>自定义文案<input type="text" value={d.custom} placeholder="使用默认文案" onChange={e=>update({custom:e.target.value})}/></label></>;break
+ case 'SeatPicker':body=select('selectedSeat','初始座位',['15A','13B','13C','14A','11F','18C'],['15A · 靠窗 ¥60','13B · 中间 免费','13C · 过道 ¥30','14A · 靠窗 ¥60','11F · 靠窗 ¥60','18C · 过道 ¥30'])
  }
  return <div className="params">
   <h3>参数调整<button onClick={()=>update(defaults)}><RotateCcw size={14}/>重置</button></h3>

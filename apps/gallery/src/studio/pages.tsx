@@ -1,4 +1,4 @@
-import {memo,useEffect,useMemo,useRef,useState} from 'react'
+import {memo,useEffect,useMemo,useRef,useState,type CSSProperties,type PointerEvent as ReactPointerEvent} from 'react'
 import {ArrowDown,ArrowUp,ChevronDown,ChevronRight,Copy,Ellipsis,FilePlus2,GitBranch,MessageSquare,Pencil,Plus,Smartphone,Trash2} from 'lucide-react'
 import {presetKeys,presets} from './presets'
 import type {Editor} from './editor'
@@ -9,6 +9,25 @@ import {validLinks} from './interactions'
 import './pages.css'
 
 const templates=presetKeys.filter(k=>presets[k].page)
+export type PageRowRect={top:number;bottom:number;height:number}
+export function computePageDropIndex(rects:readonly PageRowRect[],from:number,dy:number){
+ if(rects.length<=1||from<0||from>=rects.length)return Math.max(0,from)
+ const center=rects[from].top+rects[from].height/2+dy
+ let to=0
+ for(let k=1;k<rects.length;k++){
+  const boundary=(rects[k-1].bottom+rects[k].top)/2
+  if(center>=boundary)to=k
+ }
+ return to
+}
+export function pageDragShift(from:number,to:number,index:number,step:number){
+ if(index===from||from===to)return 0
+ if(from<to&&index>from&&index<=to)return -step
+ if(from>to&&index>=to&&index<from)return step
+ return 0
+}
+const reducedMotion=()=>typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches
+
 export const Thumbnail=memo(({board}:{board:Board})=>
  <svg className="ap-thumb" aria-hidden viewBox={'0 0 '+board.width+' '+board.height}>
   <rect width={board.width} height={board.height} fill={board.background}/>
@@ -43,17 +62,39 @@ const ListThumbnail=memo(({board}:{board:Board})=>{
  return <span ref={ref} style={{display:'flex',flex:'none'}}>{shown?<Thumbnail board={board}/>:<svg className="ap-thumb" aria-hidden/>}</span>
 })
 type Menu={id?:string;x:number;y:number}
+type DragPhase='dragging'|'settling'|'canceling'
+type PageDrag={
+ id:string
+ from:number
+ to:number
+ dy:number
+ step:number
+ rects:PageRowRect[]
+ phase:DragPhase
+}
+const DRAG_THRESHOLD=4
+const SETTLE_MS=150
+const CANCEL_MS=160
+
 export function Pages({ed}:{ed:Editor}){
  const {pages}=ed.design
  const [expanded,expand]=useState(true)
- const [dropIndex,mark]=useState(-1)
+ const [drag,setDrag]=useState<PageDrag|null>(null)
  const [editing,edit]=useState('')
  const [menu,show]=useState<Menu>()
  const menuRef=useRef<HTMLDivElement>(null)
+ const listRef=useRef<HTMLDivElement>(null)
  const active=useRef<HTMLDivElement>(null)
+ const settleTimer=useRef<number|undefined>(undefined)
+ const suppressClick=useRef(false)
+ const dragRef=useRef<PageDrag|null>(null)
+ dragRef.current=drag
+ const edRef=useRef(ed)
+ edRef.current=ed
+
  useEffect(()=>{
-  if(expanded)active.current?.scrollIntoView({block:'nearest'})
- },[ed.pageId,expanded,pages.length])
+  if(expanded&&!drag)active.current?.scrollIntoView({block:'nearest'})
+ },[ed.pageId,expanded,pages.length,drag])
  useEffect(()=>{
   if(!menu)return
   function away(e:PointerEvent){if(!menuRef.current?.contains(e.target as Node))show(undefined)}
@@ -62,6 +103,168 @@ export function Pages({ed}:{ed:Editor}){
   window.addEventListener('keydown',key,true)
   return ()=>{window.removeEventListener('pointerdown',away);window.removeEventListener('keydown',key,true)}
  },[menu])
+ useEffect(()=>()=>{
+  if(settleTimer.current!==undefined)window.clearTimeout(settleTimer.current)
+ },[])
+
+ function clearSettle(){
+  if(settleTimer.current!==undefined){
+   window.clearTimeout(settleTimer.current)
+   settleTimer.current=undefined
+  }
+ }
+ function beginPointerDrag(e:ReactPointerEvent<HTMLDivElement>,id:string,from:number){
+  if(editing||pages.length<=1||e.button!==0||!e.isPrimary)return
+  if(dragRef.current?.phase==='settling')return
+  if((e.target as Element).closest('.ap-more,input'))return
+  const list=listRef.current
+  if(!list)return
+  clearSettle()
+  if(dragRef.current){
+   setDrag(null)
+   dragRef.current=null
+  }
+  const pointerId=e.pointerId
+  const startX=e.clientX
+  const startY=e.clientY
+  const startScrollTop=list.scrollTop
+  let started=false
+  let settled=false
+  let rects:PageRowRect[]=[]
+  let step=28
+  let minDy=0
+  let maxDy=0
+
+  function cleanup(){
+   window.removeEventListener('pointermove',onMove)
+   window.removeEventListener('pointerup',onUp)
+   window.removeEventListener('pointercancel',onCancel)
+   window.removeEventListener('keydown',onKey,true)
+   window.removeEventListener('blur',onCancel)
+   window.removeEventListener('contextmenu',onContextCancel,true)
+  }
+  function measure(){
+   const rows=Array.from(list!.querySelectorAll<HTMLElement>(':scope > .ap-line'))
+   rects=rows.map(el=>({top:el.offsetTop,bottom:el.offsetTop+el.offsetHeight,height:el.offsetHeight}))
+   const gap=rects.length>1?Math.max(0,rects[1].top-rects[0].bottom):0
+   step=(rects[from]?.height??28)+gap
+   minDy=(rects[0]?.top??0)-(rects[from]?.top??0)-4
+   maxDy=(rects[rects.length-1]?.bottom??0)-(rects[from]?.bottom??0)+4
+  }
+  function updatePosition(clientY:number){
+   if(list!.scrollHeight>list!.clientHeight){
+    const box=list!.getBoundingClientRect()
+    if(clientY<box.top+16)list!.scrollTop=Math.max(0,list!.scrollTop-8)
+    else if(clientY>box.bottom-16)list!.scrollTop=Math.min(list!.scrollHeight-list!.clientHeight,list!.scrollTop+8)
+   }
+   const rawDy=(clientY-startY)+(list!.scrollTop-startScrollTop)
+   const dy=Math.max(minDy,Math.min(maxDy,rawDy))
+   const to=computePageDropIndex(rects,from,dy)
+   const next:PageDrag={id,from,to,dy,step,rects,phase:'dragging'}
+   dragRef.current=next
+   setDrag(next)
+  }
+  function swallowNextClick(){
+   suppressClick.current=true
+   window.setTimeout(()=>{suppressClick.current=false},0)
+  }
+  function onMove(ev:PointerEvent){
+   if(ev.pointerId!==pointerId||settled)return
+   if(!started){
+    if(Math.hypot(ev.clientX-startX,ev.clientY-startY)<DRAG_THRESHOLD)return
+    started=true
+    show(undefined)
+    measure()
+   }
+   ev.preventDefault()
+   updatePosition(ev.clientY)
+  }
+  function finishCancel(){
+   if(settled)return
+   settled=true
+   cleanup()
+   if(!started)return
+   swallowNextClick()
+   const currentDrag=dragRef.current
+   if(!currentDrag||reducedMotion()){
+    dragRef.current=null
+    setDrag(null)
+    return
+   }
+   const returning:PageDrag={...currentDrag,to:currentDrag.from,dy:0,phase:'canceling'}
+   dragRef.current=returning
+   setDrag(returning)
+   settleTimer.current=window.setTimeout(()=>{
+    settleTimer.current=undefined
+    dragRef.current=null
+    setDrag(null)
+   },CANCEL_MS)
+  }
+  function onUp(ev:PointerEvent){
+   if(ev.pointerId!==pointerId||settled)return
+   settled=true
+   cleanup()
+   if(!started)return
+   swallowNextClick()
+   const currentDrag=dragRef.current
+   if(!currentDrag){
+    setDrag(null)
+    return
+   }
+   const {to}=currentDrag
+   if(to===from){
+    if(reducedMotion()){
+     dragRef.current=null
+     setDrag(null)
+    }else{
+     const returning:PageDrag={...currentDrag,dy:0,phase:'canceling'}
+     dragRef.current=returning
+     setDrag(returning)
+     settleTimer.current=window.setTimeout(()=>{
+      settleTimer.current=undefined
+      dragRef.current=null
+      setDrag(null)
+     },CANCEL_MS)
+    }
+    return
+   }
+   if(reducedMotion()){
+    dragRef.current=null
+    setDrag(null)
+    edRef.current.movePage(id,to)
+    return
+   }
+   const targetDy=(currentDrag.rects[to]?.top??0)-(currentDrag.rects[from]?.top??0)
+   const settling:PageDrag={...currentDrag,dy:targetDy,phase:'settling'}
+   dragRef.current=settling
+   setDrag(settling)
+   settleTimer.current=window.setTimeout(()=>{
+    settleTimer.current=undefined
+    dragRef.current=null
+    setDrag(null)
+    edRef.current.movePage(id,to)
+   },SETTLE_MS)
+  }
+  function onCancel(){finishCancel()}
+  function onContextCancel(ev:MouseEvent){
+   if(!started)return
+   ev.preventDefault()
+   finishCancel()
+  }
+  function onKey(ev:KeyboardEvent){
+   if(ev.key==='Escape'&&started){
+    ev.preventDefault()
+    ev.stopPropagation()
+    finishCancel()
+   }
+  }
+  window.addEventListener('pointermove',onMove)
+  window.addEventListener('pointerup',onUp)
+  window.addEventListener('pointercancel',onCancel)
+  window.addEventListener('keydown',onKey,true)
+  window.addEventListener('blur',onCancel)
+  window.addEventListener('contextmenu',onContextCancel,true)
+ }
  function open(el:HTMLElement,id?:string){
   const r=el.getBoundingClientRect()
   show({id,x:r.left,y:r.bottom+3})
@@ -76,6 +279,8 @@ export function Pages({ed}:{ed:Editor}){
    return [id,{links:out.get(id)??0,notes}]
   }))
  },[pages,ed.design.links])
+ const dropSlotRect=drag&&drag.phase!=='canceling'?drag.rects[drag.to]:undefined
+ const dropPosition=drag?(drag.to>drag.from?'after':drag.to<drag.from?'before':'same'):undefined
  return <section className="ap-pages" aria-label="项目页面">
   <div className="ap-line">
    <button className="ap-title" aria-expanded={expanded} onClick={()=>expand(!expanded)}>
@@ -83,15 +288,31 @@ export function Pages({ed}:{ed:Editor}){
    </button>
    <button aria-label="添加页面" title="添加页面" onClick={e=>open(e.currentTarget)}><Plus/></button>
   </div>
-  {expanded&&<div className="ap-list">
+  {expanded&&<div ref={listRef} className="ap-list"
+   data-dragging={drag?.phase}
+   data-drop-index={drag?drag.to:undefined}
+   data-drop-position={dropPosition}
+   onClickCapture={e=>{if(suppressClick.current){e.preventDefault();e.stopPropagation()}}}>
+   {dropSlotRect&&<div className="ap-drop-slot" aria-hidden="true"
+    data-drop-slot={drag!.to}
+    data-drop-position={dropPosition}
+    style={{top:dropSlotRect.top,height:dropSlotRect.height}}/>}
    {pages.map(({id,board},i)=>{
     const current=id===ed.pageId
     const title=board.title||'未命名页面'
-    return <div key={id} ref={current?active:null} className="ap-line" data-active={current} data-drop={dropIndex===i||undefined} onDragEnd={()=>mark(-1)}
-      onContextMenu={e=>{e.preventDefault();show({id,x:e.clientX,y:e.clientY})}}
-      draggable={!editing} onDragStart={e=>e.dataTransfer.setData('application/x-arche-page',id)}
-      onDragOver={e=>{if(e.dataTransfer.types.includes('application/x-arche-page')){e.preventDefault();mark(i)}}}
-      onDrop={e=>{const source=e.dataTransfer.getData('application/x-arche-page');if(source){e.preventDefault();mark(-1);ed.movePage(source,i)}}}>
+    const isDragged=drag?.id===id
+    const shift=drag&&!isDragged?pageDragShift(drag.from,drag.to,i,drag.step):0
+    const rowStyle:CSSProperties|undefined=isDragged
+     ?{'--ap-dy':drag!.dy+'px'} as CSSProperties
+     :shift?{'--ap-shift':shift+'px'} as CSSProperties:undefined
+    return <div key={id} ref={current?active:null} className="ap-line"
+      data-active={current}
+      data-page-id={id}
+      data-drag-state={isDragged?drag!.phase:undefined}
+      data-shift={shift<0?'up':shift>0?'down':undefined}
+      style={rowStyle}
+      onPointerDown={e=>beginPointerDrag(e,id,i)}
+      onContextMenu={e=>{e.preventDefault();if(!drag)show({id,x:e.clientX,y:e.clientY})}}>
      {editing===id?<input autoFocus aria-label="页面名称" maxLength={100} defaultValue={board.title}
        onFocus={e=>e.currentTarget.select()}
        onBlur={e=>{if(e.currentTarget.value!==board.title)ed.renamePage(id,e.currentTarget.value);edit('')}}

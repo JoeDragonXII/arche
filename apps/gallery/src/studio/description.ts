@@ -102,6 +102,10 @@ export function parameters(n:Layer,doc?:Board){
  }
  if(p.limit)info.push(p.privacy?'隐藏用量及比例':'用量 '+(p.value??'—')+' / '+p.limit+' '+(p.unit??''))
  if(p.compact)info.push('紧凑样式')
+ if(n.kind==='SeatPicker'){
+  const initialSeat=p.selectedSeat??'15A'
+  info.push('6 排 F–A × 11–18 列中间走道选座布局，禁用灰格不可选，初始选中 '+initialSeat+'，悬停或聚焦可选格（含 data-seat-hint）仅预览提示不改选，点击或键盘确认更新勾选与选座费（含 data-seat-price），底部摘要与「'+(n.text||'就坐这里')+'」确认反馈')
+ }
  if(!['frame','text','button','input','media','list'].includes(n.kind))info.push((n.mode==='dark'?'深色':'浅色')+'，主题 '+n.theme+(p.size?'，尺寸 '+p.size:''))
  return info.join('，')
 }
@@ -162,6 +166,7 @@ export function concise(doc:Board,sketch=false){
    if(p.effect)details.push(p.effect+(p.progress!=null?' '+p.progress+'%':''))
    if(p.view)details.push(p.view==='split'?'拖动对比':'并排对比')
    if(p.options)details.push(p.options.join('、'))
+   if(n.kind==='SeatPicker')details.push('6排F–A×11–18列中间走道','初选 '+(p.selectedSeat??'15A'),'可选格 data-seat-hint / 金额 data-seat-price','悬停预览不改选、点击或键盘确认换座与就坐反馈')
    for(const key of effectNames){
     const fx=n.effects[key]
     if(!fx?.enabled)continue

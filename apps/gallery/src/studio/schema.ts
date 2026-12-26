@@ -38,7 +38,8 @@ const props=z.strictObject({
  values:z.array(number(-1e9,1e9).nullable()).max(371).optional(),unit:z.string().max(24).optional(),filled:z.boolean().optional(),
  magnify:number(0,.75).optional(),material:z.enum(['glass','solid']).optional(),vertical:z.boolean().optional(),
  options:z.array(z.string().max(40)).max(12).optional(),active:number(0,11).int().optional(),compact:z.boolean().optional(),
- value:number(0,1e9).nullable().optional(),limit:number(1,1e9).optional(),privacy:z.boolean().optional(),size:z.enum(['sm','md','lg']).optional()
+ value:number(0,1e9).nullable().optional(),limit:number(1,1e9).optional(),privacy:z.boolean().optional(),size:z.enum(['sm','md','lg']).optional(),
+ selectedSeat:z.string().regex(/^\d{1,2}[A-Z]$/).optional()
 })
 const layer=z.strictObject({
  id:key,parent:key.nullable(),kind:z.enum(kinds),name:z.string().max(120),x:number(-100000,100000),y:number(-100000,100000),w:size,h:size,

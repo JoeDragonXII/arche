@@ -51,3 +51,7 @@ export const ActivityHeatmap=reactSurface(activityHeatmap)
 export const PhotoCompare=reactSurface(photoCompare)
 export const PhotoStack=reactSurface(photoStack)
 export const ShortcutBar=reactSurface(shortcutBar)
+
+import {seatPicker} from '../core/seat.js'
+export type {SeatOption,SeatPickerEffects,SeatPickerProps,SeatPosition,SeatPriceUpdate} from '../core/seat.js'
+export const SeatPicker=reactSurface(seatPicker)
