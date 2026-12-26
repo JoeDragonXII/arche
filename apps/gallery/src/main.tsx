@@ -197,12 +197,15 @@ function Guide({ close }: { close: () => void }) {
           <Package />
           本地安装
         </h3>
-        <pre>pnpm use-ui "D:\\Dev\\Projects\\MyApp" {version}</pre>
+        <pre>pnpm use-ui "D:\Dev\Projects\MyApp" {version}</pre>
+        <p>0.2.0 发行包不含 SeatPicker。选座请在太初仓库根目录安装当前源码包。</p>
+        <pre>pnpm use-ui-source "&lt;项目路径&gt;"</pre>
         <h3>
           <Code2 />
           复用代码
         </h3>
-        <p>点开任意组件调参并复制代码，按代码片段引入太初组件库与样式文件。</p>
+        <p>TypeScript 和 React 按片段导入样式。原生 JS 在安装命令末尾加 public，并在 HTML 中加载样式。</p>
+        <pre>{'<link rel="stylesheet" href="./long-ui/styles.css">'}</pre>
         <h3>
           <History />
           版本记录
@@ -375,14 +378,14 @@ function Detail({
         ) : (
           <>
             <pre className="install-cmd">
-              pnpm use-ui "&lt;项目路径&gt;" {version}
+              {e.name === "SeatPicker" ? 'pnpm use-ui-source "<项目路径>"' : 'pnpm use-ui "<项目路径>" ' + version}
               {tab === "原生 JS" ? " public" : ""}
             </pre>
             <pre className="code">{code}</pre>
           </>
         )}
         <p className="hint">
-          {e.source} · v{version}
+          {e.source} · {e.name === "SeatPicker" ? "源码版（0.2.0 发行包不含选座）" : "v" + version}
           {"origin" in e && <span className="origin">{e.origin}</span>}
         </p>
       </div>

@@ -13,11 +13,13 @@ export function latest(){
 }
 const hash=(f:string)=>createHash('sha256').update(fs.readFileSync(f)).digest('hex')
 
-export function install(project:string,version=latest(),assets?:string,releases='releases',quiet=false){
+export function install(project:string,version=latest(),assets?:string,releases='releases',quiet=false,mode:'release'|'source'='release'){
  if(!project||!/^\d+\.\d+\.\d+$/.test(version))throw Error('用法 pnpm use-ui <项目路径> [版本号] [静态目录]')
- const file='long-ui-'+version+'.tgz',src=path.join(releases,file)
+ const archive='long-ui-'+version+'.tgz',src=path.join(releases,archive)
  const expected=fs.readFileSync(src+'.sha256','utf8').trim().split(/\s+/)[0]
- if(hash(src)!==expected)throw Error('发行包校验失败 '+file)
+ if(hash(src)!==expected)throw Error('发行包校验失败 '+archive)
+ // A local build can share the release version. Never alias its vendor file or lock entry.
+ const file=mode==='source'?'long-ui-'+version+'-source-'+expected.slice(0,16)+'.tgz':archive
  const dir=fs.realpathSync(project)
  const manifest=path.join(dir,'package.json'),lock=path.join(dir,'pnpm-lock.yaml')
  const pkg=JSON.parse(fs.readFileSync(manifest,'utf8'))
@@ -47,7 +49,8 @@ export function install(project:string,version=latest(),assets?:string,releases=
   pnpm(dir,['install','--ignore-workspace','--no-frozen-lockfile','--prefer-offline'],quiet)
   if(JSON.parse(fs.readFileSync(path.join(base,'package.json'),'utf8')).version!==version||!fs.readFileSync(lock,'utf8').includes('file:vendor/'+file))throw Error('安装或锁定版本不符')
   if(staticDir)exportBundle(base,staticDir)
-  if(!quiet)console.log('已安装 @long/ui@'+version,dir)
+  if(!quiet)console.log('已安装 @long/ui@'+version,file,dir)
+  return file
  }catch(error){
   for(const [f,data] of saved){
    if(data)fs.writeFileSync(f,data)

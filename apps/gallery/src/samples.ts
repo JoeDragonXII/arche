@@ -87,8 +87,9 @@ export function snippet(name:string,d:Settings,theme:Theme,mode:Mode,platform:st
  }
  const handler=name==='ShortcutBar'?'onAction':name==='PhotoCompare'?'onChange':['MapCard','PhotoMap','MetricCard','ActivityHeatmap','PhotoStack','SeatPicker'].includes(name)?'onSelect':''
  const comment=['PhotoStack','PhotoCompare'].includes(name)?'// 给每张图片添加 src 字段，填入项目内的图片地址。\n':name==='PhotoMap'?'// 可为地点添加 imageUrl 字段显示照片。\n':''
- const css=native?'':"import '@long/ui/styles.css'\n"
- const common=css+'\n'+prelude+comment+'const props = '+code+(native?'':' as const')+'\n\n'
+ const css=native?'// 在 HTML 中加入 <link rel="stylesheet" href="./long-ui/styles.css">\n':"import '@long/ui/styles.css'\n"
+ const source=name==='SeatPicker'?'// 0.2.0 发行包不含选座。在太初仓库执行 pnpm use-ui-source "<项目路径>"'+(native?' public':'')+'\n':''
+ const common=source+css+'\n'+prelude+comment+'const props = '+code+(native?'':' as const')+'\n\n'
  if(!react)return 'import { create'+name+" } from '"+(native?'./long-ui/vanilla/index.js':'@long/ui')+"'\n"+common+
   'const element = create'+name+'('+(handler?'{ ...props, '+handler+': (value) => console.log(value) }':'props')+')\ndocument.body.append(element)'
  return "'use client'\n"+(seg?"import { useState } from 'react'\n":'')+"import { "+name+" } from '@long/ui/react'\n"+common+

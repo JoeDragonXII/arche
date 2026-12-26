@@ -105,6 +105,9 @@ try {
   await page.locator("aside button").filter({ hasText: "全部组件" }).click();
   await button("使用指南").click();
   await dialog.waitFor();
+  const link='<link rel="stylesheet" href="./long-ui/styles.css">'
+  assert((await dialog.innerText()).includes(link))
+  assert((await dialog.innerText()).includes("pnpm use-ui-source"))
   await close();
   const files = [];
   const snippetDir = out + "snippets";
@@ -112,7 +115,7 @@ try {
   execFileSync(process.execPath, ["packages/ui/dist/export.js", snippetDir]);
   fs.writeFileSync(
     snippetDir + "/index.html",
-    '<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="./long-ui/styles.css"><body><button id="plain">Plain</button></body>',
+    '<!doctype html><meta charset="utf-8">'+link+'<body><button id="plain">Plain</button></body>',
   );
   for (const c of components) {
     await open(c.title);
@@ -176,6 +179,12 @@ try {
     fs.writeFileSync(file+'x',react)
     files.push(file+'x')
     await button("原生 JS", dialog).click();
+    assert((await dialog.locator("pre.code").innerText()).includes(link))
+    if(c.name==="SeatPicker"){
+      assert.match(copied,/use-ui-source/)
+      assert.match(react,/use-ui-source/)
+      assert.equal(await dialog.locator(".install-cmd").innerText(),'pnpm use-ui-source "<项目路径>" public')
+    }
     assert(
       (await dialog.locator("pre.code").innerText()).includes(
         "create" + c.name,
@@ -226,6 +235,7 @@ try {
         .evaluate((e) => getComputedStyle(e).getPropertyValue("--lui-accent")),
       "",
     );
+    assert.match(await native.locator('.lui-seat').evaluate(el=>getComputedStyle(el).getPropertyValue('--lui-seat-blue')), /#2563eb/i)
     await native.locator(".lui-segments button").last().click();
     assert.equal(
       await native

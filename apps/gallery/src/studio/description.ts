@@ -136,19 +136,23 @@ function relationships(doc:Board,parent:string|null){
  }
  return overlaps?'此处存在叠放，保持图层前后关系，后列出的图层在上。':''
 }
+const seatSource='选座需用太初（Archē）当前源码包，0.2.0 发行包不含 SeatPicker。在太初仓库根目录执行 pnpm use-ui-source "<独立项目路径>"，原生 JS 另加 public 参数。'
 export function concise(doc:Board,sketch=false){
  const nodes=visible(doc)
  const must=nodes.filter(n=>n.required)
+ const seat=nodes.some(n=>n.kind==='SeatPicker')
+ const library='太初（Archē）组件库'+(seat?'源码版':' v'+doc.uiVersion)
  const lines=sketch?[
-  '请用 TypeScript 和太初（Archē）组件库 v'+doc.uiVersion+' 实现「'+(doc.title||'页面')+'」。',
+  '请用 TypeScript 和'+library+' 实现「'+(doc.title||'页面')+'」。',
   '这是一份结构线框草图：请重点按我的功能说明、区块层次和指定的太初（Archē）组件/动效实现，视觉配色、字体与细节样式可由你自主设计，并适配桌面与手机。',
   doc.brief.trim(),relationships(doc,null),
   '参考画板比例 '+doc.width+' × '+doc.height+'（尺寸与位置仅为结构参考）。'
  ].filter(Boolean):[
-  '请用 TypeScript 和太初（Archē）组件库 v'+doc.uiVersion+' 实现「'+(doc.title||'页面')+'」，按动态样稿适配桌面和手机。',
+  '请用 TypeScript 和'+library+' 实现「'+(doc.title||'页面')+'」，按动态样稿适配桌面和手机。',
   doc.brief.trim(),relationships(doc,null),
   '参考画板 '+doc.width+' × '+doc.height+' px，背景 '+doc.background+'。位置和尺寸可调整。'
  ].filter(Boolean)
+ if(seat)lines.push(seatSource)
  if(must.length)lines.push('','必须保留',...must.map(n=>'- '+label(n)+(n.note?' · '+n.note:'（含动效）')))
  if(nodes.length)lines.push('',sketch?'页面结构（按层级缩进）':'从下到上排列，坐标相对父层')
  function walk(parent:string|null,depth:number){
@@ -227,7 +231,8 @@ export function prompt(doc:Board,embedded=false){
  }
  describe(null,0)
  lines.push('',section+'实现与验收')
- if(components.size)lines.push('- 优先使用本地太初（Archē）组件库（v'+doc.uiVersion+'）的 '+[...components].join('、')+'，并引入对应样式文件。使用 TypeScript，React 项目可按本地组件包 React 入口引入；若未提供本地组件包，请按样稿实现相同行为。')
+ if(components.has('SeatPicker'))lines.push('- '+seatSource)
+ if(components.size)lines.push('- 优先使用本地太初（Archē）组件库'+(components.has('SeatPicker')?'源码版':'（v'+doc.uiVersion+'）')+'的 '+[...components].join('、')+'，并引入对应样式文件。使用 TypeScript，React 项目可按本地组件包 React 入口引入；若未提供本地组件包，请按样稿实现相同行为。')
  lines.push('- 支持键盘操作和系统减少动效设置。小屏保证文字可读、控件可点，检查遮挡与裁剪。','- 以 HTML 的预览和标注为依据，核对交互、动画触发及层叠顺序。请在桌面和手机尺寸实测。')
  return lines.join('\n').replace(/\n{3,}/g,'\n\n')
 }

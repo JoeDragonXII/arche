@@ -15,6 +15,7 @@
     "dev": "pnpm build:ui && pnpm build:viewer && vite apps/gallery --host 127.0.0.1 --port 5186 --strictPort",
     "build": "pnpm build:ui && pnpm build:viewer && pnpm typecheck && vite build apps/gallery",
     "release": "pnpm build && node scripts/release.ts",
+    "use-ui-source": "pnpm build:ui && node scripts/use-ui-source.ts",
     "use-ui": "node scripts/use-ui.ts",
     "setup:examples": "node scripts/setup-examples.ts",
     "test": "pnpm build && node scripts/check.ts && pnpm test:studio",

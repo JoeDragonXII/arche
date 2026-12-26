@@ -77,6 +77,7 @@ GitHub 公开仓库 [JoeDragonXII/arche](https://github.com/JoeDragonXII/arche)�
 
 | 组件 | 交互与接入 |
 | --- | --- |
+| SeatPicker | 选座卡片。请使用下方源码安装命令，0.2.0 发行包不含此组件。 |
 | FloatingDock | 传入 items，指定链接或点击回调，横竖方向、放大倍率、间距、圆角和材质可调。由业务方设置 active。 |
 | BeamCard | 传入 children，color 与 radius 控制跟随光晕。 |
 | SegmentedControl | 选项 value 唯一。React 用 value 和 onChange 受控，原生版内部切换并通知 onChange。 |
@@ -88,9 +89,18 @@ GitHub 公开仓库 [JoeDragonXII/arche](https://github.com/JoeDragonXII/arche)�
 以下说明面向单独复用 Archē 内置组件包的独立前端项目（沿用历史包名 `@long/ui`）。在**仓库根目录**执行，目标须为已有 `package.json` 的独立 pnpm 项目，命令会安装依赖并刷新包清单与锁文件。以下两条命令只操作仓库内的示例。
 
 ```powershell
-pnpm use-ui examples/react 0.1.1
-pnpm use-ui examples/vanilla 0.1.1 public
+pnpm use-ui examples/react 0.2.0
+pnpm use-ui examples/vanilla 0.2.0 public
 ```
+
+**本地复用选座组件**　0.2.0 发行包和随仓库锁定的两个示例包含 16 个组件。当前源码另有 SeatPicker。需要选座时在太初仓库根目录按技术栈选择一条命令。
+
+```powershell
+pnpm use-ui-source "D:\Dev\Projects\MyReactApp"
+pnpm use-ui-source "D:\Dev\Projects\MyNativeApp" public
+```
+
+命令构建当前源码并临时打包，沿用包内版本号，使用带 `-source-<内容摘要>` 的独立文件名锁定依赖。保留 vendor 包和锁文件即可复用，不会覆盖历史包。React 19 从 `@long/ui/react` 导入 `SeatPicker` 并加载 `@long/ui/styles.css`。原生 JS 从 `./long-ui/vanilla/index.js` 导入 `createSeatPicker`，按下方 HTML 示例加载 CSS。重新安装 0.2.0 发行包前需移除选座依赖。
 
 升级或回退时将版本号换成 releases 中的目标版本。命令校验 SHA-256，复制压缩包到使用方 vendor 目录，通过相对 file 依赖锁定。请把包、package.json 和 pnpm-lock.yaml 随使用方保存。在独立项目里可用 `pnpm install --frozen-lockfile` 恢复。不要把 pnpm workspace 的某个子包直接交给此工具。
 

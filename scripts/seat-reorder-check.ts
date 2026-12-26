@@ -398,7 +398,12 @@ async function testSeatStudioFlow() {
     assert.match(compactPrompt, /15A/)
     await click('详细参数')
     const detailedPrompt = await page.locator('.st-prompt').inputValue()
-    assert.match(detailedPrompt, /SeatPicker/)
+    assert.match(detailedPrompt, /组件库源码版的 SeatPicker/)
+    for(const text of [compactPrompt,detailedPrompt]){
+      assert.match(text,/0\.2\.0 发行包不含 SeatPicker/)
+      assert.match(text,/pnpm use-ui-source/)
+      assert.doesNotMatch(text,/组件库（?v0\.2\.0/)
+    }
     assert.match(detailedPrompt, /6 排 F–A × 11–18 列中间走道/)
     assert.match(detailedPrompt, /就坐这里/)
 
