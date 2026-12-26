@@ -1,4 +1,5 @@
 import type { Base } from './index.js'
+import { bindFeedback } from './feedback.js'
 import { node, textColor, type Surface } from './surface.js'
 
 export type SeatPosition = '靠窗' | '中间' | '过道'
@@ -187,7 +188,8 @@ export const seatPicker: Surface<SeatPickerProps> = {
 
     function syncFeedbackBinding() {
       const fx = currentEffects()
-      const binder = fx?.bindFeedback ?? fx?.bindTooltip
+      // Custom renderers own the price node. Avoid a second observer or tooltip.
+      const binder = fx?.bindFeedback ?? fx?.bindTooltip ?? (fx?.updatePrice ? undefined : bindFeedback)
       if (binder === activeFeedbackBinder) return
       feedbackDispose?.()
       feedbackDispose = undefined
@@ -489,9 +491,11 @@ export const seatPicker: Surface<SeatPickerProps> = {
         if (confirmedId && confirmedId !== selectedId) confirmedId = ''
       }
 
-      const nextKey = `${rows.join(',')}|${columns.join(',')}|${p.aisleAfter ?? ''}`
+      // Sparse seat maps may gain or lose cells without a change in grid dimensions.
+      const nextKey = `${rows.join(',')}|${columns.join(',')}|${p.aisleAfter ?? ''}|${seats.map(s => s.id).join(',')}`
       if (nextKey !== layoutKey) {
         layoutKey = nextKey
+        setPreview(null)
         buildGrid()
       }
 
@@ -502,15 +506,14 @@ export const seatPicker: Surface<SeatPickerProps> = {
 
     activeRefreshers.add(refreshEffects)
     update(initial)
-    // Integration hook: after initial DOM is built, bind shared feedback here:
-    // layer.dataset.seatTooltipBound = 'true'
-    // const dispose = bindFeedback(layer)
 
     return {
       update,
       destroy() {
         activeRefreshers.delete(refreshEffects)
         feedbackDispose?.()
+        delete layer.dataset.seatTooltipBound
+        delete layer.dataset.seatPreview
         feedbackDispose = undefined
         activeFeedbackBinder = undefined
       },

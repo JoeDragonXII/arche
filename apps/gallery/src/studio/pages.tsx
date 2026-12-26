@@ -62,7 +62,7 @@ const ListThumbnail=memo(({board}:{board:Board})=>{
  return <span ref={ref} style={{display:'flex',flex:'none'}}>{shown?<Thumbnail board={board}/>:<svg className="ap-thumb" aria-hidden/>}</span>
 })
 type Menu={id?:string;x:number;y:number}
-type DragPhase='dragging'|'settling'|'canceling'
+type DragPhase='dragging'|'canceling'
 type PageDrag={
  id:string
  from:number
@@ -86,6 +86,7 @@ export function Pages({ed}:{ed:Editor}){
  const listRef=useRef<HTMLDivElement>(null)
  const active=useRef<HTMLDivElement>(null)
  const settleTimer=useRef<number|undefined>(undefined)
+ const releasePointer=useRef<(()=>void)|null>(null)
  const suppressClick=useRef(false)
  const dragRef=useRef<PageDrag|null>(null)
  dragRef.current=drag
@@ -93,8 +94,8 @@ export function Pages({ed}:{ed:Editor}){
  edRef.current=ed
 
  useEffect(()=>{
-  if(expanded&&!drag)active.current?.scrollIntoView({block:'nearest'})
- },[ed.pageId,expanded,pages.length,drag])
+  if(expanded)active.current?.scrollIntoView({block:'nearest'})
+ },[ed.pageId,expanded,pages.length])
  useEffect(()=>{
   if(!menu)return
   function away(e:PointerEvent){if(!menuRef.current?.contains(e.target as Node))show(undefined)}
@@ -104,6 +105,7 @@ export function Pages({ed}:{ed:Editor}){
   return ()=>{window.removeEventListener('pointerdown',away);window.removeEventListener('keydown',key,true)}
  },[menu])
  useEffect(()=>()=>{
+  releasePointer.current?.()
   if(settleTimer.current!==undefined)window.clearTimeout(settleTimer.current)
  },[])
 
@@ -115,7 +117,7 @@ export function Pages({ed}:{ed:Editor}){
  }
  function beginPointerDrag(e:ReactPointerEvent<HTMLDivElement>,id:string,from:number){
   if(editing||pages.length<=1||e.button!==0||!e.isPrimary)return
-  if(dragRef.current?.phase==='settling')return
+  if(releasePointer.current)return
   if((e.target as Element).closest('.ap-more,input'))return
   const list=listRef.current
   if(!list)return
@@ -125,6 +127,7 @@ export function Pages({ed}:{ed:Editor}){
    dragRef.current=null
   }
   const pointerId=e.pointerId
+  const row=e.currentTarget
   const startX=e.clientX
   const startY=e.clientY
   const startScrollTop=list.scrollTop
@@ -136,6 +139,7 @@ export function Pages({ed}:{ed:Editor}){
   let maxDy=0
 
   function cleanup(){
+   releasePointer.current=null
    window.removeEventListener('pointermove',onMove)
    window.removeEventListener('pointerup',onUp)
    window.removeEventListener('pointercancel',onCancel)
@@ -164,15 +168,12 @@ export function Pages({ed}:{ed:Editor}){
    dragRef.current=next
    setDrag(next)
   }
-  function swallowNextClick(){
-   suppressClick.current=true
-   window.setTimeout(()=>{suppressClick.current=false},0)
-  }
   function onMove(ev:PointerEvent){
    if(ev.pointerId!==pointerId||settled)return
    if(!started){
     if(Math.hypot(ev.clientX-startX,ev.clientY-startY)<DRAG_THRESHOLD)return
     started=true
+    row.setPointerCapture(pointerId)
     show(undefined)
     measure()
    }
@@ -184,7 +185,7 @@ export function Pages({ed}:{ed:Editor}){
    settled=true
    cleanup()
    if(!started)return
-   swallowNextClick()
+   suppressClick.current=true
    const currentDrag=dragRef.current
    if(!currentDrag||reducedMotion()){
     dragRef.current=null
@@ -202,50 +203,26 @@ export function Pages({ed}:{ed:Editor}){
   }
   function onUp(ev:PointerEvent){
    if(ev.pointerId!==pointerId||settled)return
+   const currentDrag=dragRef.current
+   if(!started||!currentDrag||currentDrag.to===from)return finishCancel()
    settled=true
    cleanup()
-   if(!started)return
-   swallowNextClick()
-   const currentDrag=dragRef.current
-   if(!currentDrag){
-    setDrag(null)
-    return
-   }
+   suppressClick.current=true
    const {to}=currentDrag
-   if(to===from){
-    if(reducedMotion()){
-     dragRef.current=null
-     setDrag(null)
-    }else{
-     const returning:PageDrag={...currentDrag,dy:0,phase:'canceling'}
-     dragRef.current=returning
-     setDrag(returning)
-     settleTimer.current=window.setTimeout(()=>{
-      settleTimer.current=undefined
-      dragRef.current=null
-      setDrag(null)
-     },CANCEL_MS)
-    }
-    return
-   }
-   if(reducedMotion()){
-    dragRef.current=null
-    setDrag(null)
-    edRef.current.movePage(id,to)
-    return
-   }
+   // Commit before the next input so immediate undo/save sees the new order.
+   // Only animate the remaining distance from the pointer to the final slot.
    const targetDy=(currentDrag.rects[to]?.top??0)-(currentDrag.rects[from]?.top??0)
-   const settling:PageDrag={...currentDrag,dy:targetDy,phase:'settling'}
-   dragRef.current=settling
-   setDrag(settling)
-   settleTimer.current=window.setTimeout(()=>{
-    settleTimer.current=undefined
-    dragRef.current=null
-    setDrag(null)
-    edRef.current.movePage(id,to)
-   },SETTLE_MS)
+   dragRef.current=null
+   setDrag(null)
+   edRef.current.movePage(id,to)
+   if(!reducedMotion())row.animate([
+    {transform:'translateY('+(currentDrag.dy-targetDy)+'px) scale(1.015)'},
+    {transform:'none'}
+   ],{duration:SETTLE_MS,easing:'cubic-bezier(.22,1,.36,1)'})
   }
-  function onCancel(){finishCancel()}
+  function onCancel(ev:Event){
+   if(!(ev instanceof PointerEvent)||ev.pointerId===pointerId)finishCancel()
+  }
   function onContextCancel(ev:MouseEvent){
    if(!started)return
    ev.preventDefault()
@@ -258,6 +235,7 @@ export function Pages({ed}:{ed:Editor}){
     finishCancel()
    }
   }
+  releasePointer.current=cleanup
   window.addEventListener('pointermove',onMove)
   window.addEventListener('pointerup',onUp)
   window.addEventListener('pointercancel',onCancel)
@@ -292,7 +270,8 @@ export function Pages({ed}:{ed:Editor}){
    data-dragging={drag?.phase}
    data-drop-index={drag?drag.to:undefined}
    data-drop-position={dropPosition}
-   onClickCapture={e=>{if(suppressClick.current){e.preventDefault();e.stopPropagation()}}}>
+   onPointerDownCapture={()=>{suppressClick.current=false}}
+   onClickCapture={e=>{if(suppressClick.current&&e.detail){e.preventDefault();e.stopPropagation()}}}>
    {dropSlotRect&&<div className="ap-drop-slot" aria-hidden="true"
     data-drop-slot={drag!.to}
     data-drop-position={dropPosition}

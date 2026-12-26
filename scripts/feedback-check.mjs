@@ -46,15 +46,16 @@ async function studio(){
  await click('预览数字滚动 · 滑过曲线')
  const trend=p.locator('.lv-viewer .lui-metric')
  const plot=trend.locator('.lui-metric-chart')
- const freeze=await p.addStyleTag({content:'.lui-strip{animation-play-state:paused!important}'})
+ const freeze=await p.addStyleTag({content:'.lui-strip,.lui-retiring{animation-play-state:paused!important}'})
  await plot.hover({position:{x:3,y:8}})
  assert.equal(await trend.locator('strong').textContent(),'68')
  const running=await trend.evaluate(el=>{
-  const animations=el.getAnimations({subtree:true}).filter(a=>a.animationName==='lui-roll')
+  const animations=el.getAnimations({subtree:true}).filter(a=>['lui-roll','lui-collapse'].includes(a.animationName))
   for(const a of animations)a.currentTime=42
-  return animations.length
+  return animations.filter(a=>a.animationName==='lui-roll').length
  })
- assert.equal(running,2)
+ assert.equal(running,3) // 147 → 68 retires 1 and rolls 4 → 6 and 7 → 8.
+ assert.deepEqual(await trend.locator('.lui-out').evaluateAll(els=>els.map(el=>el.dataset.old)),['1','4','7'])
  await trend.screenshot({path:out+'trend.png'})
  await freeze.evaluate(el=>el.remove())
  await p.mouse.move(0,0)

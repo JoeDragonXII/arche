@@ -165,6 +165,23 @@ async function testPageReorder() {
     await list.locator('[data-drag-state]').first().waitFor({ state: 'detached' })
     assert.deepEqual(await pageTitles(page), ['A', 'B', 'C'])
 
+    // An immediate undo must see the dropped order before snap animation ends.
+    for (const cancel of ['blur', 'pointercancel', 'contextmenu', 'drop']) {
+      await page.mouse.move(slot0.x + 42, slot0.y + 14)
+      await page.mouse.down()
+      await page.mouse.move(slot1.x + 42, slot1.y + 9, { steps: 6 })
+      assert.equal(await list.getAttribute('data-drop-index'), '1')
+      if (cancel === 'pointercancel') await rows.first().dispatchEvent(cancel, { pointerId: 1 })
+      else if (cancel !== 'drop') await rows.first().dispatchEvent(cancel)
+      await page.mouse.up()
+      if (cancel === 'drop') {
+        assert.deepEqual(await pageTitles(page), ['B', 'A', 'C'])
+        await page.keyboard.press('Control+z')
+      }
+      await list.locator('[data-drag-state]').first().waitFor({ state: 'detached' })
+      assert.deepEqual(await pageTitles(page), ['A', 'B', 'C'])
+    }
+
     // 6. Reduced motion: immediate zero-duration transition & synchronous drop commit
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await page.mouse.move(slot0.x + slot0.width * 0.4, slot0.y + slot0.height / 2)
@@ -215,7 +232,7 @@ async function assertSeatInteractions(scope: Locator, page: Page, capturePrefix?
     }
   })
   assert.equal(contract.enabledCount + contract.disabledCount, 48)
-  assert(contract.disabledCount > 10)
+  assert.equal(contract.disabledCount, 21)
   assert.equal(contract.allEnabledHaveHint, true)
   assert.equal(contract.allEnabledHaveAria, true)
   assert.equal(contract.noneHaveTitle, true)
@@ -241,6 +258,14 @@ async function assertSeatInteractions(scope: Locator, page: Page, capturePrefix?
 
   // Hover 13B: preview only, does NOT change selection (15A ¥60)
   await seat13B.hover()
+  const tip = page.getByRole('tooltip')
+  await tip.waitFor()
+  assert.equal(await tip.textContent(), '13B 中间 免费')
+  assert.equal(await seat13B.evaluate(el => getComputedStyle(el,'::after').content), 'none')
+  assert.equal(await root.locator('.lui-view').getAttribute('data-seat-tooltip-bound'), 'true')
+  assert.equal(await seat15A.getAttribute('aria-pressed'), 'true')
+  assert.equal(await seat13B.getAttribute('aria-pressed'), 'false')
+  await tip.evaluate(el => Promise.all(el.getAnimations().map(a=>a.finished)))
   assert.equal(await root.locator('.lui-view').getAttribute('data-seat-preview'), '13B')
   assert.equal(await selectedVal.textContent(), '15A')
   assert.equal(await priceVal.textContent(), '¥60')
@@ -249,18 +274,37 @@ async function assertSeatInteractions(scope: Locator, page: Page, capturePrefix?
   }
 
   // Disabled seat click does nothing
-  await seat12F.evaluate((b: HTMLButtonElement) => b.click())
+  await seat12F.hover()
+  await tip.waitFor({state:'hidden'})
+  await page.mouse.down()
+  await page.mouse.up()
   assert.equal(await selectedVal.textContent(), '15A')
   assert.equal(await priceVal.textContent(), '¥60')
 
-  // Click 13B -> checkmark & price update to 13B / ¥0 (still single text node!)
+  // Inspect a real frame before the animated price returns to a single text node.
+  const freeze = await page.addStyleTag({content:'.lui-seat-price *{animation-play-state:paused!important}'})
   await seat13B.click()
   assert.equal(await seat13B.getAttribute('data-seat-state'), 'selected')
   assert.equal(await seat15A.getAttribute('data-seat-state'), 'available')
   assert.equal(await selectedVal.textContent(), '13B')
   assert.equal(await priceVal.textContent(), '¥0')
   assert.equal(await priceVal.getAttribute('data-seat-price'), '0')
+  assert.equal(await seat13B.locator('svg').count(), 1)
+  assert.equal(await seat15A.locator('svg').count(), 0)
+  assert.equal(await seat13B.getAttribute('aria-pressed'), 'true')
+  const frame = await priceVal.evaluate(el=>{
+    for(const a of el.getAnimations({subtree:true}))a.currentTime=42
+    const strip=el.querySelector('.lui-strip')!
+    const r=strip.getBoundingClientRect(),clip=strip.parentElement!.getBoundingClientRect()
+    return {dy:r.top-clip.top,h:r.height,w:clip.width,old:strip.querySelector<HTMLElement>('.lui-out')!.dataset.old}
+  })
+  assert.equal(frame.old,'6')
+  assert(frame.w>0 && frame.dy<0 && frame.dy>-frame.h)
+  if(capturePrefix)await root.screenshot({path:out+capturePrefix+'-rolling.png'})
+  await freeze.evaluate(el=>el.parentNode?.removeChild(el))
+  await priceVal.locator('.lui-digit').first().waitFor({state:'detached'})
   assert.equal(await priceVal.evaluate((el) => el.childNodes.length), 1)
+  assert.equal(await priceVal.innerText(), '¥0')
 
   // Keyboard arrow moves focus to 13C without changing selection; Enter confirms 13C / ¥30
   await seat13B.focus()
@@ -295,6 +339,20 @@ async function assertSeatInteractions(scope: Locator, page: Page, capturePrefix?
   assert.equal(await priceVal.textContent(), '¥60')
   assert.equal(await confirmBtn.getAttribute('data-confirmed'), 'false')
   assert.equal(await confirmBtn.innerText(), '就坐这里')
+  await page.emulateMedia({reducedMotion:'reduce'})
+  await seat15A.focus()
+  await page.keyboard.press('ArrowUp')
+  await page.keyboard.press('ArrowLeft') // skip occupied 14B
+  assert.equal(await tip.textContent(), '13B 中间 免费')
+  assert.equal(await tip.evaluate(el=>el.getAnimations().length), 0)
+  assert.equal(await selectedVal.textContent(), '15A')
+  assert.equal(await priceVal.textContent(), '¥60')
+  await page.keyboard.press('Enter')
+  assert.equal(await priceVal.textContent(), '¥0')
+  assert.equal(await priceVal.locator('.lui-digit').count(),0)
+  await page.keyboard.press('Escape')
+  await tip.waitFor({state:'hidden'})
+  assert(await root.isVisible())
 }
 
 async function testSeatStudioFlow() {
@@ -439,8 +497,24 @@ async function testIntegrationHookContract() {
       const priceNodeAfter = state.boundLayer?.querySelector('[data-seat-price]')
       const priceAfter = priceNodeAfter?.textContent
       el.destroy()
+      const cleaned = !state.boundLayer?.hasAttribute('data-seat-tooltip-bound')
       core.registerSeatPickerEffects(null)
+      const seats = core.defaultSeatMap().filter(s=>s.id==='15A'||s.id==='13B')
+      const live = vanilla.createSeatPicker({seats})
+      document.getElementById('host')!.append(live)
+      const layer = live.querySelector<HTMLElement>('.lui-view')!
+      live.update({seats:seats.filter(s=>s.id==='15A')})
+      const missingDisabled = live.querySelector<HTMLButtonElement>('[data-seat-id="13B"]')!.disabled
+      live.update({seats})
+      const cell = live.querySelector<HTMLButtonElement>('[data-seat-id="13B"]')!
+      cell.focus()
+      cell.click()
+      const liveTip = document.querySelector('[role=tooltip]')?.textContent
+      const livePrice = live.querySelector('[data-seat-price]')?.textContent
+      live.destroy()
+      const disposedDefault = !layer.hasAttribute('data-seat-tooltip-bound') && !document.querySelector('[role=tooltip]')
       return {
+        missingDisabled,liveTip,livePrice,disposedDefault,
         bound: Boolean(state.boundLayer),
         priceAtBind: state.priceAtBind,
         hintsAtBind: state.hintsAtBind,
@@ -448,6 +522,7 @@ async function testIntegrationHookContract() {
         samePriceNode: priceNodeBefore === priceNodeAfter,
         priceAfter,
         disposed: state.disposed,
+        cleaned,
       }
     })
     assert.equal(result.bound, true)
@@ -457,6 +532,10 @@ async function testIntegrationHookContract() {
     assert.equal(result.samePriceNode, true)
     assert.equal(result.priceAfter, '¥0')
     assert.equal(result.disposed, 1)
+    assert(result.cleaned)
+    assert(result.missingDisabled && result.disposedDefault)
+    assert.equal(result.liveTip,'13B 中间 免费')
+    assert.equal(result.livePrice,'¥0')
     console.log('PASS SeatPicker integration hook contract: bindFeedback(layer) post-mount, stable price node, dispose on destroy')
   } finally {
     await ctx.close()

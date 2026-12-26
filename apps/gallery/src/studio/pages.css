@@ -24,7 +24,6 @@
 .ap-list[data-dragging] .ap-line[data-active=true][data-drag-state=dragging]{
  background:var(--lilac)
 }
-.ap-list[data-dragging] .ap-line[data-drag-state=settling],
 .ap-list[data-dragging] .ap-line[data-drag-state=canceling]{
  z-index:3;
  background:var(--panel,#ffffff);
@@ -33,7 +32,7 @@
  transition:transform 150ms cubic-bezier(.22,1,.36,1),box-shadow 150ms ease;
  pointer-events:none
 }
-.ap-list[data-dragging] .ap-line[data-active=true]:is([data-drag-state=settling],[data-drag-state=canceling]){
+.ap-list[data-dragging] .ap-line[data-active=true][data-drag-state=canceling]{
  background:var(--lilac)
 }
 .ap-list[data-dragging] .ap-line[data-drag-state=canceling]{
@@ -43,12 +42,11 @@
  position:absolute;
  left:2px;
  right:2px;
- z-index:1;
+ z-index:4;
  border-radius:8px;
  border:1.5px dashed #6854e688;
- background:#6854e612;
- pointer-events:none;
- transition:top 180ms cubic-bezier(.22,1,.36,1),height 180ms cubic-bezier(.22,1,.36,1)
+ background:#6854e609;
+ pointer-events:none
 }
 .ap-drop-slot::after{
  content:"";
@@ -85,7 +83,6 @@
 @media(prefers-reduced-motion:reduce){
  .ap-list[data-dragging] .ap-line,
  .ap-list[data-dragging] .ap-line[data-drag-state=dragging],
- .ap-list[data-dragging] .ap-line[data-drag-state=settling],
  .ap-list[data-dragging] .ap-line[data-drag-state=canceling],
  .ap-drop-slot,
  .ap-drop-slot::after{
