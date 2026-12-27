@@ -77,9 +77,9 @@ export function draw(frame:PaintFrame,model:EffectClock,kind:FieldStyle|'orb'){
  if(!unit)return false
  if(w>surface.width)surface.width=capacity(w)
  if(h>surface.height)surface.height=capacity(h)
- // Upscaling can sample just outside a field's viewport. Don't blend in
- // stale pixels from a previous tile when the shared buffer is reused.
- if(!orb&&ratio<scale)gl.clear(gl.COLOR_BUFFER_BIT)
+ // Fractional scaling can sample outside the field even without upscaling.
+ // Clear reused margins; the orb's crop stays inside its viewport.
+ if(!orb&&(w<surface.width||h<surface.height))gl.clear(gl.COLOR_BUFFER_BIT)
  const data=orb?model.orbUniforms(w):model.fieldUniforms(width,height,kind)
  gl.viewport(0,0,w,h);gl.useProgram(unit.program);gl.uniform1fv(unit.uniform,data)
  gl.drawArrays(gl.TRIANGLES,0,3)

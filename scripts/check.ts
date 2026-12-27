@@ -2,6 +2,7 @@ import {chromium, type Locator,type Page} from "playwright";
 import { once } from "node:events";
 import { execFileSync } from "node:child_process";
 import { serve,urlFor } from "../examples/vanilla/server.ts";
+import { checkNebulaTiles } from "./nebula-check.ts";
 import { consumers } from "./consumers.ts";
 import fs from "node:fs";
 import assert from "node:assert/strict";
@@ -223,29 +224,7 @@ try {
   native.on("pageerror", (e) => errors.push(e.message));
   try {
     await native.goto(urlFor(demo));
-    // A cropped drawImage can still read back the whole shared WebGL surface.
-    // Check its capacity separately from the actual shader viewport.
-    const tiles = await native.evaluate(async () => {
-      if (!document.createElement("canvas").getContext("webgl2")) return null;
-      const base = "./long-ui/core/nebula/";
-      const { draw } = await import(base + "gpu.js");
-      const { EffectClock } = await import(base + "model.js");
-      const model = new EffectClock("working", 60);
-      const sizes: number[][] = [];
-      const ctx = {
-        drawImage(source: HTMLCanvasElement) {
-          const gl = source.getContext("webgl2")!;
-          sizes.push([source.width, source.height, ...gl.getParameter(gl.VIEWPORT).slice(2)]);
-        },
-      };
-      for (const [kind, width, height] of [
-        ["orb", 112, 112], ["quantum", 288, 76], ["orb", 88, 88], ["wave", 1280, 768],
-      ]) draw({ ctx, width, height, scale: 1 }, model, kind);
-      return sizes;
-    });
-    if (tiles) assert.deepEqual(tiles, [
-      [224, 224, 210, 210], [288, 224, 288, 76], [288, 224, 165, 165], [640, 384, 640, 384],
-    ]);
+    await checkNebulaTiles(native);
     for (const c of components)
       await native.addScriptTag({ url: "./" + c.name + ".js", type: "module" });
     assert.equal(
