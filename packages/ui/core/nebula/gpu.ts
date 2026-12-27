@@ -32,6 +32,10 @@ function link(gl:WebGL2RenderingContext,source:string):Program{
 }
 // One offscreen drawing surface per module. Each draw copies just its tile
 // into the component's 2D canvas before the next draw overwrites it.
+// Some compositors read back the entire source even for a cropped drawImage.
+// Grow in blocks so small tiles stay cheap and resizing doesn't churn buffers.
+const maxWidth=640,maxHeight=384
+const capacity=(size:number)=>Math.ceil(size/32)*32
 let surface:HTMLCanvasElement|undefined
 let context:WebGL2RenderingContext|null|undefined
 const programs=new Map<Pass,Program|null>()
@@ -40,10 +44,10 @@ export function subscribe(invalidate:()=>void){
  listeners.add(invalidate)
  return ()=>{listeners.delete(invalidate)}
 }
-function init(){
+function init(w:number,h:number){
  if(context!==undefined)return context
  const c=surface=document.createElement('canvas')
- c.width=640;c.height=384
+ c.width=capacity(w);c.height=capacity(h)
  context=c.getContext('webgl2',{alpha:true,antialias:false,depth:false,stencil:false,premultipliedAlpha:false})
  c.addEventListener('webglcontextlost',event=>{
   event.preventDefault()
@@ -57,7 +61,11 @@ function init(){
  return context
 }
 export function draw(frame:PaintFrame,model:EffectClock,kind:FieldStyle|'orb'){
- const gl=init()
+ const {ctx,width,height,scale}=frame
+ const orb=kind==='orb'
+ const ratio=Math.min(orb?scale/.535:scale,maxWidth/width,maxHeight/height)
+ const w=Math.min(maxWidth,Math.ceil(width*ratio)),h=Math.min(maxHeight,Math.ceil(height*ratio))
+ const gl=init(w,h)
  if(!gl||!surface||gl.isContextLost())return false
  const pass:Pass=kind==='wave'||kind==='smoke'?'progress':kind
  let unit=programs.get(pass)
@@ -67,10 +75,11 @@ export function draw(frame:PaintFrame,model:EffectClock,kind:FieldStyle|'orb'){
   programs.set(pass,unit)
  }
  if(!unit)return false
- const {ctx,width,height,scale}=frame
- const orb=kind==='orb'
- const ratio=Math.min(orb?scale/.535:scale,surface.width/width,surface.height/height)
- const w=Math.ceil(width*ratio),h=Math.ceil(height*ratio)
+ if(w>surface.width)surface.width=capacity(w)
+ if(h>surface.height)surface.height=capacity(h)
+ // Upscaling can sample just outside a field's viewport. Don't blend in
+ // stale pixels from a previous tile when the shared buffer is reused.
+ if(!orb&&ratio<scale)gl.clear(gl.COLOR_BUFFER_BIT)
  const data=orb?model.orbUniforms(w):model.fieldUniforms(width,height,kind)
  gl.viewport(0,0,w,h);gl.useProgram(unit.program);gl.uniform1fv(unit.uniform,data)
  gl.drawArrays(gl.TRIANGLES,0,3)
