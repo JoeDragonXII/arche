@@ -309,8 +309,13 @@
 .st-studio .st-gap button{font-size:12px;border:1px solid var(--rule)}
 .st-outline{outline:1.5px solid #865aff;background:#8b6aff0b}
 .st-outline[data-locked=true]{outline:1.5px dashed #9a9fb5;background:#9a9fb512}
-@media(max-width:1360px){
+@media(max-width:1400px){
  .st-studio .st-head .st-selection{top:calc(100% + 5px);z-index:2}
+}
+@media(width > 1400px){
+ /* Keep the selection centered when possible, but reserve the full actions width. */
+ .st-head:has(>.st-selection){grid-template-columns:1fr max-content minmax(max-content,1fr)}
+ .st-studio .st-head .st-selection{position:static;transform:none}
 }
 @media(min-width:711px) and (max-width:825px){
  /* Center between the unequal edit and zoom groups. */

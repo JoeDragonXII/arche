@@ -1,4 +1,5 @@
-import {useEffect,useRef,useState,type CSSProperties} from 'react'
+import {useState,type CSSProperties} from 'react'
+import {useCopyFeedback} from './useCopyFeedback'
 import {Copy,Check,MapPin} from 'lucide-react'
 import {SegmentedControl,StatusBadge,MetricCard,PhotoMap,ParticleGlow,UsageCapsule,type Theme,type Base} from '@long/ui/react'
 import {examples,defaults,type Mode} from './samples'
@@ -9,16 +10,12 @@ const inks=[
 const sizes=['sm','md','lg'] as const
 const places=examples(defaults,true).PhotoMap.points
 
-function Swatch({token,title}:{token:string;title:string}){
- const [copied,set]=useState('')
- const timer=useRef<number|undefined>(undefined)
- useEffect(()=>()=>window.clearTimeout(timer.current),[])
+function Swatch({token,title,palette}:{token:string;title:string;palette:string}){
  const variable='--long-'+token
- return <button type="button" aria-label={'复制'+title+'变量'} onClick={async e=>{
-  window.clearTimeout(timer.current)
+ const {feedback:copied,copy}=useCopyFeedback(palette,1600)
+ return <button type="button" aria-label={'复制'+title+'变量'} onClick={e=>{
   const color=getComputedStyle(e.currentTarget).getPropertyValue('--lui-'+token).trim()
-  try{await navigator.clipboard.writeText(variable+': '+color+';');set('已复制')}catch{set(color)}
-  timer.current=window.setTimeout(()=>set(''),1600)
+  void copy(variable+': '+color+';',color)
  }}>
   <i style={{background:'var(--lui-'+token+')'}}/>
   <span>{title}<code>{copied||variable}</code></span>{copied==='已复制'?<Check/>:<Copy/>}
@@ -54,7 +51,7 @@ export function Design({theme,mode,paused}:{theme:Theme;mode:Mode;paused:boolean
   <section>
     <h2>色彩与状态</h2>
     <div className="lui swatches" data-theme={theme} data-mode={mode}>
-      {inks.map(([token,title])=><Swatch key={token} token={token} title={title}/>)}
+      {inks.map(([token,title])=><Swatch key={token} token={token} title={title} palette={theme+':'+mode}/>)}
     </div>
   </section>
   <section>

@@ -53,7 +53,7 @@ input[type="range"]:focus-visible {
  --side:224px;--g:clamp(28px,3.1vw,60px);
  color:var(--ink);background:var(--bg);min-height:100vh;font:400 var(--lui-font)/1.45 var(--lui-family);
 }
-#shell[data-ui="dark"]{color-scheme:dark;--bg:#13141c;--tint:#191a25;--panel:#252634;--toggle-off:#3e4158}
+#shell[data-ui="dark"]{color-scheme:dark;--bg:#13141c;--tint:#191a25;--panel:#252634;--toggle-off:#686d84}
 aside {
   position: fixed;
   inset: 0 auto 0 0;
@@ -1115,9 +1115,7 @@ pre.code {
 }
 @media (prefers-reduced-motion: reduce) {
   article,
-  .expand,
-  .st-set-toggle input,
-  .st-set-toggle input:before {
+  .expand {
     transition: none;
   }
 }
@@ -1137,10 +1135,16 @@ aside nav > .studio-entry{font-weight:600;background:var(--pale);color:var(--acc
 .st-set-row{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:34px;font-size:13px;color:var(--ink,#242535)}
 .st-set-row select{height:32px;min-width:142px;padding:0 10px;border-radius:8px;border:1px solid var(--line,#e5e6ee);background:var(--tint,#f7f8fc);color:inherit;font-size:13px;cursor:pointer}
 .st-set-toggle{cursor:pointer}
-.st-set-toggle input{appearance:none;cursor:pointer;margin:0;width:32px;height:18px;background:var(--toggle-off,#c9cbd8);border-radius:15px;border:none;transition:background .15s}
+.st-set-toggle input{appearance:none;cursor:pointer;margin:0;width:32px;height:18px;background:var(--toggle-off,#85899b);border-radius:15px;border:none;transition:background .15s}
 .st-set-toggle input:checked{background:var(--accent,#6848df)}
 .st-set-toggle input:before{display:block;content:'';width:14px;height:14px;background:white;margin:2px;border-radius:50%;box-shadow:0 1px 3px #2224;transition:transform .15s}
 .st-set-toggle input:checked:before{transform:translateX(14px)}
+@media (prefers-reduced-motion: reduce) {
+  .st-set-toggle input,
+  .st-set-toggle input:before {
+    transition: none;
+  }
+}
 .st-set-stats{display:flex;gap:16px;font-size:12px;color:var(--muted,#747789)}
 .st-set-foot{display:flex;align-items:center;justify-content:space-between;margin-top:4px}
 .st-set-reset{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:8px;border:1px solid var(--line,#e5e6ee);font-size:12px;color:var(--muted,#747789);background:transparent}

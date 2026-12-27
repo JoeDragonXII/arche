@@ -36,18 +36,37 @@ try{
  await page.keyboard.press('Control+k')
  await page.waitForFunction(()=>document.activeElement?.getAttribute('aria-label')==='搜索素材')
  await page.keyboard.press('Escape')
- // Verify 1280px multi-select header toolbar does not overlap right actions
- await page.setViewportSize({width:1280,height:800})
+ // A center click alone misses partial occlusion at the left edge of Settings.
  await page.locator('.st-bed').click({position:{x:24,y:24}})
  await page.keyboard.press('Control+a')
  await page.locator('.st-selection').waitFor({state:'visible'})
- const selOverlap=await page.evaluate(()=>{
-  const sel=document.querySelector('.st-selection')?.getBoundingClientRect()
-  const act=document.querySelector('.st-actions')?.getBoundingClientRect()
-  if(!sel||!act)return true
-  return sel.right>act.left+1&&sel.left<act.right-1&&sel.bottom>act.top+1&&sel.top<act.bottom-1
- })
- assert.equal(selOverlap,false,'1280px multi-select toolbar overlaps .st-actions')
+ const widths=[1051,1180,1181,1279,1280,1281,1359,1360,1361,1362,1366,1376,1383,1384,1399,1400,1401,1440,1536,1920]
+ for(const width of widths){
+  await page.setViewportSize({width,height:900})
+  const hit=await page.locator('.st-actions [aria-label="设置"]').evaluate(button=>{
+   const selection=document.querySelector('.st-selection')!.getBoundingClientRect()
+   const actions=document.querySelector('.st-actions')!.getBoundingClientRect()
+   const rect=button.getBoundingClientRect(),y=rect.y+rect.height/2
+   const misses=[]
+   for(let dx=0;dx<rect.width;dx++){
+    if(!button.contains(document.elementFromPoint(rect.x+dx,y)))misses.push(dx)
+   }
+   return {clear:selection.bottom<=actions.top||selection.top>=actions.bottom||selection.right<=actions.left,
+    misses,x:rect.x,y,center:rect.x+rect.width/2}
+  })
+  assert(hit.clear,`${width}px toolbar overlaps actions`)
+  assert.deepEqual(hit.misses,[],`${width}px Settings hit area`)
+  for(const x of [hit.x+1,hit.x+9,hit.center]){
+   await page.mouse.click(x,hit.y)
+   const settings=page.locator('.st-settings-dialog[open]')
+   await settings.waitFor()
+   await page.keyboard.press('Escape')
+   await settings.waitFor({state:'detached'})
+  }
+  await page.locator('.st-selection [aria-label="左对齐"]').click()
+  if(width===1361||width===1401)await page.screenshot({path:'output/playwright/header-'+width+'.png',clip:{x:0,y:0,width,height:120}})
+ }
+ console.log('PASS multi-select and Settings full midline, edge and center clicks',widths)
  await page.setViewportSize({width:1360,height:880})
  await click('新建空白画板')
  const add=()=>page.locator('.st-basic-item[data-item=button]').click()

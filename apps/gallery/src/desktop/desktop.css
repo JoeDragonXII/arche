@@ -1836,13 +1836,6 @@
 
 /* ==================== Responsive / Narrow Windows ==================== */
 
-@media (max-width: 1400px) {
-  .st-studio .st-head:has(.dt-bar) .st-selection {
-    top: calc(100% + 5px);
-    z-index: 2;
-  }
-}
-
 @media (max-width: 1050px) {
   .dt-bar {
     gap: 3px;

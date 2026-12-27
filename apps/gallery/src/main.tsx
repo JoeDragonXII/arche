@@ -36,6 +36,7 @@ import catalog from "../../../catalog.json";
 import {Demo,Params} from "./demo";
 import {Design} from "./design";
 import {SettingsDialog,readPrefs,resetPrefs,writePref,type AppPrefs} from "./studio/settings";
+import { useCopyFeedback } from "./useCopyFeedback";
 import {platforms, sized,
   defaults,
   themes,
@@ -174,25 +175,14 @@ function CopyButton({
   ariaLabel?: string;
   compact?: boolean;
 }) {
-  const [result, set] = useState("");
-  const timer = useRef<number | undefined>(undefined);
-  useEffect(() => () => window.clearTimeout(timer.current), []);
+  const { feedback: result, copy } = useCopyFeedback(code);
   return (
     <button
       type="button"
       className={compact ? "install-copy" : "normal"}
       aria-label={ariaLabel}
       title={ariaLabel ?? label}
-      onClick={async () => {
-        window.clearTimeout(timer.current);
-        try {
-          await navigator.clipboard.writeText(code);
-          set("已复制");
-        } catch {
-          set("请手动复制");
-        }
-        timer.current = window.setTimeout(() => set(""), 1700);
-      }}
+      onClick={() => copy(code)}
     >
       {result === "已复制" ? <Check /> : <Copy />}
       {result || label}
