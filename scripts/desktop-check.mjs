@@ -262,7 +262,7 @@ try {
     .click();
   await page
     .locator("dialog.dt-dialog[open]")
-    .getByText("v0.1.0")
+    .getByText("v0.1.1")
     .waitFor({ state: "visible" });
   await page.keyboard.press("Escape");
   await page.locator("dialog.dt-dialog[open]").waitFor({ state: "detached" });

@@ -207,7 +207,7 @@ export function DesktopModals({
           <div>
             <h3>太初 · Archē</h3>
             <p className="dt-about-ver">
-              桌面离线版 · v{state.version || "0.1.0"} · Windows x64
+              桌面离线版 · v{state.version || "0.1.1"} · Windows x64
             </p>
             <p className="dt-about-desc">
               一两分钟搭好页面布局，保留完整组件关系与标注，离线保存并直接交付 AI 实现。

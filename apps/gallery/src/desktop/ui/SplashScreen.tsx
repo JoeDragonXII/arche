@@ -14,7 +14,7 @@ export function SplashScreen({ version }: { version: string }) {
         </div>
         <div className="dt-splash-brand">
           <strong>太初 · Archē</strong>
-          <span>v{version || "0.1.0"}</span>
+          <span>v{version || "0.1.1"}</span>
         </div>
         <p className="dt-splash-sub">正在准备工作台与本地工作区…</p>
         <div className="dt-splash-track" aria-hidden="true">

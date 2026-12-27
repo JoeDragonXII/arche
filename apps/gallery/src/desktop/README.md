@@ -1,6 +1,6 @@
 # Archē Desktop UI (`apps/gallery/src/desktop`)
 
-本目录包含 **太初 · Archē Windows x64 桌面应用 v0.1.0** 的共享契约、可挂载前端 UI 组件、独立样式表与品牌图标资产。
+本目录包含 **太初 · Archē Windows x64 桌面应用 v0.1.1** 的共享契约、可挂载前端 UI 组件、独立样式表与品牌图标资产。
 
 ## 文件与归属
 

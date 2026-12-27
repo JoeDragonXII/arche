@@ -98,7 +98,7 @@ export class IsolatedDesktopAdapter {
         booting: initialScenario === "splash",
         welcome: initialScenario !== "editor",
         saving: false,
-        version: "0.1.0",
+        version: "0.1.1",
         draggingFile: false,
         recent: initialRecent,
         recovery: hasRecovery

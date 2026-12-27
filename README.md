@@ -2,15 +2,21 @@
 
 太初是前端任务的起点。在画布上搭出布局，写下交互意图，再把页面草稿和说明交给目标项目的 AI 实现。需要时再切到精修视图预览动效。
 
-## 下载与使用（Archē v0.1.0）
+## 下载与使用（Archē v0.1.1）
 
-前往 [GitHub Releases · v0.1.0](https://github.com/JoeDragonXII/arche/releases/tag/v0.1.0) 下载对应版本，全部支持本地离线编辑，无需联网或登录：
+前往 [GitHub Releases · v0.1.1](https://github.com/JoeDragonXII/arche/releases/tag/v0.1.1) 下载对应版本，全部支持本地离线编辑，无需联网或登录：
 
 | 发行文件 | 适用场景 | 使用方式 |
 | --- | --- | --- |
-| `Arche_0.1.0_x64-setup.exe` | Windows 10/11 x64 全离线安装，或需要关联 `.arche` 项目文件 | 运行安装程序，包内已内置 Microsoft Edge WebView2 离线安装器。 |
-| `Arche_0.1.0_portable.zip` | Windows x64 轻量免安装便携版（需系统已装 WebView2） | 完整解压后双击 `Arche.exe`，保留同目录 `WebView2Loader.dll`。 |
+| `Arche_0.1.1_x64-setup.exe` | Windows 10/11 x64 全离线安装，或需要关联 `.arche` 项目文件 | 运行安装程序，包内已内置 Microsoft Edge WebView2 离线安装器。 |
+| `Arche_0.1.1_portable.zip` | Windows x64 轻量免安装便携版（需系统已装 WebView2） | 完整解压后双击 `Arche.exe`，保留同目录 `WebView2Loader.dll`。 |
 | `Arche.html` | 跨平台单文件网页离线版 | 下载到本机，用现代浏览器直接打开。草稿保存在当前浏览器中，建议用 `Ctrl+S` 导出 JSON 备份。 |
+
+### v0.1.1 更新说明
+
+- 工作台交互与布局：修复 Web / 离线版 `Ctrl+K` 被展厅全局快捷键拦截导致无法聚焦素材搜索的问题；调整 `1181px–1360px` 宽屏下多选对齐工具条落位避免遮挡右侧操作栏；工具栏放大动效与页面指针拖拽排序进一步稳定。
+- 组件与视觉打磨：新增独立 `SeatPicker` 选座组件并接入工作台与展厅；共享 WebGL 画布随可见动效按需扩展并修复分数缩放边缘裁切；修复展厅侧栏「设置」按钮对齐、暗色模式设置弹窗分组标题对比度及「风格对比」桌面端左右并排展示；详情弹窗安装命令支持一键复制。
+- 无障碍与前端健壮性：补齐自定义开关与滑块的键盘焦点轮廓，完善 `prefers-reduced-motion` 覆盖，清理复制提示定时器和工作台快捷键监听重复绑定。
 
 - **校验与安全提示**：Release 附带 `SHA256SUMS.txt` 覆盖上述三个文件。当前 Windows 安装包与应用尚未进行代码签名，若 Windows SmartScreen 提示未知发布者，请先在下载目录用 PowerShell 运行 `Get-FileHash -Algorithm SHA256` 比对校验值后再运行。
 - **桌面版特性**：支持本地 `.arche` 项目文件（`Ctrl+O` 打开、`Ctrl+S` 保存、`Ctrl+Shift+S` 另存为、拖入 `.arche` 或设计 JSON 打开副本），提供原子保存、外部修改冲突提示、关闭前确认、异常退出恢复与单实例启动转发。最近项目与恢复区位于 `%LOCALAPPDATA%\io.github.joedragonxii.arche`，桌面版与网页离线版可通过设计 JSON 互通。
@@ -67,7 +73,7 @@
 
 GitHub 公开仓库 [JoeDragonXII/arche](https://github.com/JoeDragonXII/arche)。两个开发分支分别提交 PR 到 `main`。内置组件库为保持既有项目兼容，继续沿用历史包名 `@long/ui`（静态导出目录与命令名仍为 `long-ui` / `long-ui-export`）。
 
-用 `git worktree list` 查看 main、codex/dev 与 gemini/dev 的目录分工。详见 [协作约定](AGENTS.md)。`v0.1.0` 是 Archē 应用的首个正式版本，早期工作台协作快照为 `baseline/studio-0.2.0`。浏览器草稿和离线生成物不在 Git 中，重要设计请保存为 `.arche` 或单独导出 JSON。
+用 `git worktree list` 查看 main、codex/dev 与 gemini/dev 的目录分工。详见 [协作约定](AGENTS.md)。`v0.1.0` 是 Archē 应用的首个正式版本，当前版本为 `v0.1.1`，早期工作台协作快照为 `baseline/studio-0.2.0`。浏览器草稿和离线生成物不在 Git 中，重要设计请保存为 `.arche` 或单独导出 JSON。
 
 ## 选组件
 

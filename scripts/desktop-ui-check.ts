@@ -57,7 +57,7 @@ try {
     const splash = page.locator(".dt-splash");
     await splash.waitFor({ state: "visible" });
     assert(await splash.getByText("太初 · Archē").isVisible());
-    assert(await splash.getByText("v0.1.0").isVisible());
+    assert(await splash.getByText("v0.1.1").isVisible());
     await page.screenshot({ path: path.join(outDir, "01-splash.png") });
     await page.close();
   }

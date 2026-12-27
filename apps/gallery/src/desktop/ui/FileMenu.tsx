@@ -211,7 +211,7 @@ export function FileMenu({
         <div className="dt-menu-body">
           <div className="dt-menu-head">
             <span>文件与项目</span>
-            <small>v{state.version || "0.1.0"}</small>
+            <small>v{state.version || "0.1.1"}</small>
           </div>
 
           <button

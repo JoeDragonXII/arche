@@ -74,7 +74,7 @@ export function WelcomeScreen({ state, actions, onOpenModal }: WelcomeProps) {
             <div>
               <div className="dt-welcome-name">
                 <h1>太初 · Archē</h1>
-                <span className="dt-version-pill">v{state.version || "0.1.0"}</span>
+                <span className="dt-version-pill">v{state.version || "0.1.1"}</span>
               </div>
               <p>简笔搭布局，离线稳保存，一键交付 AI</p>
             </div>
