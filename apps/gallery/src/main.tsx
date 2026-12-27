@@ -144,8 +144,10 @@ function Modal({
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const el = ref.current!;
-    el.showModal();
-    return () => el.close();
+    if (!el.open) el.showModal();
+    return () => {
+      if (el.open) el.close();
+    };
   }, []);
   return (
     <dialog
@@ -161,23 +163,39 @@ function Modal({
     </dialog>
   );
 }
-function CopyButton({ code }: { code: string }) {
+function CopyButton({
+  code,
+  label = "复制代码",
+  ariaLabel,
+  compact = false,
+}: {
+  code: string;
+  label?: string;
+  ariaLabel?: string;
+  compact?: boolean;
+}) {
   const [result, set] = useState("");
+  const timer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
   return (
     <button
-      className="normal"
+      type="button"
+      className={compact ? "install-copy" : "normal"}
+      aria-label={ariaLabel}
+      title={ariaLabel ?? label}
       onClick={async () => {
+        window.clearTimeout(timer.current);
         try {
           await navigator.clipboard.writeText(code);
           set("已复制");
         } catch {
           set("请手动复制");
         }
-        setTimeout(() => set(""), 1700);
+        timer.current = window.setTimeout(() => set(""), 1700);
       }}
     >
       {result === "已复制" ? <Check /> : <Copy />}
-      {result || "复制代码"}
+      {result || label}
     </button>
   );
 }
@@ -246,6 +264,11 @@ function Detail({
     [mobile, toggleMobile] = useState(false);
   const [tab, setTab] = useState(platform);
   const code = snippet(e.name, config, theme, mode, tab);
+  const installCmd =
+    (e.name === "SeatPicker"
+      ? 'pnpm use-ui-source "<项目路径>"'
+      : 'pnpm use-ui "<项目路径>" ' + version) +
+    (tab === "原生 JS" ? " public" : "");
   const preview = (t: Theme, select: (theme: Theme) => void) => (
     <div className="sample">
       {dual && (
@@ -377,10 +400,15 @@ function Detail({
           </div>
         ) : (
           <>
-            <pre className="install-cmd">
-              {e.name === "SeatPicker" ? 'pnpm use-ui-source "<项目路径>"' : 'pnpm use-ui "<项目路径>" ' + version}
-              {tab === "原生 JS" ? " public" : ""}
-            </pre>
+            <div className="install-row">
+              <pre className="install-cmd">{installCmd}</pre>
+              <CopyButton
+                code={installCmd}
+                label="复制命令"
+                ariaLabel="复制安装命令"
+                compact
+              />
+            </div>
             <pre className="code">{code}</pre>
           </>
         )}
@@ -427,11 +455,14 @@ function App() {
       if (
         (e.ctrlKey || e.metaKey) &&
         e.key.toLowerCase() === "k" &&
+        import.meta.env.MODE !== "desktop" &&
+        location.hash.slice(1) !== "studio" &&
+        bar.current &&
         !document.querySelector("dialog[open]")
       ) {
         e.preventDefault();
-        bar.current?.focus();
-        bar.current?.select();
+        bar.current.focus();
+        bar.current.select();
       }
     };
     addEventListener("hashchange", hash);

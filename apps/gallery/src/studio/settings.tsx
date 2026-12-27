@@ -131,9 +131,18 @@ export function SettingsDialog({
 
   useEffect(() => {
     const el = ref.current!;
-    el.showModal();
-    void listDrafts().then((rows) => setDraftCount(rows.length), () => {});
-    return () => el.close();
+    if (!el.open) el.showModal();
+    let cancelled = false;
+    void listDrafts().then(
+      (rows) => {
+        if (!cancelled) setDraftCount(rows.length);
+      },
+      () => {},
+    );
+    return () => {
+      cancelled = true;
+      if (el.open) el.close();
+    };
   }, []);
 
   return (

@@ -1,4 +1,4 @@
-import {useState,type CSSProperties} from 'react'
+import {useEffect,useRef,useState,type CSSProperties} from 'react'
 import {Copy,Check,MapPin} from 'lucide-react'
 import {SegmentedControl,StatusBadge,MetricCard,PhotoMap,ParticleGlow,UsageCapsule,type Theme,type Base} from '@long/ui/react'
 import {examples,defaults,type Mode} from './samples'
@@ -11,11 +11,14 @@ const places=examples(defaults,true).PhotoMap.points
 
 function Swatch({token,title}:{token:string;title:string}){
  const [copied,set]=useState('')
+ const timer=useRef<number|undefined>(undefined)
+ useEffect(()=>()=>window.clearTimeout(timer.current),[])
  const variable='--long-'+token
  return <button type="button" aria-label={'复制'+title+'变量'} onClick={async e=>{
+  window.clearTimeout(timer.current)
   const color=getComputedStyle(e.currentTarget).getPropertyValue('--lui-'+token).trim()
   try{await navigator.clipboard.writeText(variable+': '+color+';');set('已复制')}catch{set(color)}
-  setTimeout(()=>set(''),1600)
+  timer.current=window.setTimeout(()=>set(''),1600)
  }}>
   <i style={{background:'var(--lui-'+token+')'}}/>
   <span>{title}<code>{copied||variable}</code></span>{copied==='已复制'?<Check/>:<Copy/>}

@@ -81,3 +81,4 @@
  .af-scope{margin-right:auto}
 }
 @media(max-width:480px){.st-studio .st-head .st-actions .af-enter{padding:0 4px;min-width:24px}.st-head .st-file a{display:none}}
+@media(prefers-reduced-motion:reduce){.af-global-wire path,.af-dialog button.af-page-card{transition:none}}

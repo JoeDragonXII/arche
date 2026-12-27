@@ -31,6 +31,24 @@ function checkBoxes(nodes:Layer[],w:number,h:number){
 }
 try{
  await page.goto(server?urlFor(server)+'/#studio':pathToFileURL('output/Arche.html').href)
+ // Verify Ctrl+K focuses Studio asset search (not intercepted by Gallery)
+ await page.locator('.st-bed').click({position:{x:24,y:24}})
+ await page.keyboard.press('Control+k')
+ await page.waitForFunction(()=>document.activeElement?.getAttribute('aria-label')==='搜索素材')
+ await page.keyboard.press('Escape')
+ // Verify 1280px multi-select header toolbar does not overlap right actions
+ await page.setViewportSize({width:1280,height:800})
+ await page.locator('.st-bed').click({position:{x:24,y:24}})
+ await page.keyboard.press('Control+a')
+ await page.locator('.st-selection').waitFor({state:'visible'})
+ const selOverlap=await page.evaluate(()=>{
+  const sel=document.querySelector('.st-selection')?.getBoundingClientRect()
+  const act=document.querySelector('.st-actions')?.getBoundingClientRect()
+  if(!sel||!act)return true
+  return sel.right>act.left+1&&sel.left<act.right-1&&sel.bottom>act.top+1&&sel.top<act.bottom-1
+ })
+ assert.equal(selOverlap,false,'1280px multi-select toolbar overlaps .st-actions')
+ await page.setViewportSize({width:1360,height:880})
  await click('新建空白画板')
  const add=()=>page.locator('.st-basic-item[data-item=button]').click()
  await add()

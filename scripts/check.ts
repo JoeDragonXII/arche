@@ -64,6 +64,18 @@ try {
   await count(components.length);
   await page.locator(".tile .lui-map [data-atlas=ready]").waitFor()
   await page.locator(".tile .lui-orb [data-renderer]").waitFor()
+  // Verify sidebar footer icons ("设置" and "使用指南") align cleanly on the left
+  const footIcons = await page.locator("aside .foot button").evaluateAll((btns) =>
+    btns.map((b) => {
+      const svg = b.querySelector("svg")!.getBoundingClientRect();
+      return { left: Math.round(svg.left), width: Math.round(svg.width) };
+    }),
+  );
+  assert.equal(footIcons.length, 2);
+  assert(
+    Math.abs(footIcons[0].left - footIcons[1].left) <= 1 && footIcons[0].width >= 17,
+    "Sidebar footer icons misaligned: " + JSON.stringify(footIcons),
+  );
   await shot("desktop");
   await page.locator('aside button').filter({hasText:"设计规范"}).click()
   await page.locator(".composition .lui-photo-map [data-atlas=ready]").waitFor()
@@ -97,6 +109,15 @@ try {
   await button("列表视图").click();
   await button("切换明暗主题").click();
   await shot("list-dark");
+  // Verify dark-mode Settings dialog heading contrast
+  await button("设置").click();
+  await dialog.waitFor();
+  const darkH3Color = await dialog.locator(".st-set-section h3").first().evaluate((el) => {
+    const m = getComputedStyle(el).color.match(/\d+/g)?.map(Number) ?? [0, 0, 0];
+    return (m[0] + m[1] + m[2]) / 3;
+  });
+  assert(darkH3Color > 110, `Settings dark h3 too dim: avg RGB=${darkH3Color}`);
+  await close();
   await button("网格视图").click();
   await button("切换明暗主题").click();
   await page.locator("aside button").filter({ hasText: "灵感库" }).click();
@@ -130,6 +151,17 @@ try {
       assert.match(await dialog.locator(".code").innerText(), /solid/);
       await button("重置", dialog).click();
       await button("风格对比", dialog).click();
+      const dualBoxes = await dialog.locator(".samples .sample").evaluateAll((nodes) =>
+        nodes.map((el) => {
+          const r = el.getBoundingClientRect();
+          return { left: r.left, right: r.right, top: r.top };
+        }),
+      );
+      assert.equal(dualBoxes.length, 2);
+      assert(
+        Math.abs(dualBoxes[0].top - dualBoxes[1].top) < 4 && dualBoxes[1].left >= dualBoxes[0].right - 2,
+        "Dual style compare should be side-by-side on desktop: " + JSON.stringify(dualBoxes),
+      );
       const backgrounds = await dialog
         .locator(".lui-dock")
         .evaluateAll((nodes) =>
@@ -185,6 +217,8 @@ try {
       assert.match(copied,/use-ui-source/)
       assert.match(react,/use-ui-source/)
       assert.equal(await dialog.locator(".install-cmd").innerText(),'pnpm use-ui-source "<项目路径>" public')
+      await button("复制安装命令", dialog).click();
+      assert.equal(await page.evaluate(() => window.copied), 'pnpm use-ui-source "<项目路径>" public');
     }
     assert(
       (await dialog.locator("pre.code").innerText()).includes(

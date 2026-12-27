@@ -14,7 +14,7 @@
 .st-studio :is(.st-head,.st-dialog) .st-primary:hover:not(:disabled){background:#5635cf;color:white}
 .st-studio :where(.st-head,.st-rail,.st-tools,.st-edit-actions,.st-zoom,.st-dialog) .lucide{width:16px;height:16px;flex:none;stroke-width:1.8}
 .st-studio .st-head .lucide{width:17px;height:17px}
-.st-studio button:focus-visible,.st-studio a:focus-visible{outline:2px solid #9280ff;outline-offset:1px}
+.st-studio button:focus-visible,.st-studio a:focus-visible,.st-studio input[type=checkbox]:focus-visible,.st-studio input[type=range]:focus-visible{outline:2px solid #9280ff;outline-offset:2px}
 .st-studio .st-head .st-mobile,.st-studio .st-head .st-compact,.st-studio .st-rail .st-mobile{display:none}
 .st-head{z-index:4;display:grid;grid-template-columns:1fr auto;flex:none;align-items:center;gap:16px;border-bottom:1px solid var(--rule);height:56px;padding:0 20px;position:relative;background:white}
 .st-tools,.st-file,.st-actions,.st-file a,.st-save{display:flex;align-items:center;gap:4px;min-width:0}
@@ -309,7 +309,7 @@
 .st-studio .st-gap button{font-size:12px;border:1px solid var(--rule)}
 .st-outline{outline:1.5px solid #865aff;background:#8b6aff0b}
 .st-outline[data-locked=true]{outline:1.5px dashed #9a9fb5;background:#9a9fb512}
-@media(max-width:1180px){
+@media(max-width:1360px){
  .st-studio .st-head .st-selection{top:calc(100% + 5px);z-index:2}
 }
 @media(min-width:711px) and (max-width:825px){

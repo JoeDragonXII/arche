@@ -33,29 +33,32 @@ const tools:[Tool,string,string,typeof Hand][]=[
 ]
 
 function useShortcuts(ed:Editor){
+ const edRef=useRef(ed)
+ edRef.current=ed
  useEffect(()=>{
   function key(e:KeyboardEvent){
+   const cur=edRef.current
    if(e.isComposing)return
-   if(ed.dialog||document.querySelector('dialog[open]')){
-    if(e.key==='Escape'&&ed.dialog==='preview')ed.show(null)
+   if(cur.dialog||document.querySelector('dialog[open]')){
+    if(e.key==='Escape'&&cur.dialog==='preview')cur.show(null)
     return
    }
-   if(ed.dragging||e.defaultPrevented)return
+   if(cur.dragging||e.defaultPrevented)return
    const command=e.ctrlKey||e.metaKey
    const k=e.key.toLowerCase()
-   if(!Desktop&&command&&k==='s'){e.preventDefault();void saveJson(ed.design).catch(ed.issue);return}
-   if(command&&k===','){e.preventDefault();ed.show('settings');return}
+   if(!Desktop&&command&&k==='s'){e.preventDefault();void saveJson(cur.design).catch(cur.issue);return}
+   if(command&&k===','){e.preventDefault();cur.show('settings');return}
    if((e.target as HTMLElement).closest('input:not([type=checkbox]),textarea,select,[contenteditable]'))return
    if(command){
-    if(k==='z')e.shiftKey?ed.redo():ed.undo()
-    else if(k==='y')ed.redo()
-    else if(k==='c')ed.copy()
-    else if(k==='v')ed.paste()
-    else if(k==='d')ed.clone()
-    else if(k==='a')ed.select(ed.doc.layers.filter(n=>!n.parent&&!n.hidden&&!n.locked).map(n=>n.id))
-    else if(k==='g')e.shiftKey?ed.split():ed.bundle()
-    else if(k==='enter')ed.show('preview')
-    else if(k==='k'){ed.setPanel('assets');ed.openSide(innerWidth<=830?'left':null);requestAnimationFrame(()=>document.querySelector<HTMLInputElement>('.st-asset-search input')?.focus())}
+    if(k==='z')e.shiftKey?cur.redo():cur.undo()
+    else if(k==='y')cur.redo()
+    else if(k==='c')cur.copy()
+    else if(k==='v')cur.paste()
+    else if(k==='d')cur.clone()
+    else if(k==='a')cur.select(cur.doc.layers.filter(n=>!n.parent&&!n.hidden&&!n.locked).map(n=>n.id))
+    else if(k==='g')e.shiftKey?cur.split():cur.bundle()
+    else if(k==='enter')cur.show('preview')
+    else if(k==='k'){cur.setPanel('assets');cur.openSide(innerWidth<=830?'left':null);requestAnimationFrame(()=>document.querySelector<HTMLInputElement>('.st-asset-search input')?.focus())}
     else return
     e.preventDefault()
     return
@@ -63,25 +66,25 @@ function useShortcuts(ed:Editor){
    if(e.altKey)return
    const tool=tools.find(t=>t[2].toLowerCase()===k)
    const step=e.shiftKey?10:1
-   if(tool)ed.selectTool(tool[0])
+   if(tool)cur.selectTool(tool[0])
    else if(k==='escape'){
     if((e.target as HTMLElement).closest('.st-tools'))document.querySelector<HTMLElement>('.st-bed')?.focus({preventScroll:true})
-    if(ed.side)ed.openSide(null)
-    else if(ed.tool!=='select')ed.selectTool('select')
-    else ed.select(ed.selected?.parent?[ed.selected.parent]:[])
+    if(cur.side)cur.openSide(null)
+    else if(cur.tool!=='select')cur.selectTool('select')
+    else cur.select(cur.selected?.parent?[cur.selected.parent]:[])
    }
-   else if(k==='?'||k==='f1')ed.show('help')
-   else if(k==='delete'||k==='backspace')ed.discard()
-   else if(k==='arrowleft')ed.nudge(-step,0)
-   else if(k==='arrowright')ed.nudge(step,0)
-   else if(k==='arrowup')ed.nudge(0,-step)
-   else if(k==='arrowdown')ed.nudge(0,step)
+   else if(k==='?'||k==='f1')cur.show('help')
+   else if(k==='delete'||k==='backspace')cur.discard()
+   else if(k==='arrowleft')cur.nudge(-step,0)
+   else if(k==='arrowright')cur.nudge(step,0)
+   else if(k==='arrowup')cur.nudge(0,-step)
+   else if(k==='arrowdown')cur.nudge(0,step)
    else return
    e.preventDefault()
   }
   window.addEventListener('keydown',key)
   return ()=>window.removeEventListener('keydown',key)
- })
+ },[])
 }
 
 function Header({ed}:{ed:Editor}){
